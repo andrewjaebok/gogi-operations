@@ -84,7 +84,7 @@ const head=(title,desc,action,label)=>'<header class="head"><div><h1>'+title+'</
 const stageTone=s=>({'Identified':'stage-identified','Contacted':'stage-contacted','Responded':'stage-responded','Qualified':'stage-qualified','Sample stage':'stage-sample','Not qualified':'stage-closed'}[s]||'tone-neutral');
 const navTone=n=>({Overview:'tone-blue',Inbox:'tone-rose',Suppliers:'tone-violet',Tasks:'tone-amber',Communications:'tone-cyan',Agent:'tone-green',Intelligence:'tone-violet',Reports:'tone-blue',Activity:'tone-neutral'}[n]||'tone-neutral');
 function status(s){return '<span class="pill stage-pill '+stageTone(s)+'"><span class="stage-dot" aria-hidden="true"></span>'+esc(s)+'</span>'}
-const openDecisions=()=>openTasks().filter(t=>t.type==='Decision'&&approvalState(t)==='Pending');
+const openDecisions=()=>openTasks().filter(t=>approvalState(t)==='Pending');
 const emailTask=t=>/\b(email|outreach|follow.up|draft|supplier communication|correspondence)\b/i.test(t.title+' '+t.notes);
 const marketReport=r=>/market|competitor|business development|retail|distribution/i.test(r.title);
 const stat=(n,v,sub,action)=>{const [tone,ico]=({'go-Suppliers':['tone-blue','Suppliers'],'qualified-suppliers':['tone-green','Suppliers'],'due-suppliers':['tone-amber','Communications'],'go-Inbox':['tone-rose','Inbox']}[action]||['tone-neutral','Overview']);return '<button class="panel stat '+tone+'" data-action="'+action+'"><div class="stat-top"><div class="small muted">'+n+'</div><span class="stat-icon">'+icon(ico)+'</span></div><div class="value">'+v+'</div><div class="small stat-link">'+sub+' ↗</div></button>'};

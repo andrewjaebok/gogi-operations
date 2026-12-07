@@ -1,2 +1,3 @@
-# gogi-operations
-AI-powered internal business operations platform for Gogi Snacks.
+# VORUEN HQ
+
+Internal operations workspace for VORUEN.

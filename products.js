@@ -44,19 +44,26 @@ function productEditor(p={}){
  v=>storeProductRecord('product',p,v));
 }
 function partnerEditor(p={}){
- projectForm('Production partner',field('Company','title',p.title)+field('Contact email','email',p.email,'email')+
- field('Product capabilities','capabilities',p.capabilities)+field('MOQ and quote','quote',p.quote)+field('Next follow-up','followup',p.followup,'date')+
- area('Contact history','body',p.body),v=>storeProductRecord('partner',p,v));
+ projectForm('Relationship profile',field('Company / partner','title',p.title)+select('Category','category',['Apparel','Packaging','Creator','Other'],p.category||'Apparel')+select('Stage','status',statuses,p.status||'Identified')+select('Priority','priority',['Unassigned','A','B','C'],p.priority||'Unassigned')+field('Contact person','contact',p.contact)+field('Email','email',p.email,'email')+gmailHistory(p.email)+field('Phone','phone',p.phone)+field('Website','website',p.website,'url')+field('Capabilities','capabilities',p.capabilities)+field('MOQ / quote','quote',p.quote)+field('Last contact','lastContact',p.lastContact,'date')+field('Next follow-up','followup',p.followup,'date')+area('Next action','nextQuestion',p.nextQuestion)+area('Communication history / notes','body',p.body),v=>storeProductRecord('partner',p,v));
 }
+const projectRecipes=pid=>productRecords('recipe').filter(r=>r.projectId===pid);
+function parseIngredients(text){return String(text||'').split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const [name,quantity='',unit='']=line.split('|').map(v=>v.trim());return {name,quantity,unit}})}
+function recipeEditor(){
+ const prior=projectRecipes(selectedProject);const next=prior.length+1;
+ projectForm('New recipe version',field('Recipe name','title','Recipe V'+next)+area('Ingredients (one per line: ingredient | quantity | unit)','ingredients','')+area('Hypothesis / change from previous version','body',''),v=>storeProductRecord('recipe',null,{...v,version:next,ingredientItems:parseIngredients(v.ingredients),projectId:selectedProject}));
+}
+function recipePanel(pid){const recipes=projectRecipes(pid);return '<section class="panel">'+panelHead('Recipe versions','recipe-new','New version')+(recipes.length?recipes.map(r=>'<div class="recipe-row"><div><h3>'+esc(r.title)+' · V'+esc(r.version||'')+'</h3><p class="small muted">'+esc(r.body||'')+'</p><details><summary>Ingredients</summary><p style="white-space:pre-wrap">'+esc(r.ingredients||'')+'</p></details></div></div>').join(''):'<p class="muted">Save a recipe before testing. Each version remains available for comparison.</p>')+'</section>'}
+function batchCompare(batches){return '<section class="panel">'+panelHead('Compare test batches')+(batches.length?'<div class="batch-compare"><table><thead><tr><th>Batch / recipe</th><th>Drying</th><th>Yield</th><th>Flavor / crunch</th><th>Result</th></tr></thead><tbody>'+batches.map(b=>{const tasters=productRecords('tasting').filter(t=>t.batchId===b.id),avg=k=>{const v=tasters.map(t=>Number(t[k])).filter(n=>n>=1&&n<=5);return v.length?(v.reduce((a,x)=>a+x,0)/v.length).toFixed(1):'—'};const dry=(Date.parse(b.dryEnd)-Date.parse(b.dryStart))/3600000;const y=Number(b.rawGrams)>0&&Number(b.finishedGrams)>0?(Number(b.finishedGrams)/Number(b.rawGrams)*100).toFixed(1)+'%':'—';return '<tr><td>'+recordButton(b.title,'batch-edit',b)+'<p>'+esc(b.recipeName||'Unlinked recipe')+'</p></td><td>'+esc(b.dryTemp||'—')+(Number.isFinite(dry)&&dry>=0?' · '+dry.toFixed(1)+' h':'')+'</td><td>'+y+'</td><td>'+avg('taste')+' / '+avg('crunch')+' ('+tasters.length+')</td><td>'+esc(b.body||'Pending')+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">Record batches to compare measurements and tasting scores.</p>')+'</section>'}
+
 function batchEditor(b={}){
  projectForm('Jerky test batch',field('Batch name','title',b.title)+select('Test stage','stage',testStages,b.stage)+
- area('Ingredients and quantities','ingredients',b.ingredients)+field('Beef cut and weight','cut',b.cut)+field('Slice thickness','thickness',b.thickness)+
+ projectOptions('recipeId',projectRecipes(b.projectId||selectedProject),b.recipeId,'Recipe version')+area('Ingredients / deviations (ingredient | quantity | unit)','ingredients',b.ingredients)+field('Beef cut and weight','cut',b.cut)+field('Slice thickness','thickness',b.thickness)+
  field('Marination started','marinateStart',b.marinateStart,'datetime-local')+field('Marination ended','marinateEnd',b.marinateEnd,'datetime-local')+
- area('Drying time, temperature and observations','drying',b.drying)+area('Final result and next change','body',b.body)+
+ field('Drying started','dryStart',b.dryStart,'datetime-local')+field('Drying ended / target end','dryEnd',b.dryEnd,'datetime-local')+field('Drying temperature (°F)','dryTemp',b.dryTemp,'number')+field('Raw meat (g)','rawGrams',b.rawGrams,'number')+field('Finished weight (g)','finishedGrams',b.finishedGrams,'number')+area('Drying observations','drying',b.drying)+area('Final result and next change','body',b.body)+
  field('Batch photo URL','photo',b.photo,'url')+batchChecklist(b),v=>{
  v.steps=Array.from(document.querySelectorAll('#batch-steps li'),row=>({label:row.querySelector('label span').textContent,done:row.querySelector('input').checked}));
  if(v.marinateStart&&v.marinateEnd&&v.marinateEnd<v.marinateStart){toast('Marination end must follow the start.');batchEditor({...b,...v});return}
- storeProductRecord('batch',b,{...v,projectId:b.projectId||selectedProject});
+ if(v.dryStart&&v.dryEnd&&v.dryEnd<v.dryStart){toast('Drying end must follow start.');batchEditor({...b,...v});return}if([v.rawGrams,v.finishedGrams,v.dryTemp].some(x=>x!==''&&Number(x)<0)){toast('Measurements cannot be negative.');batchEditor({...b,...v});return}const recipe=projectRecipes(b.projectId||selectedProject).find(r=>r.id===v.recipeId);storeProductRecord('batch',b,{...v,recipeName:recipe?.title||'',recipeSnapshot:recipe?{title:recipe.title,version:recipe.version,ingredients:recipe.ingredientItems||parseIngredients(recipe.ingredients)}:null,ingredientItems:parseIngredients(v.ingredients),projectId:b.projectId||selectedProject});
  });
  enableChecklist();
 }
@@ -71,21 +78,21 @@ function batchCard(b){
  const tasters=productRecords('tasting').filter(r=>r.batchId===b.id);
  return '<article class="batch" draggable="true" data-batch="'+esc(b.id)+'">'+
  (safeUrl(b.photo)?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(safeUrl(b.photo))+'" alt="Batch photo">':'')+
- '<h3>'+esc(b.title)+'</h3>'+duration+'<p>'+esc(b.body||'Result pending')+'</p>'+
+ '<h3>'+esc(b.title)+'</h3><p class="small muted">'+esc(b.recipeName||'Recipe not linked')+'</p>'+duration+'<p>'+esc(b.body||'Result pending')+'</p>'+
  recordButton('Edit batch','batch-edit',b)+recordButton('Add taster','taster-new',b)+
  (tasters.length?'<details><summary>Tester feedback ('+tasters.length+')</summary>'+tasters.map(r=>'<p>'+recordButton(r.title,'taster-edit',r)+' · Taste '+esc(r.taste||'–')+'/5 · Crunch '+esc(r.crunch||'–')+'/5<br>'+esc(r.body)+'</p>').join('')+'</details>':'')+'</article>';
 }
 function productWorkspace(){
  const p=projectsList().find(r=>r.id===selectedProject);
  if(!p)return head('Projects','Product development, samples and production milestones.','product-new','Add product')+
- '<div class="product-list">'+projectsList().map(r=>'<section class="panel"><small>'+esc(r.category)+'</small><h2>'+esc(r.title)+'</h2><p>'+esc(r.milestone||'Set the next milestone')+'</p>'+recordButton('Open project','product-open',r)+'</section>').join('')+'</div>';
+ '<div class="product-list">'+projectsList().map(r=>'<section class="panel project-card" data-category="'+esc(r.category)+'"><small>'+esc(r.category)+'</small><h2>'+esc(r.title)+'</h2><p>'+esc(r.milestone||'Set the next milestone')+'</p>'+recordButton('Open project','product-open',r)+'</section>').join('')+'</div>';
  const partner=productRecords('partner').find(r=>r.id===p.partnerId), supplier=db.suppliers.find(s=>s.id===p.supplierId);
  const tasks=db.tasks.filter(t=>t.projectId===p.id),batches=productRecords('batch').filter(b=>b.projectId===p.id);
  return btn('All projects','projects-all')+head(esc(p.title),esc(p.category),'product-edit','Project settings')+
  '<section class="panel">'+panelHead('Next milestone')+'<h3>'+esc(p.milestone||'No milestone set')+'</h3><p>'+esc([p.owner,p.targetDate,p.blocker].filter(Boolean).join(' · '))+'</p>'+
  (supplier?recordButton(supplier.name,'edit-supplier',supplier):'')+(partner?recordButton(partner.title,'partner-edit',partner):'')+'</section>'+
  '<section class="panel">'+panelHead('Project tasks','new-task','Add task')+taskRows(tasks)+'</section>'+
- (p.category==='Food'||batches.length?'<section>'+panelHead('Jerky test board','batch-new','Add batch')+'<p class="small muted">Drag a batch to its next stage, or choose its stage in Edit batch.</p><div class="test-board">'+testStages.map(stage=>'<section class="test-stage" data-stage="'+stage+'"><h3>'+stage+'</h3>'+batches.filter(b=>b.stage===stage).map(batchCard).join('')+'</section>').join('')+'</div></section>':'')+
+ (p.category==='Food'||batches.length?recipePanel(p.id)+'<section>'+panelHead('Jerky test board','batch-new','Add batch')+'<p class="small muted">Drag a batch to its next stage, or choose its stage in Edit batch.</p><div class="test-board">'+testStages.map(stage=>'<section class="test-stage" data-stage="'+stage+'"><h3>'+stage+'</h3>'+batches.filter(b=>b.stage===stage).map(batchCard).join('')+'</section>').join('')+'</div></section>'+batchCompare(batches):'')+
  '<section class="panel">'+panelHead('Samples, files and decisions','resource-new','Add item')+resourceRows(productRecords('resource').filter(r=>r.projectId===p.id))+'</section>';
 }
 function resourceRows(rows){
@@ -120,6 +127,7 @@ document.addEventListener('click',e=>{
  if(a==='project-list'||a==='projects-all'){selectedProject='';page='Projects';render()}
  if(a==='product-open'){selectedProject=b.dataset.id;page='Projects';render();window.scrollTo(0,0)}
  if(a==='product-new')productEditor();
+ if(a==='recipe-new')recipeEditor();
  if(a==='product-edit')productEditor(projectsList().find(p=>p.id===selectedProject));
  if(a==='batch-new'||a==='batch-edit')batchEditor(r);
  if(a==='partner-new'||a==='partner-edit')partnerEditor(r);

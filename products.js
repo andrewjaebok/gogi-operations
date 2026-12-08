@@ -59,11 +59,11 @@ function batchEditor(b={}){
  projectForm('Jerky test batch',field('Batch name','title',b.title)+select('Test stage','stage',testStages,b.stage)+
  projectOptions('recipeId',projectRecipes(b.projectId||selectedProject),b.recipeId,'Recipe version')+area('Ingredients / deviations (ingredient | quantity | unit)','ingredients',b.ingredients)+field('Beef cut and weight','cut',b.cut)+field('Slice thickness','thickness',b.thickness)+
  field('Marination started','marinateStart',b.marinateStart,'datetime-local')+field('Marination ended','marinateEnd',b.marinateEnd,'datetime-local')+
- field('Drying started','dryStart',b.dryStart,'datetime-local')+field('Drying ended / target end','dryEnd',b.dryEnd,'datetime-local')+field('Drying temperature (°F)','dryTemp',b.dryTemp,'number')+field('Raw meat (g)','rawGrams',b.rawGrams,'number')+field('Finished weight (g)','finishedGrams',b.finishedGrams,'number')+area('Drying observations','drying',b.drying)+area('Final result and next change','body',b.body)+
+ field('Drying started','dryStart',b.dryStart,'datetime-local')+field('Target drying end','dryTarget',b.dryTarget,'datetime-local')+field('Actual drying end','dryEnd',b.dryEnd,'datetime-local')+field('Drying temperature (°F)','dryTemp',b.dryTemp,'number')+field('Raw meat (g)','rawGrams',b.rawGrams,'number')+field('Finished weight (g)','finishedGrams',b.finishedGrams,'number')+area('Drying observations','drying',b.drying)+area('Final result and next change','body',b.body)+
  field('Batch photo URL','photo',b.photo,'url')+batchChecklist(b),v=>{
  v.steps=Array.from(document.querySelectorAll('#batch-steps li'),row=>({label:row.querySelector('label span').textContent,done:row.querySelector('input').checked}));
  if(v.marinateStart&&v.marinateEnd&&v.marinateEnd<v.marinateStart){toast('Marination end must follow the start.');batchEditor({...b,...v});return}
- if(v.dryStart&&v.dryEnd&&v.dryEnd<v.dryStart){toast('Drying end must follow start.');batchEditor({...b,...v});return}if([v.rawGrams,v.finishedGrams,v.dryTemp].some(x=>x!==''&&Number(x)<0)){toast('Measurements cannot be negative.');batchEditor({...b,...v});return}const recipe=projectRecipes(b.projectId||selectedProject).find(r=>r.id===v.recipeId);storeProductRecord('batch',b,{...v,recipeName:recipe?.title||'',recipeSnapshot:recipe?{title:recipe.title,version:recipe.version,ingredients:recipe.ingredientItems||parseIngredients(recipe.ingredients)}:null,ingredientItems:parseIngredients(v.ingredients),projectId:b.projectId||selectedProject});
+ if(v.dryStart&&((v.dryEnd&&v.dryEnd<v.dryStart)||(v.dryTarget&&v.dryTarget<v.dryStart))){toast('Drying end must follow start.');batchEditor({...b,...v});return}if([v.rawGrams,v.finishedGrams,v.dryTemp].some(x=>x!==''&&Number(x)<0)){toast('Measurements cannot be negative.');batchEditor({...b,...v});return}const recipe=projectRecipes(b.projectId||selectedProject).find(r=>r.id===v.recipeId);storeProductRecord('batch',b,{...v,recipeName:recipe?.title||'',recipeSnapshot:recipe?{title:recipe.title,version:recipe.version,ingredients:recipe.ingredientItems||parseIngredients(recipe.ingredients)}:null,ingredientItems:parseIngredients(v.ingredients),projectId:b.projectId||selectedProject});
  });
  enableChecklist();
 }
@@ -99,7 +99,7 @@ function resourceRows(rows){
  return rows.map(r=>'<div class="item"><div><h3>'+esc(r.title)+'</h3><small>'+esc([r.itemType,r.version,r.specs].filter(Boolean).join(' · '))+'</small><p>'+esc(r.body)+'</p>'+(safeUrl(r.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(r.url))+'">Open file</a>':'')+'</div>'+recordButton('Edit','resource-edit',r)+'</div>').join('')||'<p class="small muted">No items saved.</p>';
 }
 function resourceEditor(r={}){
- projectForm('Workspace item',field('Item name','title',r.title)+projectOptions('projectId',projectsList(),r.projectId||(page==='Projects'?selectedProject:''),'Product project')+
+ projectForm('Workspace item',field('Item name','title',r.title)+projectOptions('projectId',projectsList(),r.projectId||(page==='Projects'?selectedProject:page==='Reports'&&libraryProject!=='All'&&libraryProject!=='General'?libraryProject:''),'Product project')+
  select('Item type','itemType',['Sample','File','Decision'],r.itemType)+field('Sample version or style','version',r.version)+field('Size, fabric and colorway','specs',r.specs)+field('File or photo URL','url',r.url,'url')+area('Sample specifications, decision or notes','body',r.body),v=>storeProductRecord('resource',r,v));
 }
 function dailyEvidence(which){

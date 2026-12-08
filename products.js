@@ -46,42 +46,7 @@ function productEditor(p={}){
 function partnerEditor(p={}){
  projectForm('Relationship profile',field('Company / partner','title',p.title)+select('Category','category',['Apparel','Packaging','Creator','Other'],p.category||'Apparel')+select('Stage','status',statuses,p.status||'Identified')+select('Priority','priority',['Unassigned','A','B','C'],p.priority||'Unassigned')+field('Contact person','contact',p.contact)+field('Email','email',p.email,'email')+gmailHistory(p.email)+field('Phone','phone',p.phone)+field('Website','website',p.website,'url')+field('Capabilities','capabilities',p.capabilities)+field('MOQ / quote','quote',p.quote)+field('Last contact','lastContact',p.lastContact,'date')+field('Next follow-up','followup',p.followup,'date')+area('Next action','nextQuestion',p.nextQuestion)+area('Communication history / notes','body',p.body),v=>storeProductRecord('partner',p,v));
 }
-const projectRecipes=pid=>productRecords('recipe').filter(r=>r.projectId===pid);
-function parseIngredients(text){return String(text||'').split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const [name,quantity='',unit='']=line.split('|').map(v=>v.trim());return {name,quantity,unit}})}
-function recipeEditor(){
- const prior=projectRecipes(selectedProject);const next=prior.length+1;
- projectForm('New recipe version',field('Recipe name','title','Recipe V'+next)+area('Ingredients (one per line: ingredient | quantity | unit)','ingredients','')+area('Hypothesis / change from previous version','body',''),v=>storeProductRecord('recipe',null,{...v,version:next,ingredientItems:parseIngredients(v.ingredients),projectId:selectedProject}));
-}
-function recipePanel(pid){const recipes=projectRecipes(pid);return '<section class="panel">'+panelHead('Recipe versions','recipe-new','New version')+(recipes.length?recipes.map(r=>'<div class="recipe-row"><div><h3>'+esc(r.title)+' · V'+esc(r.version||'')+'</h3><p class="small muted">'+esc(r.body||'')+'</p><details><summary>Ingredients</summary><p style="white-space:pre-wrap">'+esc(r.ingredients||'')+'</p></details></div></div>').join(''):'<p class="muted">Save a recipe before testing. Each version remains available for comparison.</p>')+'</section>'}
-function batchCompare(batches){return '<section class="panel">'+panelHead('Compare test batches')+(batches.length?'<div class="batch-compare"><table><thead><tr><th>Batch / recipe</th><th>Drying</th><th>Yield</th><th>Flavor / crunch</th><th>Result</th></tr></thead><tbody>'+batches.map(b=>{const tasters=productRecords('tasting').filter(t=>t.batchId===b.id),avg=k=>{const v=tasters.map(t=>Number(t[k])).filter(n=>n>=1&&n<=5);return v.length?(v.reduce((a,x)=>a+x,0)/v.length).toFixed(1):'—'};const dry=(Date.parse(b.dryEnd)-Date.parse(b.dryStart))/3600000;const y=Number(b.rawGrams)>0&&Number(b.finishedGrams)>0?(Number(b.finishedGrams)/Number(b.rawGrams)*100).toFixed(1)+'%':'—';return '<tr><td>'+recordButton(b.title,'batch-edit',b)+'<p>'+esc(b.recipeName||'Unlinked recipe')+'</p></td><td>'+esc(b.dryTemp||'—')+(Number.isFinite(dry)&&dry>=0?' · '+dry.toFixed(1)+' h':'')+'</td><td>'+y+'</td><td>'+avg('taste')+' / '+avg('crunch')+' ('+tasters.length+')</td><td>'+esc(b.body||'Pending')+'</td></tr>'}).join('')+'</tbody></table></div>':'<p class="muted">Record batches to compare measurements and tasting scores.</p>')+'</section>'}
-
-function batchEditor(b={}){
- projectForm('Jerky test batch',field('Batch name','title',b.title)+select('Test stage','stage',testStages,b.stage)+
- projectOptions('recipeId',projectRecipes(b.projectId||selectedProject),b.recipeId,'Recipe version')+area('Ingredients / deviations (ingredient | quantity | unit)','ingredients',b.ingredients)+field('Beef cut and weight','cut',b.cut)+field('Slice thickness','thickness',b.thickness)+
- field('Marination started','marinateStart',b.marinateStart,'datetime-local')+field('Marination ended','marinateEnd',b.marinateEnd,'datetime-local')+
- field('Drying started','dryStart',b.dryStart,'datetime-local')+field('Target drying end','dryTarget',b.dryTarget,'datetime-local')+field('Actual drying end','dryEnd',b.dryEnd,'datetime-local')+field('Drying temperature (°F)','dryTemp',b.dryTemp,'number')+field('Raw meat (g)','rawGrams',b.rawGrams,'number')+field('Finished weight (g)','finishedGrams',b.finishedGrams,'number')+area('Drying observations','drying',b.drying)+area('Final result and next change','body',b.body)+
- field('Batch photo URL','photo',b.photo,'url')+batchChecklist(b),v=>{
- v.steps=Array.from(document.querySelectorAll('#batch-steps li'),row=>({label:row.querySelector('label span').textContent,done:row.querySelector('input').checked}));
- if(v.marinateStart&&v.marinateEnd&&v.marinateEnd<v.marinateStart){toast('Marination end must follow the start.');batchEditor({...b,...v});return}
- if(v.dryStart&&((v.dryEnd&&v.dryEnd<v.dryStart)||(v.dryTarget&&v.dryTarget<v.dryStart))){toast('Drying end must follow start.');batchEditor({...b,...v});return}if([v.rawGrams,v.finishedGrams,v.dryTemp].some(x=>x!==''&&Number(x)<0)){toast('Measurements cannot be negative.');batchEditor({...b,...v});return}const recipe=projectRecipes(b.projectId||selectedProject).find(r=>r.id===v.recipeId);storeProductRecord('batch',b,{...v,recipeName:recipe?.title||'',recipeSnapshot:recipe?{title:recipe.title,version:recipe.version,ingredients:recipe.ingredientItems||parseIngredients(recipe.ingredients)}:null,ingredientItems:parseIngredients(v.ingredients),projectId:b.projectId||selectedProject});
- });
- enableChecklist();
-}
-function testerEditor(batch,r={}){
- projectForm('Taster feedback',field('Tester name','title',r.title)+field('Taste (1–5)','taste',r.taste,'number').replace('type="number"','type="number" min="1" max="5" step="1"')+
- field('Crunch (1–5)','crunch',r.crunch,'number').replace('type="number"','type="number" min="1" max="5" step="1"')+
- area('Tasting notes','body',r.body),v=>storeProductRecord('tasting',r,{...v,batchId:batch.id,projectId:batch.projectId}));
-}
-function batchCard(b){
- const hours=(Date.parse(b.marinateEnd)-Date.parse(b.marinateStart))/3600000;
- const duration=Number.isFinite(hours)&&hours>=0?'<p class="small muted">Marinated '+Number(hours.toFixed(1))+' hours</p>':'';
- const tasters=productRecords('tasting').filter(r=>r.batchId===b.id);
- return '<article class="batch" draggable="true" data-batch="'+esc(b.id)+'">'+
- (safeUrl(b.photo)?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(safeUrl(b.photo))+'" alt="Batch photo">':'')+
- '<h3>'+esc(b.title)+'</h3><p class="small muted">'+esc(b.recipeName||'Recipe not linked')+'</p>'+duration+'<p>'+esc(b.body||'Result pending')+'</p>'+
- recordButton('Edit batch','batch-edit',b)+recordButton('Add taster','taster-new',b)+
- (tasters.length?'<details><summary>Tester feedback ('+tasters.length+')</summary>'+tasters.map(r=>'<p>'+recordButton(r.title,'taster-edit',r)+' · Taste '+esc(r.taste||'–')+'/5 · Crunch '+esc(r.crunch||'–')+'/5<br>'+esc(r.body)+'</p>').join('')+'</details>':'')+'</article>';
-}
+// Dedicated R&D functions are defined in hq-lab.js.
 function productWorkspace(){
  const p=projectsList().find(r=>r.id===selectedProject);
  if(!p)return head('Projects','Product development, samples and production milestones.','product-new','Add product')+
@@ -92,7 +57,7 @@ function productWorkspace(){
  '<section class="panel">'+panelHead('Next milestone')+'<h3>'+esc(p.milestone||'No milestone set')+'</h3><p>'+esc([p.owner,p.targetDate,p.blocker].filter(Boolean).join(' · '))+'</p>'+
  (supplier?recordButton(supplier.name,'edit-supplier',supplier):'')+(partner?recordButton(partner.title,'partner-edit',partner):'')+'</section>'+
  '<section class="panel">'+panelHead('Project tasks','new-task','Add task')+taskRows(tasks)+'</section>'+
- (p.category==='Food'||batches.length?recipePanel(p.id)+'<section>'+panelHead('Jerky test board','batch-new','Add batch')+'<p class="small muted">Drag a batch to its next stage, or choose its stage in Edit batch.</p><div class="test-board">'+testStages.map(stage=>'<section class="test-stage" data-stage="'+stage+'"><h3>'+stage+'</h3>'+batches.filter(b=>b.stage===stage).map(batchCard).join('')+'</section>').join('')+'</div></section>'+batchCompare(batches):'')+
+ (p.category==='Food'||batches.length?labWorkspace(p,batches):'')+
  '<section class="panel">'+panelHead('Samples, files and decisions','resource-new','Add item')+resourceRows(productRecords('resource').filter(r=>r.projectId===p.id))+'</section>';
 }
 function resourceRows(rows){
@@ -118,22 +83,23 @@ function openWorkspaceRecord(r){
  if(r.workspaceType==='partner'){partnerEditor(r);return}
  if(r.workspaceType==='resource'){resourceEditor(r);return}
  selectedProject=r.workspaceType==='product'?r.id:r.projectId;page='Projects';render();
- if(r.workspaceType==='batch')batchEditor(r);
- if(r.workspaceType==='tasting'){const b=db.reports.find(x=>x.id===r.batchId);if(b)testerEditor(b,r)}
+ if(r.workspaceType==='recipe'){labTab='Recipes';render();}
+ if(r.workspaceType==='batch'){labSelected=r.id;labTab='Lab Board';render();}
+ if(r.workspaceType==='tasting'){labSelected=r.batchId;labTab='Evaluation';render();}
+ if(r.workspaceType==='batchRevision'||r.workspaceType==='tastingRevision'||r.workspaceType==='labPhoto'){labSelected=r.batchId;labTab='History';render();}
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');if(!b||busy||!session)return;
  const a=b.dataset.action,r=db.reports.find(x=>x.id===b.dataset.id);
  if(a==='project-list'||a==='projects-all'){selectedProject='';page='Projects';render()}
- if(a==='product-open'){selectedProject=b.dataset.id;page='Projects';render();window.scrollTo(0,0)}
+ if(a==='product-open'){if(selectedProject!==b.dataset.id){labSelected='';labTab='Lab Board';labCompareA='';labCompareB=''}selectedProject=b.dataset.id;page='Projects';render();window.scrollTo(0,0)}
  if(a==='product-new')productEditor();
- if(a==='recipe-new')recipeEditor();
+ // R&D actions are handled by hq-lab.js.
  if(a==='product-edit')productEditor(projectsList().find(p=>p.id===selectedProject));
- if(a==='batch-new'||a==='batch-edit')batchEditor(r);
+ // Batch actions are handled by hq-lab.js.
  if(a==='partner-new'||a==='partner-edit')partnerEditor(r);
  if(a==='resource-new'||a==='resource-edit')resourceEditor(r);
- if(a==='taster-new'&&r)testerEditor(r);
- if(a==='taster-edit'&&r)testerEditor(db.reports.find(x=>x.id===r.batchId),r);
+ // Evaluation actions are handled by hq-lab.js.
  if(a==='workspace-open')openWorkspaceRecord(r);
  if(a.startsWith('evidence-'))dailyEvidence(a.slice(9));
 });
@@ -143,7 +109,7 @@ document.addEventListener('drop',e=>{
  const stage=e.target.closest('[data-stage]')?.dataset.stage;
  if(!testStages.includes(stage)||!session||busy)return;
  const b=productRecords('batch').find(r=>r.id===e.dataTransfer.getData('application/x-voruen-batch')&&r.projectId===selectedProject);
- if(b&&b.stage!==stage){e.preventDefault();storeProductRecord('batch',b,{stage})}
+ if(b&&b.stage!==stage){e.preventDefault();labSelected=b.id;saveLabBatch(b,{stage},'Stage moved to '+stage)}
 });
 
 const standardSteps=['Measure ingredients','Start marination','Finish marination','Record drying observations','Collect tester feedback','Record final result'];

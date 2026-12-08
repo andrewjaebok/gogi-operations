@@ -56,8 +56,8 @@ function productWorkspace(){
  return btn('All projects','projects-all')+head(esc(p.title),esc(p.category),'product-edit','Project settings')+
  '<section class="panel">'+panelHead('Next milestone')+'<h3>'+esc(p.milestone||'No milestone set')+'</h3><p>'+esc([p.owner,p.targetDate,p.blocker].filter(Boolean).join(' · '))+'</p>'+
  (supplier?recordButton(supplier.name,'edit-supplier',supplier):'')+(partner?recordButton(partner.title,'partner-edit',partner):'')+'</section>'+
- '<section class="panel">'+panelHead('Project tasks','new-task','Add task')+taskRows(tasks)+'</section>'+
  (p.category==='Food'||batches.length?labWorkspace(p,batches):'')+
+ '<section class="panel">'+panelHead('Project tasks','new-task','Add task')+taskRows(tasks)+'</section>'+
  '<section class="panel">'+panelHead('Samples, files and decisions','resource-new','Add item')+resourceRows(productRecords('resource').filter(r=>r.projectId===p.id))+'</section>';
 }
 function resourceRows(rows){

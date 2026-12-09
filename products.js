@@ -38,9 +38,8 @@ function storeProductRecord(type,old,values){
 }
 function productEditor(p={}){
  projectForm('Product project',field('Product name','title',p.title)+select('Category','category',['Food','Apparel','Other'],p.category)+
- field('Next milestone','milestone',p.milestone)+field('Target date','targetDate',p.targetDate,'date')+field('Owner','owner',p.owner)+
- area('Blocker or decision','blocker',p.blocker)+projectOptions('supplierId',db.suppliers,p.supplierId,'Co-packer or existing supplier')+
- projectOptions('partnerId',productRecords('partner'),p.partnerId,'Apparel or other production partner'),
+ select('Development stage','developmentStage',['Not set',...projectStages],p.developmentStage||'Not set')+field('Next milestone','milestone',p.milestone)+field('Target date','targetDate',p.targetDate,'date')+field('Owner','owner',p.owner)+
+ area('Blocker or decision','blocker',p.blocker),
  v=>storeProductRecord('product',p,v));
 }
 function partnerEditor(p={}){
@@ -50,22 +49,21 @@ function partnerEditor(p={}){
 function productWorkspace(){
  const p=projectsList().find(r=>r.id===selectedProject);
  if(!p)return head('Projects','Product development, samples and production milestones.','product-new','Add product')+
- '<div class="product-list">'+projectsList().map(r=>'<section class="panel project-card" data-category="'+esc(r.category)+'"><small>'+esc(r.category)+'</small><h2>'+esc(r.title)+'</h2><p>'+esc(r.milestone||'Set the next milestone')+'</p>'+recordButton('Open project','product-open',r)+'</section>').join('')+'</div>';
- const partner=productRecords('partner').find(r=>r.id===p.partnerId), supplier=db.suppliers.find(s=>s.id===p.supplierId);
+ '<div class="product-list">'+projectsList().map(businessProjectCard).join('')+'</div>';
+ 
  const tasks=db.tasks.filter(t=>t.projectId===p.id),batches=productRecords('batch').filter(b=>b.projectId===p.id);
  return btn('All projects','projects-all')+head(esc(p.title),esc(p.category),'product-edit','Project settings')+
- '<section class="panel">'+panelHead('Next milestone')+'<h3>'+esc(p.milestone||'No milestone set')+'</h3><p>'+esc([p.owner,p.targetDate,p.blocker].filter(Boolean).join(' · '))+'</p>'+
- (supplier?recordButton(supplier.name,'edit-supplier',supplier):'')+(partner?recordButton(partner.title,'partner-edit',partner):'')+'</section>'+
- (p.category==='Food'||batches.length?labWorkspace(p,batches):'')+
+ '<section class="panel">'+roadmap(p)+panelHead('Next milestone')+'<h3>'+esc(p.milestone||'No milestone set')+'</h3><p>'+esc([p.owner,p.targetDate,p.blocker].filter(Boolean).join(' · '))+'</p></section>'+
+ (p.category==='Food'||batches.length?labWorkspace(p,batches):'')+projectPartnerPanel(p)+
  '<section class="panel">'+panelHead('Project tasks','new-task','Add task')+taskRows(tasks)+'</section>'+
  '<section class="panel">'+panelHead('Samples, files and decisions','resource-new','Add item')+resourceRows(productRecords('resource').filter(r=>r.projectId===p.id))+'</section>';
 }
 function resourceRows(rows){
- return rows.map(r=>'<div class="item"><div><h3>'+esc(r.title)+'</h3><small>'+esc([r.itemType,r.version,r.specs].filter(Boolean).join(' · '))+'</small><p>'+esc(r.body)+'</p>'+(safeUrl(r.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(r.url))+'">Open file</a>':'')+'</div>'+recordButton('Edit','resource-edit',r)+'</div>').join('')||'<p class="small muted">No items saved.</p>';
+ return rows.map(r=>'<div class="item"><div><h3>'+esc(r.title)+'</h3><small>'+esc([r.itemType,r.version,r.specs,r.relationshipKey?findRelationship(r.relationshipKey)?.name:''].filter(Boolean).join(' · '))+'</small><p>'+esc(r.body)+'</p>'+(safeUrl(r.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(r.url))+'">Open file</a>':'')+'</div>'+recordButton('Edit','resource-edit',r)+'</div>').join('')||'<p class="small muted">No items saved.</p>';
 }
 function resourceEditor(r={}){
  projectForm('Workspace item',field('Item name','title',r.title)+projectOptions('projectId',projectsList(),r.projectId||(page==='Projects'?selectedProject:page==='Reports'&&libraryProject!=='All'&&libraryProject!=='General'?libraryProject:''),'Product project')+
- select('Item type','itemType',['Sample','File','Decision'],r.itemType)+field('Sample version or style','version',r.version)+field('Size, fabric and colorway','specs',r.specs)+field('File or photo URL','url',r.url,'url')+area('Sample specifications, decision or notes','body',r.body),v=>storeProductRecord('resource',r,v));
+ select('Item type','itemType',['Sample','Quote','File','Decision'],r.itemType)+relationshipSelect(r.relationshipKey)+field('Sample version or style','version',r.version)+field('Size, fabric and colorway','specs',r.specs)+field('File or photo URL','url',r.url,'url')+area('Sample specifications, decision or notes','body',r.body),v=>storeProductRecord('resource',r,v));
 }
 function dailyEvidence(which){
  const groups={
@@ -80,7 +78,9 @@ function dailyEvidence(which){
 function openWorkspaceRecord(r){
  if(!r)return;
  if($('#modal').open)$('#modal').close();
- if(r.workspaceType==='partner'){partnerEditor(r);return}
+ if(r.workspaceType==='partner'){showRelationship(findRelationship('partner:'+r.id));return}
+ if(r.workspaceType==='relationshipEvent'){showRelationship(findRelationship(r.relationshipKey));return}
+ if(r.workspaceType==='hqPreference'){focusEditor();return}
  if(r.workspaceType==='resource'){resourceEditor(r);return}
  selectedProject=r.workspaceType==='product'?r.id:r.projectId;page='Projects';render();
  if(r.workspaceType==='recipe'){labTab='Recipes';render();}

@@ -1,0 +1,17 @@
+{
+  "name": "Voruen & Athlete HQ",
+  "short_name": "HQ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f4ef",
+  "theme_color": "#193a32",
+  "icons": [
+    {
+      "src": "assets/voruen-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

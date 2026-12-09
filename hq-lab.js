@@ -83,7 +83,7 @@ function labScaledIngredients(snapshot,weight){const reference=labNum(snapshot?.
 function labScaledView(snapshot,weight){const items=labScaledIngredients(snapshot,weight);return items?'<p class="small muted">Calculated plan at '+esc(weight)+' g meat. Verify quantities; record actual deviations separately.</p>'+labIngredientTable(items):'<p class="small muted">Enter a raw meat weight and a recipe with a reference meat weight to calculate scaled ingredients.</p>'}
 function localLabTime(d){const offset=d.getTimezoneOffset()*60000;return new Date(d.getTime()-offset).toISOString().slice(0,16)}
 function labTarget(start,hours){const h=labNum(hours);return h!==null&&h>0&&Number.isFinite(Date.parse(start))?localLabTime(new Date(Date.parse(start)+h*3600000)):''}
-function labQuickActions(b){if(b.stage==='Reviewed')return '';const actions=[];
+function labQuickActions(b){if(['Reviewed','Tasting'].includes(b.stage))return '';const actions=[];
  if(!b.marinateStart&&!b.dryStart&&!b.marinateEnd)actions.push(labAction('Start marination','lab-start-marination',b,'class="primary"'));
  if(b.marinateStart&&!b.marinateEnd&&!b.dryStart)actions.push(labAction('Finish marination','lab-finish-marination',b,'class="primary"'));
  if(!b.dryStart&&!b.dryEnd&&(!b.marinateStart||b.marinateEnd))actions.push(labAction('Start drying','lab-start-drying',b,'class="primary"'));
@@ -91,14 +91,14 @@ function labQuickActions(b){if(b.stage==='Reviewed')return '';const actions=[];
  if(b.dryEnd)actions.push(labAction('Add evaluation','lab-evaluate-batch',b,'class="primary"'));
  return actions.length?'<div class="biz-quick"><div><strong>Quick experiment controls</strong><p class="small muted">Record the actual time now; existing timestamps are preserved.</p></div><div class="biz-actions">'+actions.join('')+'</div></div>':''}
 function labQuickPatch(b,action,now,extras={}){
- const patch={};if(action==='lab-start-marination'&&!b.marinateStart&&!b.marinateEnd&&!b.dryStart){patch.stage='Marinating';patch.marinateStart=now;patch.marinateTarget=labTarget(now,b.marinateHours)}
+ const patch={};if(action==='lab-start-marination'&&!b.marinateStart&&!b.marinateEnd&&!b.dryStart){patch.stage='Marinating';patch.marinateStart=now;patch.marinateTarget=labTarget(now,b.marinateHours)||b.marinateTarget||''}
  else if(action==='lab-finish-marination'&&b.marinateStart&&!b.marinateEnd&&!b.dryStart&&Date.parse(now)>=Date.parse(b.marinateStart)){patch.marinateEnd=now}
- else if(action==='lab-start-drying'&&!b.dryStart&&!b.dryEnd&&(!b.marinateStart||b.marinateEnd)&&(!b.marinateEnd||Date.parse(now)>=Date.parse(b.marinateEnd))){patch.stage='Drying';patch.dryStart=now;patch.dryTarget=labTarget(now,b.dryHours);if(labNum(extras.dryTemp)!==null)patch.dryTemp=extras.dryTemp}
+ else if(action==='lab-start-drying'&&!b.dryStart&&!b.dryEnd&&(!b.marinateStart||b.marinateEnd)&&(!b.marinateEnd||Date.parse(now)>=Date.parse(b.marinateEnd))){patch.stage='Drying';patch.dryStart=now;patch.dryTarget=labTarget(now,b.dryHours)||b.dryTarget||'';if(labNum(extras.dryTemp)!==null)patch.dryTemp=extras.dryTemp}
  else if(action==='lab-finish-drying'&&b.dryStart&&!b.dryEnd&&Date.parse(now)>=Date.parse(b.dryStart)){patch.stage='Tasting';patch.dryEnd=now;if(labNum(extras.finishedGrams)!==null)patch.finishedGrams=extras.finishedGrams}
  else return null;
  return {...patch,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone};
 }
-function labRunQuick(b,action){if(!b||b.stage==='Reviewed')return;const titles={'lab-start-marination':'Start marination','lab-finish-marination':'Finish marination','lab-start-drying':'Start drying','lab-finish-drying':'Finish drying'},title=titles[action];if(!title)return;
+function labRunQuick(b,action){if(!b||['Reviewed','Tasting'].includes(b.stage))return;const titles={'lab-start-marination':'Start marination','lab-finish-marination':'Finish marination','lab-start-drying':'Start drying','lab-finish-drying':'Finish drying'},title=titles[action];if(!title)return;
  const fields=action==='lab-start-drying'?labField('Actual dehydrator temperature (°F, optional)','dryTemp',b.dryTemp,'number','min="0" step="any"'):action==='lab-finish-drying'?labField('Finished weight (g, optional)','finishedGrams',b.finishedGrams,'number','min="0" step="any"'):'';
  labForm(title,'<p>Record '+esc(title.toLowerCase())+' for '+esc(b.title)+' at the time you save.</p>'+fields+'<p class="small muted">This records your actual process only. It does not certify food safety.</p>',v=>{const fresh=db.reports.find(r=>r.id===b.id&&r.workspaceType==='batch'),now=localLabTime(new Date()),patch=fresh&&labQuickPatch(fresh,action,now,v);if(!patch)throw Error('This action is no longer valid. Review the existing timestamps.');return ()=>saveLabBatch(fresh,patch,title)});
 }

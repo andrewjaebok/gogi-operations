@@ -1,0 +1,55 @@
+name: V6.1 targeted dual engine research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v61-research.yml']
+permissions:
+  contents: read
+jobs:
+  swing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1
+      - name: V6.1-S targeted swing research
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v61_swing.py | tee swing.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v61-swing-results
+          path: |
+            swing.log
+            v61s_manifest.json
+  intraday:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: V6.1-I targeted minute-level research
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v61_intraday.py | tee intraday.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v61-intraday-results
+          path: intraday.log

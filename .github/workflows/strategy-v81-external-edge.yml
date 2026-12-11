@@ -1,0 +1,36 @@
+name: V8.1 cross-asset and economic edge research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v81-external-edge.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
+      - name: Synthetic end-to-end preflight
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v81_external_edge.py
+          python -u trading/strategy_v81_external_edge.py --smoke 2>&1 | tee v81-smoke.log
+      - name: Historical cross-asset, funding and basis research
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v81_external_edge.py 2>&1 | tee v81.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v81-external-edge-research
+          path: |
+            v81.log
+            v81-smoke.log
+            v81_*.json
+          retention-days: 90

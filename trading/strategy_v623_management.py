@@ -87,7 +87,7 @@ def states(a,d,ix,g,ex,v,TG,ST):
             fill=a[k+1,6]>0
             immediate=min(d*(a[k+1,0]/p-1),TG)
             Y[n,0]=g[i]-immediate-.0001*max(0,ex[i]-k-1)*5/28800
-            Y[n,1]=g[i];Y[n,2]=immediate;Y[n,3]=float(fill);Y[n,4]=p
+            Y[n,1]=g[i];Y[n,2]=immediate;Y[n,3]=1.0 if fill else 0.0;Y[n,4]=p
             keys[n,0]=i;keys[n,1]=k+1;n+=1
     return X[:n],Y[:n],keys[:n]
 def fit_manager(ar,d,out,train,TG,ST):

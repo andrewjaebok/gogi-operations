@@ -22,7 +22,8 @@ jobs:
           OMP_NUM_THREADS: '2'
         run: |
           set -o pipefail
-          python -m py_compile trading/strategy_v623_management.py
+          python -m py_compile trading/strategy_v623_management.py trading/test_v623_smoke.py
+          python -u trading/test_v623_smoke.py | tee v623-smoke.log
           python -u trading/strategy_v623_management.py | tee v623.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -30,5 +31,6 @@ jobs:
           name: v623-management-research
           path: |
             v623.log
+            v623-smoke.log
             v623_*.json
           retention-days: 90

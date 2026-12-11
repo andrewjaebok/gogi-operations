@@ -139,8 +139,9 @@ def event_report(df,a,ix,X,names,ts):
                     future_ok=split_masks(ts,h+60)[period][s]
                     s=s[future_ok];touch=touch[future_ok]
                     stages={}
-                    for name,offset in [("before_60",-60),("before_15",-15),("anchor",0),("touch",None),("after_15",15),("after_60",60)]:
+                    for name,offset in [("before_60",-60),("before_15",-15),("anchor",0),("mid_move",None),("touch",None),("after_15",15),("after_60",60)]:
                         ids=ix[s]+offset if name.startswith("before") or name=="anchor" else touch+(offset or 0)
+                        if name=="mid_move":ids=(ix[s]+touch)//2
                         valid=(ids>=1440)&(ids<len(a));ids=ids[valid]
                         xx,nn=matrix_at_profile(df,ids)
                         stages[name]={n:stats(xx[:,j]*(side if n.startswith("return") or n.startswith("flow") else 1)) for j,n in enumerate(nn)}
@@ -182,7 +183,7 @@ def models(a,ix,X,names,ts,sets,micro=False):
             out=barriers(a,ix,tg,st,h,side);g,ex,why=out
             tr=masks["train"]&np.isfinite(g);cal=masks["calibration"]
             if tr.sum()<100 or cal.sum()<100:raise RuntimeError("insufficient chronological data")
-            p=a[ix+1,0];base=SCENARIOS["standard5_assumed"];baseline=np.full(len(ix),np.mean(g[tr]))-cost(p,base,h)
+            p=a[ix,3];base=SCENARIOS["standard5_assumed"];baseline=np.full(len(ix),np.mean(g[tr]))-cost(p,base,h)
             for label,cols in sets.items():
                 xx=X[:,cols];reg=HistGradientBoostingRegressor(max_iter=65,max_leaf_nodes=15,min_samples_leaf=100,l2_regularization=12,random_state=71)
                 reg.fit(xx[tr],g[tr]);pred=reg.predict(xx);score=pred-cost(p,base,h)
@@ -205,6 +206,29 @@ def models(a,ix,X,names,ts,sets,micro=False):
                     if label==next(iter(sets)):result.append(dict(model="unconditional_mean",period=period,side=side,horizon=h,target=tg,stop=st,scenario="standard5_assumed",**r))
     tag="micro_" if micro else ""
     save(tag+"predictions",prediction);save(tag+"replay",result)
+def movement_models(a,ix,X,ts,sets,micro=False):
+    results=[]
+    for h,tg in [(60,.01),(240,.02),(720,.03)]:
+        masks=split_masks(ts,h,micro);y=event_paths(a,ix,h,np.array([tg]))
+        for side in [1,-1]:
+            lab=np.isfinite(y[:,5 if side==1 else 6]);valid=np.isfinite(y[:,0]);tr=masks["train"]&valid
+            prior=float(lab[tr].mean())
+            if not 0<prior<1:continue
+            for name,cols in sets.items():
+                xx=X[:,cols];clf=HistGradientBoostingClassifier(max_iter=65,max_leaf_nodes=15,min_samples_leaf=100,l2_regularization=12,random_state=71)
+                clf.fit(xx[tr],lab[tr]);pred=clf.predict_proba(xx)[:,1]
+                # Probability thresholds fixed by calibration, not test labels.
+                ca=masks["calibration"]&valid;cut=float(np.quantile(pred[ca],.95))
+                for period,m in masks.items():
+                    m=m&valid
+                    if not m.any():continue
+                    top=m&(pred>=cut)
+                    results.append(dict(model=name,period=period,side=side,horizon=h,target=tg,n=int(m.sum()),
+                        base_rate=float(lab[m].mean()),train_prior=prior,auc=roc_auc_score(lab[m],pred[m]) if len(np.unique(lab[m]))==2 else None,
+                        brier=brier_score_loss(lab[m],pred[m]),prior_brier=brier_score_loss(lab[m],np.full(m.sum(),prior)),
+                        selected=int(top.sum()),selected_hit_rate=float(lab[top].mean()) if top.any() else None,
+                        calibration_cutoff=cut))
+    save(("micro_" if micro else "")+"movement_prediction",results)
 def microstudy(df,a,ix,X,names,ts):
     # Matched minute anchors, same outcomes and splits; 5s information through minute close only.
     days=sum([v for k,v in BLOCKS.items() if k!="recent_reused"],[])
@@ -230,6 +254,7 @@ def microstudy(df,a,ix,X,names,ts):
     joined=np.column_stack([base,M]);b=base.shape[1]
     sets={"micro_only":np.arange(b,b+M.shape[1]),"matched_multiframe":np.arange(b),"multiframe_plus_micro":np.arange(joined.shape[1])}
     models(a,ix[ii],joined,names,ts[ii],sets,True)
+    movement_models(a,ix[ii],joined,ts[ii],sets,True)
 def smoke():
     a=np.full((100,4),100.);a[11,1]=103.;a[11,2]=98.
     ix=np.array([10,30])
@@ -253,9 +278,10 @@ def main():
     # Profile cache is retrospective; never supplied to the prediction models.
     PROFILE,PROFILE_NAMES=matrix(df,np.arange(len(df)))
     event_report(df,a,ix,X,names,ts);del PROFILE
-    sets={"short_1_5m":np.array([i for i,n in enumerate(names) if n.endswith("_1m") or n.endswith("_5m") or n.startswith("sequence_5m")]),
+    sets={"short_1_5m":np.array([i for i,n in enumerate(names) if n.endswith("_1m") or n.endswith("_5m") ]),
           "multiframe":np.arange(len(names))}
     models(a,ix,X,names,ts,sets)
+    movement_models(a,ix,X,ts,sets)
     microstudy(df,a,ix,X,names,ts)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--smoke",action="store_true");args=p.parse_args()

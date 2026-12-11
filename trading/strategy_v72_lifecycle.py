@@ -312,7 +312,15 @@ def experiments(a,ix,ts,P,tg,st,h):
                         for row in rows:
                             tradefiles.append(dict(period=period,horizon=h,policy=rec["policy"],entry_min=int(row[0]),exit_min=int(row[1]),side=int(row[2]),
                                 pnl=row[3],planned_rr=row[4],cost=row[5],reason=int(row[6]),wait_min=row[7],target=row[8],stop=row[9],mae=row[10],mfe=row[11]))
-    return allrows,leaders,tradefiles
+    # Matched fixed-threshold controls isolate timing/exit changes from calibration tuning.
+    matched=[]
+    cut=np.quantile(P[ca,:,0],.95,axis=0)
+    for name,policy,adapt,dyn in POLICIES:
+        for period,m in masks.items():
+            if period=="train":continue
+            r,_=replay(a,ix,P,m,cut,tg,st,h,base,policy,adapt,dyn)
+            matched.append(dict(policy=name,q=.95,cut=cut.tolist(),target=tg,stop=st,horizon=h,period=period,scenario="standard5_assumed",**r))
+    return allrows,leaders,tradefiles,matched
 
 def run(df,smoke=False):
     a=np.ascontiguousarray(df[["o","h","l","c"]].to_numpy(dtype=np.float64))
@@ -328,7 +336,7 @@ def run(df,smoke=False):
          counts={period:np.bincount(clusters[m],minlength=12).tolist() for period,m in splits(ts,720).items()}))
     save("design",dict(anchors=len(ix),features=names,pairs=PAIRS,policies=POLICIES,scenarios=SCENARIOS,
          periods={k:int(v.sum()) for k,v in splits(ts,720).items()},wait_minutes=WAIT))
-    A=[];C=[];D=[];F=[];episodes=[];samples=[];R=[];L=[];T=[]
+    A=[];C=[];D=[];F=[];episodes=[];samples=[];R=[];L=[];T=[];M=[]
     for tg,st,h in PAIRS:
         PP=[];YY=[]
         for side in [1,-1]:
@@ -338,9 +346,9 @@ def run(df,smoke=False):
             D.extend(dict(side=side,horizon=h,target=tg,**v) for v in metrics)
         P=np.stack(PP,axis=1)
         for side,Y in zip([1,-1],YY):F+=opportunity_checkpoints(a,ix,ts,P,Y,tg,h,side)
-        r,l,t=experiments(a,ix,ts,P,tg,st,h);R+=r;L+=l;T+=t
+        r,l,t,m=experiments(a,ix,ts,P,tg,st,h);R+=r;L+=l;T+=t;M+=m
         save("A_lifecycles",A);save("A_episodes",episodes);save("A_sample_paths",samples);save("C_matched_success_failure",C)
-        save("DF_forecasts",D);save("F_checkpoints",F);save("EGH_replay",R);save("I_frozen_leaders",L);save("I_leader_trades",T);save("I_weekly_robustness",robustness(T,df))
+        save("DF_forecasts",D);save("F_checkpoints",F);save("EGH_replay",R);save("I_frozen_leaders",L);save("I_leader_trades",T);save("I_weekly_robustness",robustness(T,df));save("EG_matched_controls",M)
     # Require positive out-of-calibration performance and realized R:R >=2 in all periods,
     # >=30 trades each, no unresolved observations, including cost stress.
     qualified=[]
@@ -352,7 +360,7 @@ def run(df,smoke=False):
     if smoke:
         assert len(A)==30 and len(D)==30 and len(F)>0
         assert len(R)==3*(8*3+8*4*4)
-        assert len(L)==3*4*4
+        assert len(L)==3*4*4 and len(M)==3*8*4
         assert all(v["n"]==v["target_hits"]+v["stop_hits"]+v["timeout_hits"]+v["dynamic_exits"] for v in R)
         print("V72_SMOKE_PASSED: all nine research components and JSON outputs",flush=True)
 

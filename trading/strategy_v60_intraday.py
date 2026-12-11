@@ -100,15 +100,17 @@ def main():
     lr=np.diff(np.log(c),axis=0,prepend=np.log(c[:1]));sigvol=np.sqrt(np.maximum(1e-12,mean(lr**2,240)-mean(lr,240)**2));del lr
     z=f60/(sigvol*np.sqrt(60));flow=2*mean(buy,60)/np.maximum(mean(vol,60),1e-10)-1;vr=mean(vol,60)/np.maximum(mean(vol,1440),1e-10)
     # Prior rolling 4h range excluding most recent 15m; sampled decisions only.
-    priorhi=np.zeros((N,M));priorlo=np.zeros((N,M))
+    priorhi=np.zeros((N,M));priorlo=np.zeros((N,M));failhi=np.zeros((N,M));faillo=np.zeros((N,M))
     for i in range(N):
         p=idx[i]
-        if p>=255:priorhi[i]=raw[p-255:p-15,:,1].max(axis=0);priorlo[i]=raw[p-255:p-15,:,2].min(axis=0)
+        if p>=270:
+            priorhi[i]=raw[p-255:p-15,:,1].max(axis=0);priorlo[i]=raw[p-255:p-15,:,2].min(axis=0)
+            failhi[i]=raw[p-270:p-30,:,1].max(axis=0);faillo[i]=raw[p-270:p-30,:,2].min(axis=0)
     current=c[j];past=c[np.maximum(0,j-15)]
     sigs={"momentum":np.where((abs(z)>1.5)&(f5*z>0)&(f240*z>0),np.sign(z),0),
           "mean_revert":np.where((abs(z)>2)&(f5*z<0),-np.sign(z),0),
           "breakout":np.where((current>priorhi)&(vr>1.3),1,np.where((current<priorlo)&(vr>1.3),-1,0)),
-          "failed_breakout":np.where((past>priorhi)&(current<priorhi)&(f5<0),-1,np.where((past<priorlo)&(current>priorlo)&(f5>0),1,0)),
+          "failed_breakout":np.where((past>failhi)&(current<failhi)&(f5<0),-1,np.where((past<faillo)&(current>faillo)&(f5>0),1,0)),
           "pullback":np.where((regime*f240<0)&(regime*f60>0)&(regime*f5>0),regime,0),
           "flow_reversal":np.where((abs(flow)>.2)&(flow*f60<0)&(flow*f5>0),np.sign(flow),0),
           "multi":np.where((regime*f240>0)&(regime*f60>0)&(regime*f15>0)&(regime*f5>0),regime,0),

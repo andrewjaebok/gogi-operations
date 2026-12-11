@@ -1,0 +1,27 @@
+name: Multi-window historical paper research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/historical-research.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        venue: [coinbase, kraken]
+        asset: [BTC, ETH, SOL]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run historical simulation
+        run: python3 trading/historical_research.py ${{ matrix.venue }} ${{ matrix.asset }} | tee result.log
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-${{ matrix.venue }}-${{ matrix.asset }}
+          path: result.log

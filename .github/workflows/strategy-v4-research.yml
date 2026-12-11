@@ -1,0 +1,23 @@
+name: V4 trade lifecycle research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v4-research.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run chronological V4 validation
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 trading/strategy_v4_research.py | tee result.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategy-v4-results
+          path: result.log

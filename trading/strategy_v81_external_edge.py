@@ -64,7 +64,12 @@ def load():
             if any(a is None for a in files):
                 if kind=="perp":raise RuntimeError("perpetual archive coverage failed: "+s)
                 out[s][kind]=None
-            else:out[s][kind]=pd.concat(files)
+            else:
+                joined=pd.concat(files)
+                if kind=="funding" and (np.diff(joined.index.asi8)>8*3600*10**9).any():
+                    out[s][kind]=None
+                    print("V81_FUNDING_DISABLED: cross-month settlement gap "+s,flush=True)
+                else:out[s][kind]=joined
     return out
 def mask(ts,*,period,h):
     start,end=PERIODS[period]
@@ -245,7 +250,7 @@ def run(data,smoke=False):
         beats=len(main)==1 and len(ctrl)==5 and main[0]["ret"]>np.median(ctrl)
         gates.append(dict(family=family,leader=lead,evaluations=chosen,control_median=float(np.median(ctrl)) if ctrl else None,
             historical_pass=bool(ok and beats),prospective_pass=False))
-    save("gate",dict(families=families,calibration_candidates=len(cal),historical_passes=sum(v["historical_pass"] for v in gates),leaders=gates,qualified=0,
+    save("gate",dict(funding_available={s:data[s]["funding"] is not None for s in ASSETS},spot_available={s:data[s]["spot"] is not None for s in ASSETS},families=families,calibration_candidates=len(cal),historical_passes=sum(v["historical_pass"] for v in gates),leaders=gates,qualified=0,
       note="No qualification without verified venue execution and prospectively frozen data."))
     if smoke:
         assert len(cal)==len(ASSETS)*11*len(BRACKETS)
@@ -260,16 +265,16 @@ def smoke():
     assert mask(check_ts,period="calibration",h=2).tolist()==[True,False,False,False,False,False,False,False,False,False]
     aa=np.full((12,4),100.);ss=np.zeros(12,np.int8);ss[1]=1
     mm=np.ones(12,dtype=np.bool_);ff=np.zeros(12);ff[2]=.001;ff[4]=.002
-    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"historical_funding_proxy")
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,1.,"historical_funding_proxy")
     assert rr["n"]==1 and rr["timeout_hits"]==1 and rr["funding_pnl"]<0
     ff=-ff
-    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"historical_funding_proxy")
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,1.,"historical_funding_proxy")
     assert rr["n"]==1 and rr["funding_pnl"]==0.
     aa[2,1]=105.;aa[2,2]=98.
-    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"base")
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,1.,"base")
     assert rr["n"]==1 and rr["stop_hits"]==1 and rr["target_hits"]==0
     aa[2,:]=np.nan
-    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"base")
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,1.,"base")
     assert rr["n"]==0 and rr["unresolved"]==1
     rng=np.random.default_rng(81);ts=pd.date_range("2024-01-01","2026-11-30 23:00",freq="h",tz="UTC");out={}
     for s in ASSETS:

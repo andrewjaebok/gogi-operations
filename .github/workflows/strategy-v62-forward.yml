@@ -1,0 +1,42 @@
+name: V6.2 frozen prospective swing paper
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v62-forward.yml']
+permissions:
+  contents: read
+concurrency:
+  group: v62-frozen-forward
+  cancel-in-progress: false
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eb8739c937ec3d4cb64c88c9441fe98ad56e3307
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1
+      - name: Replay only post-freeze completed candles
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v62_forward.py | tee forward.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v62-frozen-forward-report
+          path: |
+            forward.log
+            v62_forward_report.json
+          if-no-files-found: warn
+          retention-days: 90

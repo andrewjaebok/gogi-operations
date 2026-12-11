@@ -352,7 +352,11 @@ def main(asset):
         for w,(a,b) in windows.items():
             if w.startswith("fold"):continue
             m=(et>=a)&(et+h*60<b)&valid&rev
-            diag[w]={"n":int(m.sum()),"direction_pooled_auc":float(roc_auc_score(direct[m],pd[m])),"direction_specialist_auc":float(roc_auc_score(direct[m],pdr[m])),"movement_pooled_auc":float(roc_auc_score(move[m],pm[m])),"movement_specialist_auc":float(roc_auc_score(move[m],pmr[m]))}
+            # AUC is undefined for empty or single-class samples; preserve as JSON null.
+            def safe_auc(y,prob):
+                yy=y[m]
+                return float(roc_auc_score(yy,prob[m])) if len(np.unique(yy))==2 else None
+            diag[w]={"n":int(m.sum()),"direction_classes":int(len(np.unique(direct[m]))),"movement_classes":int(len(np.unique(move[m]))),"direction_pooled_auc":safe_auc(direct,pd),"direction_specialist_auc":safe_auc(direct,pdr),"movement_pooled_auc":safe_auc(move,pm),"movement_specialist_auc":safe_auc(move,pmr)}
         emit("V615_MODEL",diag);modelrows.append(diag)
         # Nonlinear direction and movement ablations: fit only on training; no trading use.
         for label,y in [("direction",direct),("movement",move)]:

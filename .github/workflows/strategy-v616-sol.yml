@@ -1,4 +1,4 @@
-name: V6.16 SOL independent validation and directional intelligence
+name: V6.16 SOL independent validation and directional intelligence (AUC reporting fix)
 on:
   workflow_dispatch:
   push:

@@ -16,12 +16,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
-      - name: Minute replay unit and integration preflight
+      - name: Minute reconciliation, replay unit and integration preflight
         run: |
           set -o pipefail
           python -m py_compile trading/strategy_v82_feasibility.py
           python -u trading/strategy_v82_feasibility.py --smoke 2>&1 | tee v82-smoke.log
-      - name: Audited multi-asset minute execution and capital feasibility
+      - name: Canonical minute data reconciliation and capital feasibility
         run: |
           set -o pipefail
           python -u trading/strategy_v82_feasibility.py 2>&1 | tee v82.log

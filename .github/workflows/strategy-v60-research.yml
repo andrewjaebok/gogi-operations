@@ -53,3 +53,5 @@ jobs:
         with:
           name: v60-intraday-results
           path: intraday.log
+
+# Revision 2: corrected failed-breakout reference range.

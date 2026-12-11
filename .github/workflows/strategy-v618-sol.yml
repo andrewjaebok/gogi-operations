@@ -1,0 +1,34 @@
+name: V6.18 SOL micro-movement leverage and direction intelligence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v618-sol.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: Micro-movement direction and risk-adjusted leverage replay
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v618_sol.py
+          python -u trading/strategy_v618_sol.py | tee v618.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v618-SOL-research
+          path: |
+            v618.log
+            v618_*.json
+          retention-days: 90

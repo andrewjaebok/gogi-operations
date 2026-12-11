@@ -66,7 +66,7 @@ def load():
                 out[s][kind]=None
             else:out[s][kind]=pd.concat(files)
     return out
-def mask(ts,period,h):
+def mask(ts,*,period,h):
     start,end=PERIODS[period]
     return np.asarray((ts>=pd.Timestamp(start,tz="UTC"))&(ts+pd.Timedelta(hours=h+1)<pd.Timestamp(end,tz="UTC")))
 def signals(data,s):
@@ -116,17 +116,23 @@ def replay_kernel(a,funding,sig,m,tg,st,h,lot,fee,spread,impact,carry,actualfund
         if not m[z] or sig[z]==0 or z+1<nexti or eq<=0:continue
         i=z+1;end=i+h;d=sig[z];p=a[i,0]
         if end>=len(a) or not np.isfinite(p):unresolved+=1;continue
-        # Reserve adverse funding cost even when historical signed funding available.
+        # Check eligibility at the completed signal close, then at the next-open
+        # execution proxy. Reserve adverse funding even in signed-funding replay.
+        signal_price=a[z,3]
+        if not np.isfinite(signal_price) or signal_price<=0:unresolved+=1;continue
+        signal_plan=2*fee/(lot*signal_price)+spread+2*impact+carry*h/8.
         plan=2*fee/(lot*p)+spread+2*impact+carry*h/8.
-        if tg-plan<2*(st+plan):rej+=1;continue
+        if tg-signal_plan<2*(st+signal_plan) or tg-plan<2*(st+plan):rej+=1;continue
         qty=np.floor(min(eq/p,eq*.005/(p*(st+plan)))/lot)*lot
         if qty<lot:lotrej+=1;continue
         px=0.;exitidx=end;why=0;badpath=False;worst=0.;fp=0.
         for j in range(i,end):
             if not np.isfinite(a[j,:]).all():badpath=True;break
-            # Entry at hour open: charge settlement at entry/exit conservatively
-            # for ambiguous exposure; no receive-credit on entry-hour print.
-            if actualfund and j>i:fp-=d*funding[j]*a[j,0]/p
+            # Funding at the entry-hour boundary is ambiguous: charge debits,
+            # never credit receipts. Interior settled hours use signed funding.
+            if actualfund:
+                payment=-d*funding[j]*a[j,0]/p
+                fp+=min(0.,payment) if j==i else payment
             bad=a[j,2] if d==1 else a[j,1];good=a[j,1] if d==1 else a[j,2]
             worst=max(worst,-d*(bad/p-1.))
             if d*(bad-p*(1-d*st))<=0:
@@ -135,7 +141,10 @@ def replay_kernel(a,funding,sig,m,tg,st,h,lot,fee,spread,impact,carry,actualfund
                 px=p*(1+d*tg);exitidx=j;why=1;break
         if why==0 and not badpath:
             if not np.isfinite(a[end,0]):badpath=True
-            else:px=a[end,0]
+            else:
+                px=a[end,0]
+                # Timeout exit at settlement boundary: debit only.
+                if actualfund:fp+=min(0.,-d*funding[end]*px/p)
         if badpath:unresolved+=1;nexti=end+1;continue
         cost=2*fee/(lot*p)+spread+2*impact
         if not actualfund:fp=-carry*max(1,exitidx-i+1)/8.
@@ -171,7 +180,7 @@ def carry_diagnostic(data,s):
     basis=c/sp-1
     out=[]
     for period in PERIODS:
-        m=mask(ts,168,period);idx=np.flatnonzero(m & (basis.to_numpy()>.002))
+        m=mask(ts,period=period,h=168);idx=np.flatnonzero(m & (basis.to_numpy()>.002))
         nexti=-1;rs=[]
         for i in idx:
             if i<nexti:continue
@@ -182,6 +191,7 @@ def carry_diagnostic(data,s):
             # Conservative low-tier spot round trip 0.8%; derivative modeled
             # commissions/spread/impact. Funding settles on proxy venue.
             funding=float((fr.iloc[j+1:k]*x["perp"].o.iloc[j+1:k]).sum())
+            funding+=min(0.,float(fr.iloc[j]*p))+min(0.,float(fr.iloc[k]*x["perp"].o.iloc[k]))
             cash=qty*((x["spot"].o.iloc[k]-q)-(x["perp"].o.iloc[k]-p)+funding)
             cash-=qty*q*.008+qty*p*(SPREAD+2*IMPACT)+2*FEE*qty/LOTS[s]
             rs.append(cash);nexti=k
@@ -197,11 +207,11 @@ def run(data,smoke=False):
             sig=signal.to_numpy(np.int8)
             for tg,st,h in BRACKETS:
                 rec=dict(asset=s,family=name,target=tg,stop=st,horizon=h)
-                r,_,_=replay(a,f,sig,mask(ts,"calibration",h),tg,st,h,LOTS[s],"base")
+                r,_,_=replay(a,f,sig,mask(ts,period="calibration",h=h),tg,st,h,LOTS[s],"base")
                 cal.append(dict(**rec,**r))
                 for period in PERIODS:
                     if period=="train":continue
-                    m=mask(ts,period,h)
+                    m=mask(ts,period=period,h=h)
                     for scenario in ["base","stress","fractional_same_fee"]+(["historical_funding_proxy"] if f is not None else []):
                         r,pn,entries=replay(a,f,sig,m,tg,st,h,LOTS[s],scenario)
                         # Weekly P&L summaries and actual active weeks.
@@ -240,14 +250,32 @@ def run(data,smoke=False):
     if smoke:
         assert len(cal)==len(ASSETS)*11*len(BRACKETS)
         assert all(v["n"]==v["target_hits"]+v["stop_hits"]+v["timeout_hits"] for v in rows)
-        assert len(gates)==11
+        assert len(gates)==11 and len(carry)==len(ASSETS)*len(PERIODS)
+        assert any(v["n"]>0 for v in carry)
+        assert len(rows)==len(cal)*4*4 and len(controls)==len(cal)*4*5
         print("V81_SMOKE_PASSED",flush=True)
 def smoke():
+    # Deterministic unit fixtures exercise boundaries before the broad integration test.
+    check_ts=pd.date_range("2025-06-30 20:00",periods=10,freq="h",tz="UTC")
+    assert mask(check_ts,period="calibration",h=2).tolist()==[True,False,False,False,False,False,False,False,False,False]
+    aa=np.full((12,4),100.);ss=np.zeros(12,np.int8);ss[1]=1
+    mm=np.ones(12,dtype=np.bool_);ff=np.zeros(12);ff[2]=.001;ff[4]=.002
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"historical_funding_proxy")
+    assert rr["n"]==1 and rr["timeout_hits"]==1 and rr["funding_pnl"]<0
+    ff=-ff
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"historical_funding_proxy")
+    assert rr["n"]==1 and rr["funding_pnl"]==0.
+    aa[2,1]=105.;aa[2,2]=98.
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"base")
+    assert rr["n"]==1 and rr["stop_hits"]==1 and rr["target_hits"]==0
+    aa[2,:]=np.nan
+    rr,_,_=replay(aa,ff,ss,mm,.04,.01,2,.01,"base")
+    assert rr["n"]==0 and rr["unresolved"]==1
     rng=np.random.default_rng(81);ts=pd.date_range("2024-01-01","2026-11-30 23:00",freq="h",tz="UTC");out={}
     for s in ASSETS:
         p=100*np.exp(np.cumsum(rng.normal(0,.007,len(ts))));o=np.r_[p[0],p[:-1]]
         a=pd.DataFrame(dict(o=o,h=np.maximum(o,p)*1.001,l=np.minimum(o,p)*.999,c=p,v=1.),index=ts)
-        sp=a.copy();sp[["o","h","l","c"]]*=.998
+        sp=a.copy();sp[["o","h","l","c"]]*=.997
         f=pd.DataFrame(dict(funding=rng.normal(.0001,.0002,len(ts[::8]))),index=ts[::8])
         out[s]=dict(perp=a,spot=sp,funding=f)
     cwd=os.getcwd()

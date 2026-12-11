@@ -31,3 +31,5 @@ Research may end without a qualifying edge. Do not fabricate a pass or lower sta
 
 ## V8.1 preflight repair
 Original run 48894065841 failed before downloading historical data: the carry diagnostic called mask(ts,168,period) instead of mask(ts,period,h). Converted mask to keyword-only and updated all callers. Added deterministic regression tests for split purge, stop-first ambiguity, missing execution and conservative funding boundary charges; broadened carry fixture and assert full result counts. Planned net RR is checked at signal close and next-open execution; historical funding charges ambiguous entry/timeout boundary debits without credits, and cross-month funding gaps disable dependent studies. Strategy definitions, sample requirements, risk budget and qualification gates unchanged. These accounting repairs are not optimized on historical data. Historical funding remains a proxy and the hourly OHLC model is still a coarse screen.
+
+Corrected V8.1 run: https://github.com/andrewjaebok/gogi-operations/actions/runs/48894984391 (supersedes 48894065841; consult corrected artifacts for evaluation).

@@ -1,0 +1,43 @@
+name: V7.3 SOL economically tradable opportunity discovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v73-sol.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
+      - name: Full synthetic path and replay integration preflight
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v73_tradable.py
+          python -u trading/strategy_v73_tradable.py --smoke | tee v73-smoke.log
+      - name: Economic path discovery and frozen historical simulation
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v73_tradable.py | tee v73.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v73-economic-opportunity-research
+          path: |
+            v73.log
+            v73-smoke.log
+            v73_*.json
+            v71_coverage.json
+          retention-days: 90

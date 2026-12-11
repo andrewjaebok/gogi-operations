@@ -34,12 +34,14 @@ def main():
             if e:errors.append((a,m,e))
     common=np.array(sorted(set.intersection(*(set(v) for v in data.values()))),dtype=np.int64)
     if len(common)<365*96:raise RuntimeError("Insufficient common 15-minute history")
-    # Longest continuous common block; do not fill missing candles.
+    # Keep observed common bars, invalidate any feature/trade window crossing a gap.
     breaks=np.r_[0,np.flatnonzero(np.diff(common)!=BAR)+1,len(common)]
-    k=int(np.argmax(np.diff(breaks)));T=common[breaks[k]:breaks[k+1]]
+    T=common
     raw=np.stack([np.array([data[a][int(t)] for t in T]) for a in ASSETS],axis=1)
     o,hi,lo,c,v,buy=raw.transpose(2,0,1);N,M=o.shape
-    emit("V59_DATA",{"venue":"Binance USD-M perpetual futures public archive, external research proxy","bar_minutes":15,"start":int(T[0]),"end_exclusive":int(T[-1]+BAR),"common_bars":len(common),"continuous_bars":N,"errors":errors})
+    emit("V59_DATA",{"venue":"Binance USD-M perpetual futures public archive, external research proxy","bar_minutes":15,"start":int(T[0]),"end_exclusive":int(T[-1]+BAR),"common_bars":len(common),"longest_continuous_bars":int(np.diff(breaks).max()),"gaps":len(breaks)-2,"errors":errors})
+    history_ok=np.zeros(N,bool)
+    history_ok[50*96:]=(T[50*96:]-T[:-50*96]==50*96*BAR)
     j=np.arange(N)-1;j[0]=0
     def shift(a,k):return a[np.maximum(0,np.arange(N)-k)]
     def mean(x,k):
@@ -65,10 +67,10 @@ def main():
     # No overlapping positions; entry at next candle open after past-only features.
     # Exit conservative adverse-first when stop and target in same bar.
     def outcome(h,d,stop,target,fee=.001,slip=.0005,limit=False):
-        n=N-h;ent=o[:n].copy();valid=np.ones(ent.shape,bool);delay=0
+        n=N-h;ent=o[:n].copy();valid=np.broadcast_to((T[h:]-T[:n]==h*BAR)[:,None],ent.shape).copy();delay=0
         if limit:
             ent*=1-d*.0005
-            valid=(lo[:n]<ent*.9998) if d==1 else (hi[:n]>ent*1.0002)
+            valid&=(lo[:n]<ent*.9998) if d==1 else (hi[:n]>ent*1.0002)
             # Fill during first candle; stop checks begin on that candle, no
             # favorable target on fill candle to avoid ambiguous sequencing.
         else:ent*=1+d*slip
@@ -118,7 +120,10 @@ def main():
     grid=[];configs={};score=np.abs(f4)/np.maximum(sigma,1e-8)
     # Predeclared short and long rules and 2% stop/3% target.
     # ML target is positive net PnL, trained only on older data and purged 24h.
-    tr=(T>=OLD)&(T+96*BAR<END-455*D)&(np.arange(N)>=50*96)&(np.arange(N)%4==0)
+    tr=(T>=OLD)&(T+96*BAR<END-455*D)&history_ok&(np.arange(N)%4==0)
+    tr[:-96]&=(T[96:]-T[:-96]==96*BAR)
+    tr[-96:]=False
+    if tr.sum()<500:raise RuntimeError("Insufficient gap-free training history")
     for h in horizons:
         outs={d:outcome(h,d,.02,.03) for d in [-1,1]}
         signals={"regime":regime,"multi":multi,"pullback":pull,"flow":pressure}
@@ -131,6 +136,7 @@ def main():
                 ps.append(model.predict_proba(features.reshape(-1,features.shape[-1]))[:,1].reshape(N,M))
             up,dn=ps;signals["ml_net"]=np.where((up>=.60)&(up>dn)&bull,1,np.where((dn>=.60)&(dn>up)&bear,-1,0))
         for name,sig in signals.items():
+            sig=np.where(history_ok[:,None],sig,0)
             configs[h,name]=sig
             for un,assets in uni.items():
                 rank=score if un=="DYNAMIC" else None
@@ -144,6 +150,7 @@ def main():
             x=max(eligible,key=lambda z:z["validation"]["ret"]-.25*z["validation"]["adverse_dd"])
             selected.append(x)
     emit("V59_GRID",{"candidates":grid,"selected":selected})
+    cache={}
     for x in selected:
         h=int(x["h"]*4);name=x["name"];un=x["universe"];sig=configs[h,name];assets=uni[un];rank=score if un=="DYNAMIC" else None
         out={d:outcome(h,d,.02,.03) for d in [-1,1]}
@@ -151,7 +158,9 @@ def main():
         ctrl=[replay("test",h,sig,out,assets,rank,seed=i)["ret"] for i in range(50)]
         sensitivity={}
         for lab,stop,target,fee,slip,limit in [("fixed",0,0,.001,.0005,False),("tight",.01,.02,.001,.0005,False),("wide",.03,.05,.001,.0005,False),("standard_fee",.02,.03,.004,.001,False),("stress",.02,.03,.009,.002,False),("limit_proxy",.02,.03,.0005,.0005,True)]:
-            q={d:outcome(h,d,stop,target,fee,slip,limit) for d in [-1,1]}
+            key=(h,lab)
+            if key not in cache:cache[key]={d:outcome(h,d,stop,target,fee,slip,limit) for d in [-1,1]}
+            q=cache[key]
             sensitivity[lab]={w:replay(w,h,sig,q,assets,rank,fee=fee) for w in ["validation","test"]}
         emit("V59_INTRADAY",{"selection":x,"qualified":x["validation"]["ret"]>0,"results":base,"random_median":r(np.median(ctrl)),"random_beaten":r(100*np.mean(np.array(ctrl)<base["test"]["ret"])),"sensitivity":sensitivity})
     # A small finer-resolution availability check, not a historical order-book test.

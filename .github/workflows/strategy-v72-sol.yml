@@ -1,0 +1,43 @@
+name: V7.2 SOL opportunity lifecycle intelligence A-I
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v72-sol.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
+      - name: Full synthetic A-I integration preflight
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v72_lifecycle.py
+          python -u trading/strategy_v72_lifecycle.py --smoke | tee v72-smoke.log
+      - name: Historical lifecycle, predictive learning, chronological trading and robustness
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v72_lifecycle.py | tee v72.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v72-opportunity-lifecycle-research
+          path: |
+            v72.log
+            v72-smoke.log
+            v72_*.json
+            v71_coverage.json
+          retention-days: 90

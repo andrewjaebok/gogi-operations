@@ -1,0 +1,60 @@
+name: V6.16 SOL independent validation and directional intelligence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v616-sol.yml']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c3c9fcb65a6dd4c992a27179527933687cf0e3e
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: Reproduce pinned V6.15 without changes
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v615_sol.py | tee v615-reproduction.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v616-pinned-reproduction
+          path: |
+            v615-reproduction.log
+            v615_SOL_*.csv
+            v615_SOL_models.json
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: Audit all qualifying candidates and price paths
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v616_sol.py
+          python -u trading/strategy_v616_sol.py | tee v616.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v616-validation
+          path: |
+            v616.log
+            v616_*.json
+            v616_SOL_*.csv

@@ -29,6 +29,21 @@ def minute_archive(job):
         if not ((a[["o","h","l","c"]]>0).all(axis=1)&(a.h>=a[["o","c","l"]].max(axis=1))&(a.l<=a[["o","c","h"]].min(axis=1))&(a.v>=0)).all():raise ValueError("invalid OHLCV")
         return a,dict(asset=s,month=str(m),kind="minute_perp",rows=len(a),sha256=hashlib.sha256(raw).hexdigest())
     except Exception as e:return None,dict(asset=s,month=str(m),kind="minute_perp",error=str(e))
+def reconcile_hourly(asset,hourly,original):
+    if not hourly.index.equals(original.index):raise RuntimeError("hourly/minute index mismatch "+asset)
+    cols=["o","h","l","c"];a=hourly[cols].to_numpy();b=original[cols].to_numpy()
+    if not np.isfinite(a).all() or not np.isfinite(b).all() or (a<=0).any() or (b<=0).any():
+        raise RuntimeError("invalid reconciliation prices "+asset)
+    bad=~np.isclose(a,b,rtol=1e-10,atol=1e-8)
+    bp=np.abs(a/b-1.)*10000
+    ids=np.flatnonzero(bad.any(axis=1))
+    return dict(asset=asset,hours=len(a),mismatched_hours=len(ids),mismatch_fraction=float(len(ids)/len(a)),
+        fields={col:dict(mismatch_count=int(bad[:,j].sum()),max_abs_bps=float(bp[:,j].max()),
+                         p99_abs_bps=float(np.quantile(bp[:,j],.99))) for j,col in enumerate(cols)},
+        examples=[dict(hour=str(hourly.index[i]),minute_aggregate=dict(zip(cols,a[i].tolist())),
+                       independent_hourly=dict(zip(cols,b[i].tolist()))) for i in ids[:20]],
+        canonical_source="validated_one_minute_aggregate",exact_v81_price_replication=not bool(len(ids)))
+
 def load():
     jobs=[(s,m) for s in ASSETS for m in MONTHS]
     with cf.ThreadPoolExecutor(max_workers=6) as pool:r=list(pool.map(minute_archive,jobs))
@@ -36,8 +51,8 @@ def load():
     if any(a is None for a,v in r):raise RuntimeError("required minute coverage incomplete")
     minute={s:pd.concat([a for a,v in r if v["asset"]==s]) for s in ASSETS}
     del r
-    # Independently sourced hourly archives preserve the original V8.1 signal
-    # definitions, and validate minute aggregation against them.
+    # Independent hourly archives are reconciliation references; all futures
+    # signals are rebuilt from the same validated minute series as execution.
     jobs=[(s,m,k) for s in ASSETS for m in MONTHS for k in ["perp","spot","funding"]]
     with cf.ThreadPoolExecutor(max_workers=8) as pool:r=list(pool.map(archive,jobs))
     audit.extend(v for a,v in r);save("coverage",audit)
@@ -52,12 +67,16 @@ def load():
             joined=pd.concat(files)
             if k=="funding" and (np.diff(joined.index.asi8)>8*3600*10**9).any():data[s][k]=None
             else:data[s][k]=joined
-        hourly=minute[s].resample("h").agg(dict(o="first",h="max",l="min",c="last"))
-        original=data[s]["perp"][["o","h","l","c"]]
-        if not hourly.index.equals(original.index):raise RuntimeError("hourly/minute index mismatch")
-        bad=~np.isclose(hourly.to_numpy(),original.to_numpy(),rtol=1e-10,atol=1e-8)
-        parity.append(dict(asset=s,hours=len(hourly),mismatched_hours=int(bad.any(axis=1).sum())))
-        if bad.any():raise RuntimeError("hourly/minute OHLC mismatch "+s)
+        hourly=minute[s].resample("h").agg(dict(o="first",h="max",l="min",c="last",v="sum"))
+        original=data[s]["perp"]
+        # One canonical price series for both signals and fills. Independent
+        # hourly archive is a reconciliation reference, never mixed into fills.
+        report=reconcile_hourly(s,hourly,original)
+        parity.append(report)
+        save("hourly_parity",parity)
+        if report["mismatched_hours"]:
+            print("V82_PRICE_SOURCE_DIVERGENCE "+s+"; signals rebuilt from validated minute bars",flush=True)
+        data[s]["perp"]=hourly
     save("hourly_parity",parity)
     return data,minute
 def scenario(s,name):
@@ -212,6 +231,17 @@ def run(data,minute,smoke=False):
         assert all(r["n"]==r["target_hits"]+r["stop_hits"]+r["timeout_hits"] for r in R)
         print("V82_SMOKE_PASSED",flush=True)
 def smoke():
+    # Test exact match, price-source divergence and strict timestamp rejection.
+    idx=pd.date_range("2024-01-01",periods=3,freq="h",tz="UTC")
+    base=pd.DataFrame(dict(o=100.,h=102.,l=98.,c=101.,v=1.),index=idx)
+    assert reconcile_hourly("fixture",base,base)["mismatched_hours"]==0
+    alternate=base.copy();alternate.iloc[1,3]=100.5
+    rep=reconcile_hourly("fixture",base,alternate)
+    assert rep["mismatched_hours"]==1 and rep["fields"]["c"]["mismatch_count"]==1
+    assert base.iloc[1,3]==101.
+    try:reconcile_hourly("fixture",base,alternate.iloc[1:])
+    except RuntimeError:pass
+    else:raise AssertionError("timestamp mismatch must fail")
     a=np.full((200,4),100.);fr=np.zeros(len(a));an=np.array([60,120],np.int64)
     a[60,1]=105.;a[60,2]=98.;o=outcomes(a,fr,an,.04,.01,10)
     assert o[0,0,2]==-1 and abs(o[0,0,0]+.01)<1e-12

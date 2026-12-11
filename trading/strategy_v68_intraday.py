@@ -45,7 +45,7 @@ def replay(ids,dirs,T,op,hi,lo,cl,high,low,h,a,b,cap,capital,alloc,lot,fee,flat,
         ref=op[i];px=ref*(1+d*slip);u=i
         if limit:
             si=(d+1)//2;u=fill[i,si]
-            if u<0:unfilled+=1;continue
+            if u<0:unfilled+=1;nexti=min(i+5,i+h);continue
             px=ent[i,si]
         q=np.floor((eq*alloc/px)/lot+1e-10)*lot
         if q<lot:reject+=1;continue
@@ -103,6 +103,7 @@ def main(asset):
     prevhi=ext(hi[::-1].copy(),60,True)[::-1];prevlo=ext(lo[::-1].copy(),60,False)[::-1]
     bh=prevhi[np.maximum(0,j-5)];bl=prevlo[np.maximum(0,j-5)]
     past=c[np.maximum(0,j-5)];cur=c[j]
+    fh=prevhi[np.maximum(0,j-6)];fl=prevlo[np.maximum(0,j-6)]
     signals={
       "micro_momentum":np.where((abs(z5)>1.5)&(f1*z5>0)&(f15*z5>0),np.sign(z5),0),
       "micro_reversal":np.where((abs(z5)>2)&(f1*z5<0),-np.sign(z5),0),
@@ -110,7 +111,7 @@ def main(asset):
       "mean_revert15":np.where((abs(z15)>2)&(f1*z15<0),-np.sign(z15),0),
       "mean_revert60":np.where((abs(z60)>2)&(f5*z60<0),-np.sign(z60),0),
       "breakout":np.where((cur>bh)&(vr>1.3),1,np.where((cur<bl)&(vr>1.3),-1,0)),
-      "failed_breakout":np.where((past>bh)&(cur<bh)&(f1<0),-1,np.where((past<bl)&(cur>bl)&(f1>0),1,0)),
+      "failed_breakout":np.where((past>fh)&(cur<fh)&(f1<0),-1,np.where((past<fl)&(cur>fl)&(f1>0),1,0)),
       "flow_reversal":np.where((abs(flow)>.2)&(flow*f15<0)&(flow*f1>0),np.sign(flow),0)}
     warm=np.arange(N)>=50*1440
     # Decisions use prior completed candles, including prior-close limit price.

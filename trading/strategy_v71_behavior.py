@@ -174,7 +174,7 @@ def replay(a,ix,score,cut,m,tg,st,h,side,scenario,out):
     return dict(n=len(pn),net=eq-1000,ret=100*(eq/1000-1),win_rate=len(w)/len(pn) if len(pn) else None,
         payoff=w.mean()/l.mean() if len(w) and len(l) else None,pf=w.sum()/l.sum() if len(l) else None,
         planned_rr=np.mean(rr) if rr else None,closed_dd=100*dd,cost=costs,rejected=rej,unresolved=unresolved,
-        target=sum(r[4]==1 for r in rows),stop=sum(r[4]==-1 for r in rows),timeout=sum(r[4]==0 for r in rows))
+        target_hits=sum(r[4]==1 for r in rows),stop_hits=sum(r[4]==-1 for r in rows),timeout_hits=sum(r[4]==0 for r in rows))
 def models(a,ix,X,names,ts,sets,micro=False):
     result=[];prediction=[]
     for tg,st,h in PAIRS:
@@ -268,7 +268,37 @@ def smoke():
     x,names=matrix(df,np.array([1450]));df.loc[1451:,"c"]=200
     x2,_=matrix(df,np.array([1450]));assert np.array_equal(x,x2)
     assert cost(100.,SCENARIOS["standard5_stress"],60)>cost(100.,SCENARIOS["standard5_assumed"],60)
-    print("V71_SMOKE_PASSED",flush=True)
+    # Regression test: run the same model -> replay -> JSON result pipeline
+    # that failed after the original smoke test. Include every pair and side.
+    import os, tempfile
+    rng=np.random.default_rng(71)
+    dates=["2024-06-01","2025-03-01","2025-09-01","2026-06-01","2026-11-20"]
+    blocks=[];ids=[];times=[];xx=[]
+    for j,date in enumerate(dates):
+        n=2400
+        p=100*np.exp(np.cumsum(rng.normal(0,.0015,n)))
+        op=np.r_[p[0],p[:-1]]
+        blocks.append(np.column_stack([op,np.maximum(op,p)*1.0002,np.minimum(op,p)*.9998,p]))
+        k=np.arange(10,1510,5,dtype=np.int64)
+        ids.extend(j*n+k)
+        times.extend(pd.Timestamp(date,tz="UTC")+pd.to_timedelta(k,unit="min"))
+        xx.append(np.column_stack([np.log(p[k]/p[k-1]),np.log(p[k]/p[k-5])]))
+    aa=np.concatenate(blocks);ii=np.array(ids);xx=np.concatenate(xx).astype(np.float32);tt=pd.DatetimeIndex(times)
+    cwd=os.getcwd()
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            os.chdir(folder)
+            models(aa,ii,xx,["synthetic1","synthetic5"],tt,{"smoke":np.arange(2)})
+            with open("v71_replay.json") as f:records=json.load(f)
+            assert len(records)==len(PAIRS)*2*4*(len(SCENARIOS)+1)
+            for row in records:
+                assert row["target"] in [p[0] for p in PAIRS]
+                assert row["stop"] in [p[1] for p in PAIRS]
+                assert row["n"]==row["target_hits"]+row["stop_hits"]+row["timeout_hits"]
+            movement_models(aa,ii,xx,tt,{"smoke":np.arange(2)})
+            with open("v71_movement_prediction.json") as f:assert len(json.load(f))>0
+        finally:os.chdir(cwd)
+    print("V71_SMOKE_PASSED: full replay and prediction JSON regression",flush=True)
 def main():
     global PROFILE,PROFILE_NAMES
     df=load();a=df[["o","h","l","c"]].to_numpy()

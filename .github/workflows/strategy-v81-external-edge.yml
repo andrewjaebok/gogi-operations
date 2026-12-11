@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
-      - name: Synthetic end-to-end preflight
+      - name: Synthetic boundary and end-to-end preflight
         run: |
           set -o pipefail
           python -m py_compile trading/strategy_v81_external_edge.py

@@ -28,6 +28,7 @@ def main():
             if random_seed is not None:rng.shuffle(ss)
             eq=1000.;peak=eq;dd=0.;wins=n=nl=ns=0;grossgain=grossloss=fees=carry=0.;stops=liqs=0
             for k,d in zip(idx,ss):
+                d=int(d)
                 if not d or eq<=0:continue
                 t=int(T[k]);entry=rows[asset][t][0];p0=entry*(1+d*impact)
                 notional=eq*alloc;qty=notional/p0;end=t+h*H;exitp=rows[asset][end][0];actual_h=h;reason=""

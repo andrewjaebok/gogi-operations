@@ -198,11 +198,14 @@ def replay(a,ix,signals,exits,m,tg,st,h,sc,swing):
 def control_signals(sig,ts,vol,seed):
     # Offline placebo: same timestamps with randomized directions, and random
     # timestamps matched by calendar month and causal volatility bin. No labels.
-    rng=np.random.default_rng(seed);active=np.flatnonzero(sig);flip=np.zeros(len(sig),np.int8)
-    flip[active]=rng.permutation(sig[active])
-    rand=np.zeros(len(sig),np.int8);month=ts.strftime("%Y-%m").to_numpy()
+    flip=np.zeros(len(sig),np.int8);rand=np.zeros(len(sig),np.int8)
+    month=ts.strftime("%Y-%m").to_numpy()
     tr=split_masks(ts,0)["train"];binid=np.digitize(vol,np.quantile(vol[tr],[.2,.4,.6,.8]))
     for mon in np.unique(month):
+        # Independent per-month RNG; appending future data cannot change prior controls.
+        rng=np.random.default_rng(seed+int(mon.replace("-",""))*1000)
+        active=np.flatnonzero((month==mon)&(sig!=0))
+        flip[active]=rng.permutation(sig[active])
         for b in range(5):
             ids=np.flatnonzero((month==mon)&(binid==b));s=sig[ids];d=s[s!=0]
             if len(d):rand[rng.choice(ids,len(d),replace=False)]=rng.permutation(d)
@@ -234,6 +237,13 @@ def run(df,forward=False,smoke=False):
                     R.append(dict(scale=k,method=method,horizon=h,period=period,scenario=name,**r))
                     if name=="standard5_assumed":
                         for row in rows:T.append(dict(scale=k,method=method,period=period,entry_min=int(row[0]),exit_min=int(row[1]),side=int(row[2]),pnl=row[3],rr=row[4],cost=row[5],reason=int(row[6]),qty=row[7],target=row[8],stop=row[9]))
+            # Directional controls at identical confirmation timestamps.
+            trend=np.where(sig!=0,np.where(X[:,names.index("return_60m")]>=0,1,-1),0).astype(np.int8)
+            for kind,s in [("trend_same_anchor",trend),("reversal_same_anchor",-trend)]:
+                for period,m in mm.items():
+                    if period=="train" or not m.any():continue
+                    r,_=replay(a,ix,s,sig,m,tg,st,h,BASE,swing)
+                    controls.append(dict(scale=k,method=method,period=period,seed=None,control=kind,**r))
             # Same economics and exit rule for controls, including causal swing exits.
             for seed in CONTROL_SEEDS:
                 flip,rand=control_signals(sig,ts,vol,seed)
@@ -274,7 +284,7 @@ def run(df,forward=False,smoke=False):
     else:save("G_robustness",[])
     if smoke:
         assert len(params)==3 and len(candidates)==12 and len(R)==3*4*4*len(COSTS)
-        assert len(controls)==3*4*4*len(CONTROL_SEEDS)*2
+        assert len(controls)==3*4*4*(len(CONTROL_SEEDS)*2+2)
         assert all(r["n"]==r["target_hits"]+r["stop_hits"]+r["timeout_hits"]+r["swing_exits"] for r in R)
         print("V74_SMOKE_PASSED full swing/parameter/replay/control/gate pipeline",flush=True)
 

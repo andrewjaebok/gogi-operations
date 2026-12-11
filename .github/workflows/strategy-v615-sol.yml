@@ -1,0 +1,59 @@
+name: V6.15 SOL net 2R and venue integrity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v615-sol.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: SOL matched ablation and net 2R replay
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v615_sol.py
+          python -u trading/strategy_v615_sol.py | tee v615.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v615-SOL-research
+          path: |
+            v615.log
+            v615_SOL_*.csv
+            v615_SOL_models.json
+          retention-days: 90
+  venue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install websockets==15.0.1
+      - name: Public SOL funding and snapshot validation
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v615_venue.py
+          python -u trading/strategy_v615_venue.py | tee v615-venue.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v615-SOL-venue
+          path: |
+            v615-venue.log
+            v615_venue_audit.json
+          retention-days: 90

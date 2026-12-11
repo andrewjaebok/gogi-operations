@@ -1,0 +1,40 @@
+name: V6.9 Kraken intraday strategy discovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v69-discovery.yml']
+permissions:
+  contents: read
+jobs:
+  discovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        coin: [BTC, SOL]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: V6.9 strategy discovery and fee diagnostics
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v69_discovery.py
+          python -u trading/strategy_v69_discovery.py ${{ matrix.coin }} | tee v69.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v69-${{ matrix.coin }}-results
+          path: |
+            v69.log
+            v69_*.csv
+            v69_*_models.json
+          retention-days: 90

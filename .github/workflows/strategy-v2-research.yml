@@ -1,0 +1,25 @@
+name: V2 strategy paper research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v2-research.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        asset: [BTC, ETH, SOL]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay fixed strategies
+        shell: bash
+        run: python3 trading/strategy_v2_research.py ${{ matrix.asset }} | tee result.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategy-v2-${{ matrix.asset }}
+          path: result.log

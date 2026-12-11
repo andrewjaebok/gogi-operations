@@ -1,0 +1,38 @@
+name: V6.19 SOL precision entry and price-path intelligence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v619-sol.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    strategy:
+      fail-fast: false
+      matrix:
+        horizon: [1, 5, 15, 30, 60, 120]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: Precision entry and net path replay
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v619_sol.py
+          python -u trading/strategy_v619_sol.py ${{ matrix.horizon }} | tee v619-${{ matrix.horizon }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v619-SOL-${{ matrix.horizon }}m
+          path: |
+            v619-*.log
+            v619_*.json
+          retention-days: 90

@@ -297,7 +297,7 @@ def smoke():
         r=swings(p[:z],vol[:z],ix[:z],1.);assert np.array_equal(r,e[e[:,0]<z])
     rng=np.random.default_rng(74);parts=[]
     for date in ["2024-06-01","2025-03-01","2025-09-01","2026-06-01","2026-11-20"]:
-        n=12000;p=100*np.exp(np.cumsum(rng.normal(0,.002,n)));o=np.r_[p[0],p[:-1]]
+        n=60000;trend=np.where((np.arange(n)//180)%2==0,.0006,-.0006);p=100*np.exp(np.cumsum(trend+rng.normal(0,.002,n)));o=np.r_[p[0],p[:-1]]
         idx=pd.date_range(date,periods=n,freq="min",tz="UTC")
         b=pd.DataFrame(dict(o=o,h=np.maximum(o,p)*1.0002,l=np.minimum(o,p)*.9998,c=p,v=rng.uniform(1,10,n),n=rng.integers(1,20,n),buy=rng.uniform(.1,.9,n)),index=idx)
         parts.extend([b,pd.DataFrame(np.nan,index=pd.date_range(idx[-1]+pd.Timedelta(minutes=1),periods=1500,freq="min"),columns=b.columns)])

@@ -1,0 +1,31 @@
+name: V5 market intelligence research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v5-research.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install fixed research dependencies
+        run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1
+      - name: Discover and validate predictive patterns
+        shell: bash
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python trading/strategy_v5_research.py | tee result.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategy-v5-results
+          path: result.log

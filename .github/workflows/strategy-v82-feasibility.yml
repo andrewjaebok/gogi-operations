@@ -1,0 +1,36 @@
+name: V8.2 trading edge and capital feasibility
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v82-feasibility.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
+      - name: Minute replay unit and integration preflight
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v82_feasibility.py
+          python -u trading/strategy_v82_feasibility.py --smoke 2>&1 | tee v82-smoke.log
+      - name: Audited multi-asset minute execution and capital feasibility
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v82_feasibility.py 2>&1 | tee v82.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v82-capital-feasibility-research
+          path: |
+            v82.log
+            v82-smoke.log
+            v82_*.json
+          retention-days: 90

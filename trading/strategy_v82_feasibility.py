@@ -7,7 +7,7 @@ from strategy_v81_external_edge import ASSETS,LOTS,MONTHS,BRACKETS,PERIODS,FEE,S
 SMALL={"BTCUSDT":.0001,"ETHUSDT":.001,"SOLUSDT":.1}
 SEEDS=[82,182,282,382,482]
 # Smaller contract fee is conditional: same flat fee per minimum unit, not verified.
-SCENARIOS=["standard","standard_stress","small_flat_assumed","small_flat_stress",
+SCENARIOS=["standard","standard_stress","standard_funding_proxy","small_flat_assumed","small_flat_stress",
            "fractional_same_unit","fractional_stress","small_funding_proxy","fractional_funding_proxy"]
 def save(name,v):
     with open("v82_"+name+".json","w") as f:json.dump(clean(v),f,allow_nan=False)
@@ -178,17 +178,17 @@ def run(data,minute,smoke=False):
                             # Compact individual ledger for independently checking accounting.
                             for v in rows:T.append(dict(**rec,period=period,scenario=sc,entry=str(df.index[int(v[0])]),exit=str(df.index[int(v[1])]),side=int(v[2]),pnl=v[3],rr=v[4],cost=v[5],funding=v[6],reason=int(v[7]),qty=v[8]))
                     # Controls for both diagnostic execution paths, not standard-inactive candidates.
-                    for sc in ["small_flat_assumed","fractional_same_unit"]:
-                        for seed in SEEDS:
-                            for mode in ["direction","anchor"]:
-                                sg=controls(sig,ts,m,seed,mode)
+                    for seed in SEEDS:
+                        for mode in ["direction","anchor"]:
+                            sg=controls(sig,ts,m,seed,mode)
+                            for sc in ["standard","small_flat_assumed","fractional_same_unit"]:
                                 r,_=replay(a,anchors,sg,m,out,tg,st,h,scenario(s,sc))
                                 C.append(dict(**rec,period=period,scenario=sc,seed=seed,control=mode,**r))
             save("replays",R);save("controls",C)
         save("trades",T);save("design",audit)
     # Separate calibration-only leaders per family and sizing mode. A no-trade
     # calibration never selects a leader. No hypothetical leader can qualify.
-    for base,stress,funding in [("standard","standard_stress",None),
+    for base,stress,funding in [("standard","standard_stress","standard_funding_proxy"),
         ("small_flat_assumed","small_flat_stress","small_funding_proxy"),
         ("fractional_same_unit","fractional_stress","fractional_funding_proxy")]:
         for fam in sorted({r["family"] for r in R}):
@@ -205,9 +205,9 @@ def run(data,minute,smoke=False):
             leaders.append(dict(family=fam,mode=base,leader=lead,evaluations=chosen,control_median=float(np.median(ctrl)) if ctrl else None,
                 historical_pass=bool(passes and beats),qualified=False,reason="execution and prospective validation outstanding"))
     save("gate",dict(leaders=leaders,qualified=0,historical_passes=sum(x["historical_pass"] for x in leaders),
-        note="Standard scenario has no matched placebo/funding replay in this screen and cannot pass. Smaller specifications are not verified broker access; fractional sizing is hypothetical. No fresh prospective test."))
+        note="Smaller specifications are not verified broker access; fractional sizing is hypothetical. No fresh prospective test."))
     if smoke:
-        assert len(R)==99*4*8 and len(C)==99*4*2*len(SEEDS)*2
+        assert len(R)==99*4*9 and len(C)==99*4*3*len(SEEDS)*2
         assert len(leaders)==33
         assert all(r["n"]==r["target_hits"]+r["stop_hits"]+r["timeout_hits"] for r in R)
         print("V82_SMOKE_PASSED",flush=True)
@@ -231,8 +231,13 @@ def smoke():
             blocks.append(pd.DataFrame(dict(o=o,h=np.maximum(o,p)*1.0001,l=np.minimum(o,p)*.9999,c=p,v=1.),index=idx))
         # Use continuous data to avoid artificial cross-gap execution in fixture.
         # Reindex gaps to NaN; hourly source has same timestamp grid as minutes.
-        a=pd.concat(blocks);minute[s]=a.reindex(pd.date_range(a.index[0],a.index[-1],freq="min"))
-        h=minute[s].resample("h").agg(dict(o="first",h="max",l="min",c="last",v="sum"))
+        parts=[];hours=[]
+        for b in blocks:
+            # Append a full NaN hour sentinel so a position cannot bridge a gap.
+            idx=pd.date_range(b.index[-1]+pd.Timedelta(minutes=1),periods=60,freq="min")
+            parts.append(pd.concat([b,pd.DataFrame(np.nan,index=idx,columns=b.columns)]))
+            hours.append(b.resample("h").agg(dict(o="first",h="max",l="min",c="last",v="sum")))
+        minute[s]=pd.concat(parts);h=pd.concat(hours)
         sp=h.copy();sp[["o","h","l","c"]]*=.998
         f=pd.DataFrame(dict(funding=rng.normal(.0001,.0002,len(h.index[::8]))),index=h.index[::8])
         data[s]=dict(perp=h,spot=sp,funding=f)

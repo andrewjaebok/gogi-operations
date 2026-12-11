@@ -229,6 +229,54 @@ def replay(a,ix,P,m,cut,tg,st,h,sc,policy,adaptive,dynamic,detail=False):
              short_n=int((rows[:,2]==-1).sum()))
     return r,rows if detail else None
 
+def opportunity_checkpoints(a,ix,ts,P,Y,tg,h,side):
+    # Frozen movement detection at each split's start, then score the same opportunity
+    # after waiting; evaluate only original horizon remaining, not a hindsight-selected trough.
+    s=0 if side==1 else 1
+    masks=splits(ts,h);cut=float(np.quantile(P[masks["calibration"],s,0],.95))
+    result=[]
+    for period,m in masks.items():
+        if period=="train":continue
+        base=np.flatnonzero(m&(P[:,s,0]>=cut)&np.isfinite(Y[:,0]))
+        for wait in [0,5,15,30,60]:
+            if wait>=h:continue
+            j=ix[base]+wait;k=np.searchsorted(ix,j)
+            good=(k<len(ix));k=np.minimum(k,len(ix)-1);good&=ix[k]==j
+            anchor=base[good];now=k[good]
+            if not len(now):continue
+            remaining=excursions(a,ix[now],h-wait,tg,side) if h-wait>=30 else None
+            if remaining is None:continue
+            ok=np.isfinite(remaining[:,0]);anchor=anchor[ok];now=now[ok];remaining=remaining[ok]
+            if not len(now):continue
+            p=P[now,s,1];ad=P[now,s,3];old=a[ix[anchor]+1,0];new=a[ix[now]+1,0]
+            need=side*(old*(1+side*tg)/new-1.)
+            hit=remaining[:,0]>=np.maximum(need,0.)
+            # A positive need means original target is still ahead at delayed entry.
+            ahead=need>0
+            result.append(dict(period=period,side=side,horizon=h,target=tg,wait_min=wait,
+                n=len(now),original_target_ahead=int(ahead.sum()),original_target_hit_rate=float(hit[ahead].mean()) if ahead.any() else None,
+                remaining_favorable=stats(remaining[:,0]),remaining_adverse=stats(remaining[:,1]),
+                predicted_rolling_favorable=stats(p),rolling_forecast_vs_residual_mae=mean_absolute_error(remaining[:,0],p),
+                early_adverse_q75_coverage=float(np.mean(remaining[:,6]<=ad)),price_change_since_detection=stats(side*(new/old-1.))))
+    return result
+
+def robustness(trades,df):
+    # Weekly chronological P&L blocks for frozen leaders. Bootstrap block totals,
+    # not individual trades; diagnostic only (not a fresh test or compounding CI).
+    if not trades:return []
+    t=pd.DataFrame(trades);t["entry_time"]=df.index[t.entry_min.to_numpy()]
+    t["week"]=t.entry_time.dt.strftime("%G-W%V")
+    out=[];rng=np.random.default_rng(72)
+    for (period,h,policy),g in t.groupby(["period","horizon","policy"]):
+        x=g.groupby("week").pnl.sum().to_numpy()
+        if not len(x):continue
+        b=rng.choice(x,size=(1000,len(x)),replace=True).sum(axis=1)
+        out.append(dict(period=period,horizon=int(h),policy=policy,n=len(g),active_weeks=len(x),
+            positive_active_week_fraction=float(np.mean(x>0)),worst_active_week=float(x.min()),
+            best_active_week=float(x.max()),block_bootstrap_pnl_q05=float(np.quantile(b,.05)),
+            block_bootstrap_pnl_q95=float(np.quantile(b,.95)),block_bootstrap_positive_fraction=float(np.mean(b>0))))
+    return out
+
 def experiments(a,ix,ts,P,tg,st,h):
     masks=splits(ts,h);ca=masks["calibration"];base=SCENARIOS["standard5_assumed"]
     allrows=[];choices=[]
@@ -280,18 +328,19 @@ def run(df,smoke=False):
          counts={period:np.bincount(clusters[m],minlength=12).tolist() for period,m in splits(ts,720).items()}))
     save("design",dict(anchors=len(ix),features=names,pairs=PAIRS,policies=POLICIES,scenarios=SCENARIOS,
          periods={k:int(v.sum()) for k,v in splits(ts,720).items()},wait_minutes=WAIT))
-    A=[];C=[];D=[];episodes=[];samples=[];R=[];L=[];T=[]
+    A=[];C=[];D=[];F=[];episodes=[];samples=[];R=[];L=[];T=[]
     for tg,st,h in PAIRS:
-        PP=[]
+        PP=[];YY=[]
         for side in [1,-1]:
             Y=excursions(a,ix,h,tg,side)
             r,c,e,s=lifecycle(a,ix,ts,X,names,clusters,vb,Y,tg,h,side);A+=r;C+=c;episodes+=e;samples+=s
-            P,metrics=model_fit(X,Y,ts,h);PP.append(P)
+            P,metrics=model_fit(X,Y,ts,h);PP.append(P);YY.append(Y)
             D.extend(dict(side=side,horizon=h,target=tg,**v) for v in metrics)
         P=np.stack(PP,axis=1)
+        for side,Y in zip([1,-1],YY):F+=opportunity_checkpoints(a,ix,ts,P,Y,tg,h,side)
         r,l,t=experiments(a,ix,ts,P,tg,st,h);R+=r;L+=l;T+=t
         save("A_lifecycles",A);save("A_episodes",episodes);save("A_sample_paths",samples);save("C_matched_success_failure",C)
-        save("DF_forecasts",D);save("EGH_replay",R);save("I_frozen_leaders",L);save("I_leader_trades",T)
+        save("DF_forecasts",D);save("F_checkpoints",F);save("EGH_replay",R);save("I_frozen_leaders",L);save("I_leader_trades",T);save("I_weekly_robustness",robustness(T,df))
     # Require positive out-of-calibration performance and realized R:R >=2 in all periods,
     # >=30 trades each, no unresolved observations, including cost stress.
     qualified=[]
@@ -301,7 +350,7 @@ def run(df,smoke=False):
         qualified.append(dict(horizon=h,target=tg,qualified=passed,period_scenario_rows=len(r)))
     save("I_gate",qualified)
     if smoke:
-        assert len(A)==30 and len(D)==30
+        assert len(A)==30 and len(D)==30 and len(F)>0
         assert len(R)==3*(8*3+8*4*4)
         assert len(L)==3*4*4
         assert all(v["n"]==v["target_hits"]+v["stop_hits"]+v["timeout_hits"]+v["dynamic_exits"] for v in R)

@@ -32,3 +32,5 @@ jobs:
             v621.log
             v621_*.json
           retention-days: 90
+
+# Correct eight-column trade-flow feature mapping.

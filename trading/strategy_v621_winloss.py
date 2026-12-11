@@ -80,7 +80,7 @@ def main():
     shape=ar.shape[:2];tr=np.zeros(shape,bool);tr[groups["train"],:]=True;ca=np.zeros(shape,bool);ca[groups["calibration"],:]=True
     p=ar[:,:,3];time=np.broadcast_to(np.arange(D)[None,:]*5,shape)
     # All diagnostic features are completed-bar values, not outcomes.
-    fs={"return_5s":price[:,:,0],"return_15s":price[:,:,3],"return_30s":price[:,:,6],"return_60s":price[:,:,9],"return_180s":price[:,:,12],"return_300s":price[:,:,15],"range_60s":price[:,:,10],"range_300s":price[:,:,16],"volatility_60s":price[:,:,11],"volatility_300s":price[:,:,17],"aggressor_15s":flow[:,:,18+7],"aggressor_60s":flow[:,:,18+21],"aggressor_300s":flow[:,:,18+35],"arrival_60s":flow[:,:,18+22],"average_size_60s":flow[:,:,18+24],"large_share_60s":flow[:,:,18+25],"hour_utc":time/3600}
+    fs={"return_5s":price[:,:,0],"return_15s":price[:,:,3],"return_30s":price[:,:,6],"return_60s":price[:,:,9],"return_180s":price[:,:,12],"return_300s":price[:,:,15],"range_60s":price[:,:,10],"range_300s":price[:,:,16],"volatility_60s":price[:,:,11],"volatility_300s":price[:,:,17],"aggressor_15s":flow[:,:,18+8],"aggressor_60s":flow[:,:,18+24],"aggressor_300s":flow[:,:,18+40],"arrival_60s":flow[:,:,18+25],"average_size_60s":flow[:,:,18+27],"large_share_60s":flow[:,:,18+28],"hour_utc":time/3600}
     screens=[];selected=[];diagnostics=[];tradefile=[];parity=[]
     for d in [-1,1]:
         side="short" if d==-1 else "long"

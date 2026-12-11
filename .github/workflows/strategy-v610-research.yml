@@ -1,0 +1,39 @@
+name: V6.10 day trading research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v610-research.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    strategy:
+      fail-fast: false
+      matrix:
+        coin: [BTC, SOL]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: V6.10 playbook and session screen
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v610_research.py
+          python -u trading/strategy_v610_research.py ${{ matrix.coin }} | tee v610.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v610-${{ matrix.coin }}-research
+          path: |
+            v610.log
+            v610_*.csv
+          retention-days: 90

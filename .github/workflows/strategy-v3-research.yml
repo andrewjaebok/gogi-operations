@@ -1,0 +1,21 @@
+name: V3 opportunity strategy research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v3-research.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run V3 fixed rule research
+        shell: bash
+        run: python3 trading/strategy_v3_research.py | tee result.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strategy-v3-results
+          path: result.log

@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
-      - name: Full synthetic causal swing and replay integration preflight
+      - name: Expanded synthetic causal swing and replay integration preflight
         env:
           OPENBLAS_NUM_THREADS: '2'
           OMP_NUM_THREADS: '2'
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -o pipefail
           if [ "$FORWARD" = "true" ]; then
-            git diff --exit-code 5d8a8ea7ee208d1176f95e87b3ea341780516751 -- trading/strategy_v74_structure.py trading/strategy_v71_behavior.py trading/strategy_v620_flow.py trading/strategy_v619_sol.py
+            git diff --exit-code 9cc65909444e8d6a9ba75d6ec0378da7f9cce519 -- trading/strategy_v74_structure.py trading/strategy_v71_behavior.py trading/strategy_v620_flow.py trading/strategy_v619_sol.py
             python -u trading/strategy_v74_structure.py --forward 2>&1 | tee v74.log
           else
             python -u trading/strategy_v74_structure.py 2>&1 | tee v74.log

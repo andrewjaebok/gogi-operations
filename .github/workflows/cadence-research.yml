@@ -1,0 +1,86 @@
+name: Historical monitoring cadence research
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cadence-research.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Replay completed Coinbase candles without real orders
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, math, time, urllib.request, concurrent.futures
+          end=int(time.time())//60*60
+          start=end-1440*60
+          warm=start-1500*60
+          iso=lambda t:dt.datetime.fromtimestamp(t,dt.timezone.utc).isoformat()
+          FEE=.009; IMP=.001
+          def get(asset):
+              rows={}
+              for a in range(warm,end,280*60):
+                  b=min(a+280*60,end)
+                  u=f'https://api.exchange.coinbase.com/products/{asset}-USD/candles?granularity=60&start={iso(a).replace("+00:00","Z")}&end={iso(b).replace("+00:00","Z")}'
+                  req=urllib.request.Request(u,headers={'User-Agent':'PaperResearchHQ/3.0'})
+                  for attempt in range(3):
+                      try:
+                          with urllib.request.urlopen(req,timeout=15) as r: data=json.load(r)
+                          break
+                      except Exception:
+                          if attempt==2: raise
+                          time.sleep(1+attempt)
+                  for r in data:
+                      t=int(r[0])
+                      if warm<=t<end: rows[t]=[float(r[3]),float(r[4])]
+                  time.sleep(.15)
+              missing=[t for t in range(warm,end,60) if t not in rows]
+              if missing: raise ValueError(f'{asset}: {len(missing)} missing minute candles; excluded')
+              return rows
+          def ema(xs,n):
+              v=xs[0]
+              for x in xs[1:]:v+=(x-v)*2/(n+1)
+              return v
+          def rsi(xs):
+              ds=[b-a for a,b in zip(xs[-15:-1],xs[-14:])]
+              g=sum(max(d,0) for d in ds);l=sum(max(-d,0) for d in ds)
+              return 100*g/(g+l) if g+l else 50
+          def replay(rows,interval,name):
+              cash=1000.;qty=0.;entry=0.;peak=1000.;dd=0.;fees=0.;trades=0
+              def buy(price,alloc):
+                  nonlocal cash,qty,entry,fees,trades
+                  entry=price*(1+IMP);budget=cash*alloc
+                  qty=budget/(entry*(1+FEE));fees+=qty*entry*FEE;cash-=budget;trades+=1
+              def sell(price):
+                  nonlocal cash,qty,fees,trades
+                  val=qty*price*(1-IMP);fees+=val*FEE;cash+=val*(1-FEE);qty=0;trades+=1
+              for t in range(start,end,60):
+                  price=rows[t][0]
+                  if (t-start)%(interval*60)==0:
+                      x=[rows[t-60-i*900][1] for i in range(99,-1,-1)]
+                      f=ema(x,12);s=ema(x,36);r=rsi(x)
+                      if name=='Conservative': enter=f>s*1.003 and 48<r<68;exit=f<s or r>78;alloc=.25;stop=.025;profit=.04
+                      elif name=='Balanced': enter=f>s and 45<r<75;exit=f<s or r>80;alloc=.5;stop=.035;profit=.05
+                      else: enter=x[-1]>max(x[-21:-1]) and r<88;exit=x[-1]<f;alloc=.8;stop=.045;profit=.07
+                      if qty and (exit or price/entry-1<=-stop or price/entry-1>=profit):sell(price)
+                      elif not qty and enter:buy(price,alloc)
+                  val=cash+qty*rows[t][1]*(1-IMP)*(1-FEE)
+                  peak=max(peak,val);dd=max(dd,1-val/peak)
+              if qty:sell(rows[end-60][1])
+              return {'return':round((cash/1000-1)*100,4),'fees':round(fees,2),'fills':trades,'drawdown':round(dd*100,4)}
+          out={'start':iso(start),'end':iso(end),'fee':FEE,'spread_slippage_proxy':IMP,'assets':{},'errors':{}}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              fs={a:pool.submit(get,a) for a in ['BTC','ETH','SOL']}
+              for a,f in fs.items():
+                  try:
+                      rows=f.result()
+                      out['assets'][a]={str(i):{n:replay(rows,i,n) for n in ['Conservative','Balanced','Aggressive']} for i in [1,5,15]}
+                      out['assets'][a]['benchmark']=round(((rows[end-60][1]*(1-IMP)*(1-FEE))/(rows[start][0]*(1+IMP)*(1+FEE))-1)*100,4)
+                  except Exception as e:out['errors'][a]=str(e)
+          print('REPLAY_RESULT='+json.dumps(out,separators=(',',':')))
+          if not out['assets']:raise SystemExit(1)
+          PY

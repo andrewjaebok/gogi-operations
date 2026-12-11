@@ -1,0 +1,39 @@
+name: V6.8 intraday duration and frequency
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v68-intraday.yml']
+permissions:
+  contents: read
+jobs:
+  asset:
+    strategy:
+      fail-fast: false
+      matrix:
+        coin: [BTC, ETH, SOL]
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: V6.8 intraday research
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v68_intraday.py
+          python -u trading/strategy_v68_intraday.py ${{ matrix.coin }} | tee v68.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v68-${{ matrix.coin }}-results
+          path: |
+            v68.log
+            v68_*.csv
+          retention-days: 90

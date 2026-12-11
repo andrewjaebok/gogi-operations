@@ -1,0 +1,53 @@
+name: V6.20 SOL trade flow and execution intelligence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v620-sol.yml']
+permissions:
+  contents: read
+jobs:
+  historical_flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
+      - name: Matched price-only and trade-flow backtests
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v620_flow.py
+          python -u trading/strategy_v620_flow.py | tee v620-flow.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v620-historical-flow
+          path: |
+            v620-flow.log
+            v620_*.json
+  venue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install websockets==15.0.1
+      - name: Public venue data and prospective quote markouts
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v620_venue.py | tee v620-venue.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v620-venue-observations
+          path: |
+            v620-venue.log
+            v620_*.json

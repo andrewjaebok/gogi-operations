@@ -1,0 +1,59 @@
+name: V6.14 SOL expanded price paths and microstructure audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v614-sol.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: Expanded SOL paths and economic replay
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v614_sol.py
+          python -u trading/strategy_v614_sol.py | tee v614.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v614-SOL-research
+          path: |
+            v614.log
+            v614_SOL_*.csv
+            v614_SOL_models.json
+          retention-days: 90
+  venue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install websockets==15.0.1
+      - name: Read-only SOL futures venue audit
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v614_venue.py
+          python -u trading/strategy_v614_venue.py | tee v614-venue.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v614-SOL-venue
+          path: |
+            v614-venue.log
+            v614_venue_audit.json
+          retention-days: 90

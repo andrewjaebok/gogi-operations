@@ -1,0 +1,35 @@
+name: V6.11 SOL market behavior and exits
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v611-sol.yml']
+permissions:
+  contents: read
+jobs:
+  sol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: SOL path diagnostics and exit replay
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v611_sol.py
+          python -u trading/strategy_v611_sol.py | tee v611.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v611-SOL-results
+          path: |
+            v611.log
+            v611_SOL_*.csv
+          retention-days: 90

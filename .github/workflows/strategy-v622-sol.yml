@@ -1,0 +1,34 @@
+name: V6.22 SOL failure attribution and early warning diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v622-sol.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2
+      - name: Reproduce baseline and test failure attribution
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v622_failures.py
+          python -u trading/strategy_v622_failures.py | tee v622.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v622-failure-research
+          path: |
+            v622.log
+            v622_*.json
+          retention-days: 90

@@ -1,0 +1,36 @@
+name: V6.12 SOL opportunity specialization and fee audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v612-sol.yml']
+permissions:
+  contents: read
+jobs:
+  sol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy==2.2.6 scikit-learn==1.6.1 numba==0.61.2
+      - name: SOL opportunity and fee sensitivity
+        shell: bash
+        env:
+          OPENBLAS_NUM_THREADS: '2'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v612_sol.py
+          python -u trading/strategy_v612_sol.py | tee v612.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v612-SOL-results
+          path: |
+            v612.log
+            v612_SOL_*.csv
+            v612_SOL_models.json
+          retention-days: 90

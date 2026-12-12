@@ -320,6 +320,7 @@ def summary(entries,dec,matched,episodes,frames):
     def aggregate(df,keys,values):
         if df.empty:return []
         return df.groupby(keys,dropna=False)[values].mean().reset_index().to_dict("records")
+    en["r1"]=pd.to_numeric(en["r1"],errors="coerce")
     en["one"]=1;en["entry_win"]=en.win.astype(int);de["close_or_reduce"]=de.action.isin(["exit","reduce"]).astype(int)
     de["add_rate"]=(de.action=="add").astype(int)
     def account_weighted(df,keys,values):
@@ -410,7 +411,7 @@ def transfer(rule):
     df=v83.download()["LTC"]
     b=df.resample("5min",closed="left",label="left").agg(dict(o="first",h="max",l="min",c="last",v="sum"))
     f=feature_frame(b);a=df[["o","h","l","c"]].to_numpy(float)
-    rows=[];rules=rule["exit_states"];exitset={x["state"] for x in rules}
+    rows=[];controls=[];paired=[];rules=rule["exit_states"];exitset={x["state"] for x in rules}
     anchors=df.index.get_indexer(f.index);valid=np.isfinite(f[["r5","r15","r60","vol","range_pos","price","volume_ratio"]]).all(axis=1).to_numpy()
     sg=np.zeros(len(f),np.int8)
     for j,v in enumerate(f.itertuples()):
@@ -440,13 +441,25 @@ def transfer(rule):
                 adverse=-d*(segment/p-1)
                 worst=max(0.,float(np.nanmax(adverse))) if np.isfinite(adverse).any() else 0.
                 adapt[j,s]=[d*(a[z,0]/p-1),z,0,worst,p];break
+        # Same-signal path comparison is descriptive: overlapping signals are not
+        # independent trades. Chronological replays below enforce one position.
+        for period in ["calibration","validation","test_reused"]:
+            m=v83.msk(f.index,period,h);ids=np.flatnonzero(m&(sg!=0));side=(sg[ids]<0).astype(int)
+            fx=out[ids,side,0];ax=adapt[ids,side,0];ok=np.isfinite(fx)&np.isfinite(ax)
+            paired.append(dict(period=period,horizon=h,signals=int(ok.sum()),changed=int(np.sum(ok&(np.abs(ax-fx)>1e-10))),
+                mean_gross_difference_bps=float(np.mean(ax[ok]-fx[ok])*10000) if ok.any() else None))
+            for seed in [84,184,284,384,484]:
+                random=v83.placebo(sg,f.index,m,seed,"anchor")
+                for sc,econ in v83.configs(perp,spot,"LTC").items():
+                    rr=v83.replay(a,anchors,random,m,out,tg,st,h,econ)
+                    controls.append(dict(period=period,horizon=h,scenario=sc,seed=seed,**rr))
         for name,o in [("fixed",out),("adaptive_exit",adapt)]:
             for period in ["calibration","validation","test_reused"]:
                 m=v83.msk(f.index,period,h)
                 for sc,econ in v83.configs(perp,spot,"LTC").items():
                     r=v83.replay(a,anchors,sg,m,o,tg,st,h,econ)
                     rows.append(dict(policy=name,target=tg,stop=st,horizon=h,period=period,scenario=sc,**r))
-    save("J_transfer",dict(status="retrospective transfer only; US futures price proxy; no prospective qualification",rows=rows,qualified=0,
+    save("J_transfer",dict(status="retrospective transfer only; US futures price proxy; no prospective qualification",rows=rows,random_fixed_controls=controls,matched_signal_path_diagnostics=paired,qualified=0,
         limitations="full-exit imitation only; partial fills/adds not transferred; no optimal-exit or native US futures claim"))
 def smoke():
     start=ms(START)+DAY;eq=[(start-1000,1000.)]

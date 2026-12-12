@@ -1,0 +1,49 @@
+name: V8.4 R2 ten-account forensic reconstruction
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v84-forensic.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2 lxml==5.4.0 websockets==15.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: v84-recovery-analysis
+          run-id: 48944521160
+          github-token: ${{ github.token }}
+          path: prior
+      - uses: actions/download-artifact@v4
+        with:
+          name: v84-recovery-selection
+          run-id: 48944521160
+          github-token: ${{ github.token }}
+          path: selection
+      - name: Exact position chain and independent PnL fixture
+        run: |
+          python -m py_compile trading/strategy_v84_forensic_audit.py
+          python -u trading/strategy_v84_forensic_audit.py --smoke
+      - name: Retain and verify ten actual trader histories
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v84_forensic_audit.py 2>&1 | tee forensic.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v84-r2-forensic-audit
+          path: |
+            audit/
+            forensic.log
+          retention-days: 90

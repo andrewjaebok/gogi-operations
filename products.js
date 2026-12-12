@@ -46,24 +46,13 @@ function partnerEditor(p={}){
  projectForm('Relationship profile',field('Company / partner','title',p.title)+select('Category','category',['Apparel','Packaging','Creator','Other'],p.category||'Apparel')+select('Stage','status',statuses,p.status||'Identified')+select('Priority','priority',['Unassigned','A','B','C'],p.priority||'Unassigned')+field('Contact person','contact',p.contact)+field('Email','email',p.email,'email')+gmailHistory(p.email)+field('Phone','phone',p.phone)+field('Website','website',p.website,'url')+field('Capabilities','capabilities',p.capabilities)+field('MOQ / quote','quote',p.quote)+field('Last contact','lastContact',p.lastContact,'date')+field('Next follow-up','followup',p.followup,'date')+area('Next action','nextQuestion',p.nextQuestion)+area('Communication history / notes','body',p.body),v=>storeProductRecord('partner',p,v));
 }
 // Dedicated R&D functions are defined in hq-lab.js.
-function productWorkspace(){
- const p=projectsList().find(r=>r.id===selectedProject);
- if(!p)return head('Projects','Product development, samples and production milestones.','product-new','Add product')+
- '<div class="product-list">'+projectsList().map(businessProjectCard).join('')+'</div>';
- 
- const tasks=db.tasks.filter(t=>t.projectId===p.id),batches=productRecords('batch').filter(b=>b.projectId===p.id);
- return btn('All projects','projects-all')+head(esc(p.title),esc(p.category),'product-edit','Project settings')+
- '<section class="panel">'+roadmap(p)+panelHead('Next milestone')+'<h3>'+esc(p.milestone||'No milestone set')+'</h3><p>'+esc([p.owner,p.targetDate,p.blocker].filter(Boolean).join(' · '))+'</p></section>'+
- (p.category==='Food'||batches.length?labWorkspace(p,batches):'')+projectPartnerPanel(p)+
- '<section class="panel">'+panelHead('Project tasks','new-task','Add task')+taskRows(tasks)+'</section>'+
- '<section class="panel">'+panelHead('Samples, files and decisions','resource-new','Add item')+resourceRows(productRecords('resource').filter(r=>r.projectId===p.id))+'</section>';
-}
+function productWorkspace(){const p=projectsList().find(r=>r.id===selectedProject);return p?v7ProductWorkspace(p):head('Products','Develop food and apparel. Select a product to see its next milestone, tests and suppliers.','product-new','Add product')+'<div class="product-list">'+projectsList().map(businessProjectCard).join('')+'</div>'}
 function resourceRows(rows){
  return rows.map(r=>'<div class="item"><div><h3>'+esc(r.title)+'</h3><small>'+esc([r.itemType,r.version,r.specs,r.relationshipKey?findRelationship(r.relationshipKey)?.name:''].filter(Boolean).join(' · '))+'</small><p>'+esc(r.body)+'</p>'+(safeUrl(r.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(r.url))+'">Open file</a>':'')+'</div>'+recordButton('Edit','resource-edit',r)+'</div>').join('')||'<p class="small muted">No items saved.</p>';
 }
 function resourceEditor(r={}){
  projectForm('Workspace item',field('Item name','title',r.title)+projectOptions('projectId',projectsList(),r.projectId||(page==='Projects'?selectedProject:page==='Reports'&&libraryProject!=='All'&&libraryProject!=='General'?libraryProject:''),'Product project')+
- select('Item type','itemType',['Sample','Quote','File','Decision'],r.itemType)+relationshipSelect(r.relationshipKey)+field('Sample version or style','version',r.version)+field('Size, fabric and colorway','specs',r.specs)+field('File or photo URL','url',r.url,'url')+area('Sample specifications, decision or notes','body',r.body),v=>storeProductRecord('resource',r,v));
+ select('Item type','itemType',['Sample','Quote','File','Decision','Note'],r.itemType)+relationshipSelect(r.relationshipKey)+field('Sample version or style','version',r.version)+field(r.itemType==='Quote'?'Quote terms / units':r.itemType==='Sample'?'Sample specifications':'Details / specifications','specs',r.specs)+field('File or photo URL','url',r.url,'url')+area('Sample specifications, decision or notes','body',r.body),v=>storeProductRecord('resource',r,v));
 }
 function dailyEvidence(which){
  const groups={
@@ -82,17 +71,17 @@ function openWorkspaceRecord(r){
  if(r.workspaceType==='relationshipEvent'){showRelationship(findRelationship(r.relationshipKey));return}
  if(r.workspaceType==='hqPreference'){focusEditor();return}
  if(r.workspaceType==='resource'){resourceEditor(r);return}
- selectedProject=r.workspaceType==='product'?r.id:r.projectId;page='Projects';render();
+ selectedProject=r.workspaceType==='product'?r.id:r.projectId;v7ProductId=selectedProject;v7ProductTab=['recipe','batch','tasting','batchRevision','tastingRevision','labPhoto','labObservation'].includes(r.workspaceType)?'Laboratory':'Overview';page='Projects';render();
  if(r.workspaceType==='recipe'){labTab='Recipes';render();}
  if(r.workspaceType==='batch'){labSelected=r.id;labTab='Lab Board';render();}
  if(r.workspaceType==='tasting'){labSelected=r.batchId;labTab='Evaluation';render();}
- if(r.workspaceType==='batchRevision'||r.workspaceType==='tastingRevision'||r.workspaceType==='labPhoto'){labSelected=r.batchId;labTab='History';render();}
+ if(r.workspaceType==='batchRevision'||r.workspaceType==='tastingRevision'||r.workspaceType==='labPhoto'||r.workspaceType==='labObservation'){labSelected=r.batchId;labTab='History';render();}
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');if(!b||busy||!session)return;
  const a=b.dataset.action,r=db.reports.find(x=>x.id===b.dataset.id);
  if(a==='project-list'||a==='projects-all'){selectedProject='';page='Projects';render()}
- if(a==='product-open'){if(selectedProject!==b.dataset.id){labSelected='';labTab='Lab Board';labCompareA='';labCompareB=''}selectedProject=b.dataset.id;page='Projects';render();window.scrollTo(0,0)}
+ if(a==='product-open'){v7OpenProduct(b.dataset.id)}
  if(a==='product-new')productEditor();
  // R&D actions are handled by hq-lab.js.
  if(a==='product-edit')productEditor(projectsList().find(p=>p.id===selectedProject));

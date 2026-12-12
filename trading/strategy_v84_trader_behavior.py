@@ -181,6 +181,8 @@ def collect(api,addresses):
             eq,pnl=equity_history(api.call(dict(type="portfolio",user=a)))
             ep,aud=reconstruct(f,eq)
             group,stats=cohort(ep,eq,pnl,aud)
+            if f and aud["unsupported_fills"]/len(f)>.1:
+                group="excluded";stats["reason"]="more than 10% of fills outside supported markets"
             records.append(dict(id=id,group=group,fill_count=len(f),**aud,**stats))
             if group!="excluded":
                 for e in ep:e.update(id=id,group=group);episodes.append(e)
@@ -272,6 +274,16 @@ def analyze(episodes,markets,minute):
         # Chart path before entry and through exit, full bars only for causality.
         g=f.loc[(f.index>=ts(e["entry"])-pd.Timedelta(minutes=60))&(f.index<=ts(e["exit"])+pd.Timedelta(minutes=30))]
         profiles.append(dict(id=e["id"],coin=s,entry=e["entry"],exit=e["exit"],side=d,period=period,group=e["group"],win=e["net"]>0,points=[[ms(t),float(d*(x/p-1))] for t,x in g.price.items() if np.isfinite(x)]))
+    behavior=[]
+    for e in eligible:
+        acts=e["actions"];reduces=[x for x in acts if x["action"]=="reduce"];adds=[x for x in acts if x["action"]=="add"]
+        first=reduces[0] if reduces else None
+        behavior.append(dict(id=e["id"],group=e["group"],coin=e["coin"],period="learn" if e["exit"]<ms(LEARN_END) else "holdout",
+            win=e["net"]>0,minutes=e["minutes"],net_bps=e["net_bps"],add_count=len(adds),reduce_count=len(reduces),
+            first_reduce_minutes=(first["t"]-e["entry"])/MS if first else None,
+            first_reduce_return=e["side"]*(first["px"]/e["entry_px"]-1) if first else None,
+            final_return=e["side"]*(e["exit_px"]/e["entry_px"]-1),aggressive_fill_share=float(np.mean([x["aggressive"] for x in acts]))))
+    save("EF_episode_behavior",behavior)
     save("D_entry_context",entries);save("D_chart_paths",profiles);save("EF_actions",actions);save("F_checkpoints",decisions)
     return pd.DataFrame(entries),pd.DataFrame(decisions),eligible,frames
 def match_accounts(accounts):
@@ -294,6 +306,8 @@ def summary(entries,dec,matched,episodes,frames):
         save("GH_comparison",dict(status="insufficient matched chart observations"));return None
     ids={x[k] for x in matched for k in ["profitable","losing"]}
     en=entries[entries.id.isin(ids)].copy();de=dec[dec.id.isin(ids)].copy()
+    if en.empty or de.empty or not {"profitable","losing"}.issubset(set(en.group)):
+        save("GH_comparison",dict(status="insufficient matched chart observations",matched_pairs=matched));return None
     # Compare like coin, side, UTC session, prior regime. Account-weighted
     # summary avoids high-frequency account dominance.
     strata=["period","coin","side","session","regime"]
@@ -301,15 +315,45 @@ def summary(entries,dec,matched,episodes,frames):
     comparable=counts[(counts.get("profitable",0)>=3)&(counts.get("losing",0)>=3)].reset_index()[strata]
     en=en.merge(comparable,on=strata)
     de=de.merge(comparable,on=strata)
+    if en.empty or de.empty:
+        save("GH_comparison",dict(status="no sufficiently populated comparable strata",matched_pairs=matched));return None
     def aggregate(df,keys,values):
         if df.empty:return []
         return df.groupby(keys,dropna=False)[values].mean().reset_index().to_dict("records")
     en["one"]=1;en["entry_win"]=en.win.astype(int);de["close_or_reduce"]=de.action.isin(["exit","reduce"]).astype(int)
     de["add_rate"]=(de.action=="add").astype(int)
-    entries_summary=aggregate(en,["period","group","pattern","win"],["r5","r15","r30","r60","net_bps","minutes"])
-    action_summary=aggregate(de,["period","group","state"],["close_or_reduce","add_rate","pnl","giveback"])
-    # inactivity: compare observable flat intervals versus entry intervals for
-    # covered coins, only accounts active that day; not proof of deliberate avoidance.
+    def account_weighted(df,keys,values):
+        if df.empty:return []
+        per=df.groupby(keys+["id"],dropna=False)[values].mean().reset_index()
+        return aggregate(per,keys,values)
+    entries_summary=account_weighted(en,["period","group","pattern","win"],["r1","r5","r15","r30","r60","net_bps","minutes"])
+    action_summary=account_weighted(de,["period","group","state"],["close_or_reduce","add_rate","pnl","giveback"])
+    # Trade-level matched pairs, same market/direction/session/regime,
+    # comparable notional and volatility. Greedy one-to-one within each
+    # discovery-matched wallet pair; never match on realized outcome.
+    trade_matches=[]
+    for match in matched:
+        pp=en[en.id==match["profitable"]];ll=en[en.id==match["losing"]]
+        for key,pgroup in pp.groupby(strata):
+            lg=ll
+            for col,val in zip(strata,key):lg=lg[lg[col]==val]
+            remaining=list(lg.index)
+            for _,p in pgroup.sort_values("entry").iterrows():
+                if not remaining:break
+                def dist(i):
+                    q=lg.loc[i]
+                    return abs(np.log(p.notional/q.notional))+abs(np.log(p.vol/q.vol))
+                i=min(remaining,key=lambda i:(dist(i),i))
+                if dist(i)>1.5:continue
+                q=lg.loc[i];remaining.remove(i)
+                trade_matches.append(dict(period=p.period,coin=p.coin,side=int(p.side),session=int(p.session),regime=int(p.regime),
+                    profitable_id=p.id,losing_id=q.id,profit_entry=int(p.entry),loss_entry=int(q.entry),
+                    profit_pattern=p.pattern,loss_pattern=q.pattern,distance=float(abs(np.log(p.notional/q.notional))+abs(np.log(p.vol/q.vol))),
+                    profit_net_bps=float(p.net_bps),loss_net_bps=float(q.net_bps),profit_minutes=float(p.minutes),loss_minutes=float(q.minutes)))
+    save("H_matched_trades",trade_matches)
+    # Inactivity: compare intervals with no reconstructed complete position
+    # versus entry intervals for covered coins on active days. Censored/open
+    # positions and unseen orders mean this is not verified flatness or intent.
     inactive=[]
     epmap=defaultdict(list)
     for e in episodes:epmap[e["id"],e["coin"]].append(e)
@@ -328,11 +372,15 @@ def summary(entries,dec,matched,episodes,frames):
     ia=pd.DataFrame(inactive)
     save("GH_comparison",dict(matched_pairs=matched,comparable_strata=len(comparable),matched_entries=len(en),matched_checkpoints=len(de),
         entry_profiles=entries_summary,action_profiles=action_summary,
-        inactivity=aggregate(ia,["period","group","regime","session"],["entry","vol"])))
+        matched_trade_pairs=len(trade_matches),inactivity=account_weighted(ia,["period","group","regime","session"],["entry","vol"]),
+        inactivity_caveat="no reconstructed complete position is not verified flatness or deliberate inactivity"))
     # Rules frozen only from learning period, never use later behavior.
     tr=en[en.period=="learn"];td=de[de.period=="learn"];candidates=[]
     for pat in sorted(tr.pattern.unique()):
         a=tr[(tr.group=="profitable")&(tr.pattern==pat)];b=tr[(tr.group=="losing")&(tr.pattern==pat)]
+        # Require actual trade-level comparable observations as well.
+        mp=[x for x in trade_matches if x["period"]=="learn" and x["profit_pattern"]==pat and x["loss_pattern"]==pat]
+        if len(mp)<10:continue
         if min(len(a),len(b))<20 or min(a.id.nunique(),b.id.nunique())<3:continue
         aa=a.groupby("id").net_bps.mean().mean();bb=b.groupby("id").net_bps.mean().mean()
         if aa>0 and aa>bb:candidates.append(dict(pattern=pat,profit_bps=float(aa),loss_bps=float(bb),n_profit=len(a),n_loss=len(b)))
@@ -346,8 +394,8 @@ def summary(entries,dec,matched,episodes,frames):
         source="learning period matched cohorts; association, not causal proof or optimal exit")
     # Later descriptive check of frozen decisions.
     held=en[en.period=="holdout"];hd=de[de.period=="holdout"]
-    rule["heldout_entry"]=aggregate(held[held.pattern==rule["entry"]["pattern"]] if rule["entry"] else held.iloc[:0],["group"],["net_bps","entry_win"])
-    rule["heldout_exit"]=aggregate(hd[hd.state.isin([x["state"] for x in states])],["group","state"],["close_or_reduce","pnl"])
+    rule["heldout_entry"]=account_weighted(held[held.pattern==rule["entry"]["pattern"]] if rule["entry"] else held.iloc[:0],["group"],["net_bps","entry_win"])
+    rule["heldout_exit"]=account_weighted(hd[hd.state.isin([x["state"] for x in states])],["group","state"],["close_or_reduce","pnl"])
     save("I_frozen_rules",rule)
     return rule
 def transfer(rule):
@@ -413,6 +461,17 @@ def smoke():
     a=pd.DataFrame(dict(o=p,h=p+.1,l=p-.1,c=p,v=1.),index=idx)
     ff=feature_frame(a);assert ctx(ff,ms(idx[100]))["price"]==p[99]
     assert ctx(ff,ms(idx[100])+MS)["price"]==p[99]
+    assert classify_fill(1.,2.)=="add" and classify_fill(-2.,-1.)=="reduce"
+    assert classify_fill(1.,-1.)=="flip"
+    # No qualifying cohort/rule must not silently become a trading strategy.
+    import tempfile
+    cwd=os.getcwd()
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            os.chdir(d)
+            assert summary(pd.DataFrame(),pd.DataFrame(),[],[],{}) is None
+            transfer(None)
+        finally:os.chdir(cwd)
     print("V84_SMOKE_PASSED",flush=True)
 def main():
     api=API()
@@ -427,7 +486,7 @@ def main():
                 except Exception as e:audit.append(dict(coin=s,interval=m,error=str(e)))
         save("D_coverage",audit)
         en,de,eligible,frames=analyze(ep,markets,minute)
-        pairs=match_accounts(accounts);rule=summary(en,de,pairs,eligible,frames)
+        pairs=match_accounts(accounts);rule=summary(en,de,pairs,ep,frames)
         transfer(rule)
         save("gate",dict(qualified=0,accounts=len(accounts),groups=dict(pd.Series([a["group"] for a in accounts]).value_counts()),matched_pairs=len(pairs),entry_contexts=len(en),checkpoints=len(de),rule_discovered=bool(rule and rule["entry"]),
             prospective=False,reason="observational retrospective research; native Kraken US futures validation unavailable"))

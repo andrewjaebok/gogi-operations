@@ -1,0 +1,41 @@
+name: Elite III Kraken independent quarter
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/elite3q.yml']
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: |
+          mkdir check
+          python -u - <<'PY'
+          import urllib.request as u,shutil,zipfile,re,os,concurrent.futures as cf,datetime as dt
+          base='https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_Full.zip.part0'
+          def fetch(i):
+              with u.urlopen(u.Request(base+str(i),headers={'User-Agent':'AI-Crypt public research'}),timeout=150) as r,open(str(i),'wb') as f:
+                  shutil.copyfileobj(r,f,1024**2)
+              print(i,os.path.getsize(str(i)))
+          with cf.ThreadPoolExecutor(3) as ex:list(ex.map(fetch,range(5)))
+          os.rename('0','a.zip')
+          with open('a.zip','ab') as o:
+              for i in range(1,5):
+                  with open(str(i),'rb') as f:shutil.copyfileobj(f,o,1024**2)
+                  os.remove(str(i))
+          with zipfile.ZipFile('a.zip') as a:
+              for n in a.namelist():
+                  if re.fullmatch(r'(XBT|BTC|SOL|ETH|LTC)USD_1\.CSV',os.path.basename(n).upper()):
+                      print(n)
+                      with open('check/2025Q3'+os.path.basename(n).upper()[:3].replace('XBT','BTC')+'.csv','wb') as f,a.open(n) as src:
+                          for line in src:
+                              if b'1751328000'<=line.split(b',',1)[0]<b'1759276800':f.write(line)
+          assert len(os.listdir('check'))==4
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: independent
+          path: check
+          retention-days: 4

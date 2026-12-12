@@ -1,0 +1,36 @@
+name: W05 V independent candles
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/w05v.yml']
+permissions:
+  contents: read
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: pip install duckdb==1.4.3 requests
+      - run: |
+          mkdir candles
+          python -u - <<'PY'
+          import concurrent.futures as cf,requests,datetime as dt,time,os,duckdb
+          def fetch(i):
+              d=dt.date(2026,1,1)+dt.timedelta(days=i)
+              url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/candles_1m/candles_1m_{d}.parquet'
+              for j in range(3):
+                  try:
+                      r=requests.get(url,timeout=45);r.raise_for_status()
+                      open(f'{i}.parquet','wb').write(r.content)
+                      return
+                  except Exception as e:print(str(e)[:100]);time.sleep(2)
+          fetch(0)
+          assert os.path.isfile('0.parquet')
+          with cf.ThreadPoolExecutor(6) as ex:list(ex.map(fetch,range(1,321)))
+          duckdb.sql("""copy (select coin,epoch_ms(minute) t,open::double o,high::double h,low::double l,close::double c,volume::double v from '*.parquet' where dex='hyperliquid' and asset_class='perp' and coin in ('BTC','ETH','LTC') order by coin,t) to 'candles/market.csv.gz' (format csv,header,compression gzip)""")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hourly-study
+          path: candles
+          retention-days: 5

@@ -1,0 +1,52 @@
+name: Top percentile intraday evidence
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/top-percentile.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - run: pip install duckdb==1.4.3 requests
+      - run: |
+          mkdir sample
+          python -u - <<'PY'
+          import duckdb,requests,concurrent.futures,os,shutil
+          def one(i):
+              date=f'2026-11-{i:02}'
+              url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{date}.parquet'
+              f=f'{i}.parquet'
+              with requests.get(url,stream=True,timeout=120) as r:
+                  print(date,r.status_code)
+                  if not r.ok:return
+                  with open(f,'wb') as o:shutil.copyfileobj(r.raw,o)
+              db=duckdb.connect(config={'threads':2,'memory_limit':'1900MB'})
+              db.execute(f"create view a as select * from '{f}'")
+              if i==4: print(db.sql('describe a').fetchall())
+              print(i,db.sql('select side,count(*),min(timestamp),max(timestamp) from a group by side').fetchall())
+              db.execute(f"""copy (
+                with fills as (
+                  select hash(address) w,coin,epoch_ms(timestamp) t,price::double p,size::double q,
+                  start_position::double s,case when lower(side) in ('buy','b') then 1 else -1 end sign_,
+                  realized_pnl::double-coalesce(fee::double,0) net, crossed,order_id, direction from a
+                ), pool as (
+                  select w from fills group by w having count(*) between 2 and 2000 and countif(s=0)>0 and countif(abs(s+q*sign_)<1e-9)>0
+                )
+                select w,coin,t,p,q,s,sign_,net,crossed,order_id,direction from fills semi join pool using(w)
+              ) to 'sample/{i}.csv.gz' (format csv,header,compression gzip)""")
+              db.close()
+              os.remove(f)
+          one(4)
+          if os.path.exists('sample/4.csv.gz'):
+              with concurrent.futures.ThreadPoolExecutor(2) as ex:list(ex.map(one,range(5,18)))
+          assert len(os.listdir('sample'))==14
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hashed-fills
+          path: sample
+          retention-days: 2

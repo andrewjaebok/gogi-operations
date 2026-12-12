@@ -1,0 +1,25 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>AI-Crypt | Intraday trade explorer</title>
+<style>body{margin:4% auto;max-width:1000px;background:#f2f5f6;color:#17334a;font:16px/1.5 system-ui;padding:0 14px}main{background:white;border-radius:15px;padding:3%;box-shadow:0 5px 30px #1522330b}h1,h2{line-height:1.2;margin:12px 0}select,button{font:inherit;color:inherit;padding:9px;background:white;border:1px solid #a6b8bf;border-radius:7px;max-width:100%}button{cursor:pointer}b{color:#08746f}small{color:#506677}nav{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}svg{width:100%;margin:16px 0}#info{font-variant-numeric:tabular-nums}p{max-width:82ch}</style>
+<b>AI-CRYPT &nbsp; / &nbsp; ELITE TRADERS &nbsp; 02</b><h1>Intraday trade explorer</h1>
+<p>November 4–17, 2026 · Hyperliquid · 31 wallets · 5,388 closed positions</p><main>
+<nav><select id=w aria-label=Wallet></select><button id=prev aria-label=Previous>←</button><select id=s aria-label=Trade></select><button id=next aria-label=Next>→</button></nav>
+<h2 id=title></h2><div id=info></div><svg viewBox="0 0 930 325" role=img aria-label="Minute price changes relative to first fill"></svg>
+<small>Price change in basis points from the first fill, irrespective of side. The shaded band shows time in the position. Dots mark fills, with exact times and prices below. For very short trades the dots can overlap.</small><p id=orders></p><p id=summary></p></main>
+<p><b>How to read the chart</b></p><small>The line shows median sampled fill prices in each minute, from 60 minutes before entry to 30 minutes after exit. Gaps indicate missing observations. These are indicative prices from a filtered wallet sample, including the selected wallet. They are unsuitable for modeling executable prices. The closing order marker uses its average price and first fill time. P&amp;L includes reported trading fees and excludes funding, overnight positions and open losses. Selection is retrospective. A wallet can represent a bot or a hedge. Source · Hydromancer Reservoir daily native perpetual fills.</small>
+<script>
+const data=CHARTDATA, profiles=PROFDATA, el=id=>document.getElementById(id),w=el('w'),s=el('s'),iso=t=>new Date(t).toISOString().slice(0,23).replace('T',' '),cash=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD'});let pool;
+for(let k of Object.keys(profiles).sort())w.add(new Option(k+' · '+profiles[k][0],k))
+function change(){pool=data.filter(v=>v[0]==w.value);s.innerHTML='';pool.forEach(([id,c,t,f,d,n],i)=>s.add(new Option((i+1)+' / '+pool.length+' · '+iso(t).slice(5,16)+' · '+c+' '+cash(n),i)));s.selectedIndex=0;draw()}
+function draw(){
+let [id,c,t,f,d,n,m,ni,no,p,l,a,ta,pa,tc,pc,fr]=pool[s.selectedIndex],b=Math.floor(t/60000),x=i=>65+i*850/(a.length-1),pos=h=>x(h/60000-b+60),bp=v=>(v/p-1)*1e4,marks=[[t,p,'#007d72'],[ta,pa,'#d9841c'],[tc,pc,'#7856b2'],[f,l,'#bf4150']].filter(v=>v[0]),v=[...a.filter(v=>v!==null),...marks.map(v=>bp(v[1]))],low=Math.min(...v)-1,high=Math.max(...v)+1,y=q=>275-250*(q-low)/(high-low);
+el('title').textContent=c+' · '+(d>0?'Long':'Short')+' · '+cash(n)
+el('info').textContent=iso(t)+' UTC · '+((f-t)/60000).toFixed(2)+' min · '+m+'% maker volume · '+ni+' entry and '+no+' exit orders'
+let g='<rect x="'+pos(t)+'" y="15" width="'+Math.max(1,pos(f)-pos(t))+'" height="270" fill="#def1ee"/>'
+for(let i=0;i<=4;i++){let j=low+(high-low)*i/4;g+='<path d="M60 '+y(j)+' H920" stroke="#d4dfe4"/><text x="55" text-anchor="end" y="'+(y(j)+5)+'">'+j.toFixed(1)+'</text>'}
+g+='<path d="M60 '+y(0)+' H920" stroke="#647781" stroke-dasharray="4 5"/><path fill="none" stroke="#254e72" stroke-width="2" d="'+a.map((q,i)=>q===null?'':(i&&a[i-1]!==null?'L':'M')+x(i)+' '+y(q)).join(' ')+'"/>'
+for(let [h,r,col] of marks)g+='<circle cx="'+pos(h)+'" cy="'+y(bp(r))+'" r="5" fill="'+col+'"/>'
+document.querySelector('svg').innerHTML=g+'<text x="65" y="310">−60 min</text><text x="915" y="310" text-anchor="end">exit +30 min</text>'
+el('orders').textContent='Entry '+p+(ta?' · Second entry '+pa+' at '+iso(ta).slice(11):'')+' · First exit '+Number(pc.toPrecision(8))+' ('+fr+'% of total quantity) at '+iso(tc).slice(11)+' · Final fill '+l+' at '+iso(f).slice(11)+' UTC'
+el('summary').textContent=profiles[id][1]}
+w.onchange=change;s.onchange=draw;for(let k of ['prev','next'])el(k).onclick=()=>{s.selectedIndex=(s.selectedIndex+(k=='next'?1:-1)+pool.length)%pool.length;draw()};change()
+</script></html>

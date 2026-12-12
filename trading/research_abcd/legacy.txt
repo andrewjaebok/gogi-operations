@@ -1,0 +1,68 @@
+short                  count      mean
+holding opposed                 
+False   False       16 -1.935754
+        True        45 -1.410725
+True    False       66  2.914197
+        True        31  0.182743
+long                  count      mean
+holding opposed                 
+False   False       95 -1.731360
+        True       138 -1.640867
+True    False      326  0.958121
+        True        90  0.487896
+calibration 5 0 -36.23272352803481 -3.183117936926768 -33.04960559110804
+recent_reused 9 3 23.997913369384833 55.22280331282978 -31.22488994344495
+test 9 5 13.04691613590035 29.741585371967496 -16.694669236067146
+validation 7 2 -15.856930626683955 10.330124725444374 -26.18705535212833
+first entry UTC time and full day PnL
+                     count        sum       mean
+period        early                             
+calibration   True       5 -36.232724  -7.246545
+recent_reused False      6 -15.208730  -2.534788
+              True       3  39.206643  13.068881
+test          False      6  37.946125   6.324354
+              True       3 -24.899209  -8.299736
+validation    False      6  -4.741095  -0.790183
+              True       1 -11.115835 -11.115835
+                       count        sum      mean
+period        falling                            
+calibration   False        4 -27.867441 -6.966860
+              True         1  -8.365282 -8.365282
+recent_reused False        3  -9.588197 -3.196066
+              True         6  33.586110  5.597685
+test          False        2  19.594356  9.797178
+              True         7  -6.547440 -0.935349
+validation    False        1   6.024084  6.024084
+              True         6 -21.881015 -3.646836
+         count        sum      mean        max
+falling                                       
+False       10 -11.837198 -1.183720  13.548216
+True        20  -3.207627 -0.160381  55.222803
+                     count        sum       mean
+period        busy                              
+calibration   False      3 -21.729016  -7.243005
+              True       2 -14.503708  -7.251854
+recent_reused False      2  55.130132  27.565066
+              True       7 -31.132218  -4.447460
+test          False      1  13.548216  13.548216
+              True       8  -0.501300  -0.062662
+validation    False      1  -1.148611  -1.148611
+              True       6 -14.708320  -2.451387
+       count        sum      mean        max
+busy                                        
+False      7  45.800721  6.542960  55.222803
+True      23 -60.845546 -2.645459  29.741585
+       count        sum        max
+busy                              
+False      7  43.144916  59.031199
+True      23 -45.260308  33.501675
+busy
+False    2
+True     8
+Name: pnl, dtype: int64
+sensitivity below 1.5 4 -21.82 -21.73
+sensitivity below 1.75 5 -8.27 -21.82
+sensitivity below 2 7 45.8 -9.42
+sensitivity below 2.25 10 42.44 -12.79
+sensitivity below 2.5 11 38.48 -16.74
+sensitivity below 3 12 44.53 -10.69

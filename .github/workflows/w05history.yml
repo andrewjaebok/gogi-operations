@@ -1,0 +1,62 @@
+name: W05 IV fill and time reconstruction
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/w05history.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0]
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          mkdir out
+          python -u - <<'PY'
+          import duckdb,requests,datetime as dt,shutil,time,os
+          db=duckdb.connect(config={'threads':3,'memory_limit':'4GB'})
+          for i in [0]:
+           d=dt.date(2026,8,20)
+           url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{d}.parquet'
+           for retry in range(3):
+            try:
+             with requests.get(url,stream=True,timeout=110) as r,open("a.parquet","wb") as o:
+              r.raise_for_status();shutil.copyfileobj(r.raw,o)
+             db.execute("""create or replace temp table wallet as select coin,epoch_ms(timestamp) t,price::double p,size::double q,start_position::double s,case when side='buy' then 1 else -1 end sign_,realized_pnl::double realized,fee::double fee,fee_token,crossed,order_id,trade_id,direction from 'a.parquet' where hash(address)=15006688885260830165::ubigint""")
+             if db.sql('select count(*) from wallet').fetchone()[0]:
+              db.execute(f"""copy (with v as (select coin,epoch_ms(timestamp)//1000 sec,price::double p,epoch_ms(timestamp) t from 'a.parquet' where crossed and coin in ('BTC','ETH')), wanted as (select distinct coin,unnest(range(t//1000-2,t//1000+902)) sec from wallet)
+               select coin, sec,min(p) lo,max(p) hi,median(p) mid,arg_max(p,t) lastpx from v semi join wanted using(coin,sec) group by coin,sec) to 'out/p{d}.csv.gz' (format csv,header,compression gzip)""")
+             db.execute(f"""copy wallet to 'out/w{d}.csv.gz' (format csv,header,compression gzip)""")
+             print(d,'ok');break
+            except Exception as e: print(str(e)[:180]);time.sleep(3)
+          assert len([s for s in os.listdir('out') if s.startswith('w')])==1
+          import csv
+          with open('out/rates.csv','w') as file:
+           w=csv.writer(file);w.writerow(['coin','t','rate'])
+           for coin in ['BTC','ETH']:
+            start=int(dt.datetime(2026,8,1,tzinfo=dt.timezone.utc).timestamp()*1000)
+            end=int(dt.datetime(2026,11,18,tzinfo=dt.timezone.utc).timestamp()*1000)
+            while start<end:
+             try:
+              r=requests.post('https://api.hyperliquid.xyz/info',json={'type':'fundingHistory','coin':coin,'startTime':start,'endTime':end},timeout=20)
+              r.raise_for_status();a=r.json()
+              if not a:break
+              for v in a:w.writerow([coin,v['time'],v['fundingRate']])
+              print(coin,len(a))
+              last=max(v['time'] for v in a)
+              if last<start:break
+              start=last+1
+              time.sleep(.4)
+             except Exception as e:print(e);break
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: history-extra
+          path: out
+          retention-days: 4

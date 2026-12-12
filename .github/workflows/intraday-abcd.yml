@@ -1,0 +1,53 @@
+name: Intraday ABCD public minute evidence
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/intraday-abcd.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir data
+          python -u - <<'PY'
+          import concurrent.futures as cf,urllib.request as u,zipfile,shutil,tempfile,re,hashlib,os
+          from pathlib import Path
+          def archive_member(names,s):
+              aliases={"BTC":["XBTUSD","XXBTZUSD","BTCUSD"],"ETH":["ETHUSD","XETHZUSD"],"LTC":["LTCUSD","XLTCZUSD"],"XRP":["XRPUSD","XXRPZUSD"],"DOGE":["DOGEUSD","XDGUSD","XXDGZUSD"],"XLM":["XLMUSD","XXLMZUSD"]}.get(s,[s+"USD"])
+              found=[]
+              for n in names:
+                  stem=Path(n).name.upper()
+                  if any(re.fullmatch(re.escape(a)+r"[_-]1(?:[_-]2026Q[123])?\.CSV",stem) for a in aliases):found.append(n)
+              if len(found)!=1:raise ValueError("missing/ambiguous one-minute member "+s+" "+str(found[:5]))
+              return found[0]
+          
+          def fetch(k):
+              try:
+                  if type(k)==int:
+                      url=f'https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_2026Q{k}.zip'
+                  else:
+                      sym,m=k
+                      url=f'https://data.binance.vision/data/spot/monthly/klines/{sym}USDT/1m/{sym}USDT-1m-2026-{m:02d}.zip'
+                  with tempfile.TemporaryFile() as f:
+                      with u.urlopen(url,timeout=120) as r:shutil.copyfileobj(r,f)
+                      with zipfile.ZipFile(f) as z:
+                          for s in (['LTC','BTC','SOL'] if type(k)==int else [sym]):
+                              n=archive_member(z.namelist(),s) if type(k)==int else z.namelist()[0]
+                              buf=z.read(n)
+                              dest=f'K{s}{k}' if type(k)==int else f'B{s}{m}'
+                              Path('data/'+dest+'.csv').write_bytes(buf)
+                              print(dest,n,len(buf),hashlib.sha256(buf).hexdigest())
+              except Exception as e:print(k,str(e))
+          with cf.ThreadPoolExecutor(5) as ex:list(ex.map(fetch,[1,2,3]+[(s,m) for s in ['LTC','BTC','SOL'] for m in range(1,10)]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-minute-data
+          path: data
+          retention-days: 7

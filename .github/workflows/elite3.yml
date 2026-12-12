@@ -1,0 +1,61 @@
+name: Elite III historical tape
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/elite3.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3]
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          mkdir result
+          python -u - <<'PY'
+          PART=${{ matrix.part }}
+          import duckdb,requests,os,datetime as dt,shutil,time
+          db=duckdb.connect(config={'threads':3,'memory_limit':'4200MB'})
+          base='https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir'
+          for j in range(PART,28,4):
+           d=dt.date(2026,11 if j<14 else 7,4+j if j<14 else j-13)
+           for typ in ['fills_perp/hyperliquid','orderbooks_perps','candles_1m']:
+            key=typ.replace('/','_')
+            path=f'{typ}/{key}_{d}.parquet'
+            for retry in range(2):
+             try:
+              with requests.get(base+'/resolve/main/'+path,stream=True,timeout=80) as r,open('a.parquet','wb') as o:
+               print(path,r.status_code)
+               r.raise_for_status();shutil.copyfileobj(r.raw,o)
+              if key.startswith('fills'):
+               db.execute("""create or replace temp table focus as select hash(address) w,coin,epoch_ms(timestamp) t,price::double p,size::double q,start_position::double s,case when side='buy' then 1 else -1 end sign_,realized_pnl::double-coalesce(fee::double,0) net,crossed,order_id,direction from 'a.parquet' where hash(address) in (14615943705629429424::ubigint,15006688885260830165::ubigint,16646058646937911986::ubigint)""")
+               db.execute(f"copy focus to 'result/f{d}.csv.gz' (header,format csv,compression gzip)")
+               db.execute(f"""copy (with events as (select distinct coin,unnest(range(t//1000-15,t//1000+16)) sec from focus where s=0), tape as (select coin,epoch_ms(timestamp) t,price::double p,case when side='buy' then size::double else -size::double end q,hash(address) w from 'a.parquet' where crossed)
+                select * from tape where coin in ('BTC','ETH') or (coin,t//1000) in (select coin,sec from events)
+                ) to 'result/t{d}.csv.gz' (header,format csv,compression gzip)""")
+              elif key=='orderbooks_perps':
+               db.execute(f"""copy (select coin,epoch_ms("time") t,block_time_ms blockms,bids[1].px::double bid,bids[1].sz::double bq,asks[1].px::double ask,asks[1].sz::double aq from 'a.parquet' where coin in ('BTC','ETH') and dex='hyperliquid') to 'result/b{d}.csv.gz' (header,format csv,compression gzip)""")
+              else:
+               db.execute(f"""copy (select coin,epoch_ms(minute) t,"close"::double p,volume::double v from 'a.parquet' where dex='hyperliquid' and asset_class='perp') to 'result/c{d}.csv.gz' (header,format csv,compression gzip)""")
+              break
+             except Exception as e:
+              print(key,type(e),str(e)[:180])
+              if retry==0 and not key.startswith('fills'):
+               a=requests.get('https://huggingface.co/api/datasets/Hydromancer/hyperliquid-reservoir/tree/main/'+typ).json()
+               print(str(a)[:340])
+               found=[x['path'] for x in a if str(d) in x['path']]
+               if found:path=found[0]
+              time.sleep(1)
+          assert len(os.listdir('result'))==28
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-${{ matrix.part }}
+          path: result
+          retention-days: 3

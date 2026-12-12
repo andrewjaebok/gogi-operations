@@ -10,7 +10,7 @@ from strategy_v619_sol import clean
 CODES=dict(BTC="PBTCUC",AAVE="PAVEUS",AVAX="PAVXUD",BCH="PBCHUS",ADA="PADAUK",LINK="PLNKUD",DOGE="PDOGUK",ETH="PETHUI",HBAR="PHBRUK",LTC="PLTCUS",DOT="PDOTUH",SHIB="PSHBUN",SOL="PSOLUS",XLM="PXLMUK",XTZ="PXTZUK",XRP="PXRPUH")
 QUARTERS=["2026Q1","2026Q2","2026Q3"]
 PERIODS={"train":("2026-01-01","2026-04-01"),"calibration":("2026-04-01","2026-07-01"),"validation":("2026-07-01","2026-09-01"),"test_reused":("2026-09-01","2026-10-01")}
-PAIRS=[(.005,.00125,5),(.008,.002,15),(.012,.003,30),(.02,.005,60),(.03,.0075,240),(.04,.01,720)]
+PAIRS=[(.005,.00125,5),(.008,.002,15),(.012,.003,30),(.02,.005,60),(.03,.0075,240),(.08,.01,360),(.04,.01,720)]
 SEEDS=[83,183,283,383,483]
 START="2026-01-01";END="2026-10-01"
 def save(name,x):
@@ -64,12 +64,45 @@ def venue():
             if v.get("altname")==wanted:
                 try:
                     lot=10.**(-int(v["lot_decimals"]));minimum=float(v["ordermin"]);costmin=float(v["costmin"])
-                    if min(lot,minimum,costmin)<=0:continue
+                    if min(lot,minimum,costmin)<=0 or v.get("status") not in [None,"online"]:continue
                     spot[s]=dict(pair=k,lot=lot,minimum=minimum,costmin=costmin,status=v.get("status"),tick=float(v.get("tick_size",0)))
                 except (KeyError,ValueError,TypeError):pass
     save("A_venue",dict(launch_codes=CODES,perp_specs=out,spot_specs=spot,public_audit=audit,
         retail_us_order_api="not verified",native_perp_intraday_history="not verified; documented daily charts only"))
     return out,spot
+def sample_microstructure(perp,spot):
+    # Bounded public live observations, never historical backtest inputs.
+    from datetime import datetime,timezone
+    import time
+    from websockets.sync.client import connect
+    snapshots=[];errors=[];codes=[]
+    try:
+        specs=get_json("https://bitnomial.com/exchange/api/v1/prod/product/specs/?active=true")
+        if not isinstance(specs,list):raise ValueError("unexpected active specs schema")
+        for v in specs:
+            code=str(v.get("symbol",""))
+            if v.get("product_status")=="active" and any(code==x+"Z50" or code==x for x in CODES.values()):codes.append(code)
+        if not codes:raise ValueError("no exact active symbols returned")
+        with connect("wss://bitnomial.com/exchange/ws",open_timeout=15,close_timeout=3) as ws:
+            ws.send(json.dumps(dict(type="subscribe",product_codes=[],channels=[dict(name="book",product_codes=codes),dict(name="trade",product_codes=codes)])))
+            end=time.monotonic()+30
+            while time.monotonic()<end and len(snapshots)<10000:
+                try:
+                    msg=json.loads(ws.recv(timeout=min(2,max(.01,end-time.monotonic()))))
+                    snapshots.append(dict(received=datetime.now(timezone.utc).isoformat(),message=msg))
+                except TimeoutError:continue
+    except Exception as e:errors.append(dict(venue="Bitnomial",error=str(e)))
+    save("E_live_bitnomial_messages",snapshots)
+    depth=[]
+    for s,p in spot.items():
+        try:
+            x=get_json("https://api.kraken.com/0/public/Depth?pair="+p["pair"]+"&count=10")
+            if x.get("error"):raise ValueError(str(x["error"]))
+            depth.append(dict(asset=s,received=datetime.now(timezone.utc).isoformat(),result=x["result"]))
+        except Exception as e:errors.append(dict(venue="Kraken spot",asset=s,error=str(e)))
+    save("E_live_spot_depth",depth)
+    save("E_microstructure_audit",dict(symbols=codes,bitnomial_messages=len(snapshots),spot_snapshots=len(depth),errors=errors,
+        status="short public live sample; not historical absorption or liquidation evidence"))
 def archive_member(names,s):
     aliases={"BTC":["XBTUSD","XXBTZUSD","BTCUSD"],"ETH":["ETHUSD","XETHZUSD"],"LTC":["LTCUSD","XLTCZUSD"],"XRP":["XRPUSD","XXRPZUSD"],"DOGE":["DOGEUSD","XDGUSD","XXDGZUSD"],"XLM":["XLMUSD","XXLMZUSD"]}.get(s,[s+"USD"])
     found=[]
@@ -190,8 +223,14 @@ def sim(a,anchors,sg,m,o,tg,st,h,lot,minimum,mincash,tick,spot,stress):
         # includes two tick increments as execution allowance, not native fills.
         fee=spotfee*(2+tg) if spot else 2*.0113/(lot*p)+reserve
         cost=fee+spread+2*impact+2*tick/p
+        # Check at last traded price from completed signal interval as well.
+        j=i-1
+        while j>=max(0,i-5) and not np.isfinite(a[j,3]):j-=1
+        if j<max(0,i-5):cnt[3]+=1;continue
+        sp=a[j,3]
+        scost=(spotfee*(2+tg) if spot else 2*.0113/(lot*sp)+reserve)+spread+2*impact+2*tick/sp
         risk=st+cost;reward=tg-cost
-        if reward<2*risk:cnt[1]+=1;continue
+        if reward<2*risk or tg-scost<2*(st+scost):cnt[1]+=1;continue
         qty=np.floor(min(eq/(p*(1+cost)),eq*.005/(p*risk))/lot)*lot
         if qty<minimum or qty*p<mincash:cnt[2]+=1;continue
         ex=int(v[1]);why=int(v[2]);gross=v[0]
@@ -266,7 +305,7 @@ def run(data,perp,spot,smoke=False):
                             r=replay(a,an,sg,tr,o,tg,st,h,sc)
                             regimes.append(dict(asset=s,family=name,horizon=h,scenario=base,session=se,regime=rg,**r))
                             if r["n"]>=30 and r["unresolved"]==0 and r["net"]>0 and (best is None or r["net"]>best[0]):best=(r["net"],se,rg,sg)
-                    if best:variants[(name,"train_specialized")]=best[3]
+                    if best:variants[(name,"train_specialized_"+str(best[1])+"_"+str(best[2]))]=best[3]
                     pp=np.where(sig>0,preds[:,0],preds[:,1])
                     variants[(name,"ai_positive_ev")]=np.where(pp>0,sig,0).astype(np.int8)
                 # Freeze one calibration-selected candidate per asset/horizon/execution
@@ -322,4 +361,4 @@ if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--smoke",action="store_true");args=p.parse_args()
     if args.smoke:smoke()
     else:
-        perp,spot=venue();run(download(),perp,spot)
+        perp,spot=venue();sample_microstructure(perp,spot);run(download(),perp,spot)

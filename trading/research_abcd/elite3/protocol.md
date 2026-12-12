@@ -1,0 +1,8 @@
+# Elite III test plan
+
+Use Nov 4–17 2026 to describe W04, W05 and W27. Use July 1–14, outside the prior 90-day wallet study, as a historical replication check. Wallets were selected on November. The check is backward and is not prospective. July market history may have been used elsewhere in AI-Crypt.
+
+* W04. Rank absolute trailing 15 minute move and trailing 15 minute USD volume proxy by market. Every quarter hour use completed candles only, choose the largest absolute mover with at least 10 observed minutes in 15 and USD 100k recent estimated volume. Compare following vs fading that move after a one minute gap. Hold 10 minutes, compare unchanged exit with closing half after five minutes only if in profit. Charge 10 and 25 basis points round trip.
+* W05. BTC and ETH every 15 min. Compare joining stronger and weaker side of visible top queue, only imbalance at least 20%. Allow 1 second latency, 60 second order lifetime, strict trade through or observed at-price opposing volume above displayed size plus $1,000 order. Track missed trades and adverse selection. Exit near ten minutes at opposite quote with 10 and 25 bp costs. Compare adaptive partial exit at five minutes. Book snapshots cannot reveal cancellations or precise placement.
+* W27. Exclude own aggressive fills to check pre-entry movement and 1/3/5 second post-entry response. No claims of fillability. Short holding time makes even one second of delay relevant.
+* All. Separate position additions by delay and favorable direction. Look for simultaneous opposing exposure and sensitivity to omitted positions. Do not infer outside hedges from one exchange. Report non-qualifications and missing coverage. Do not alter other research, trading or account state.

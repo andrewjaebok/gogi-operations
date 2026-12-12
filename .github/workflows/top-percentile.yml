@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - run: pip install duckdb==1.4.3 requests
+      - run: pip install duckdb==1.4.3 requests pytz
       - run: |
           mkdir sample
           python -u - <<'PY'

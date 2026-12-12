@@ -1,0 +1,107 @@
+name: V8.4 R1 trader research recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v84-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2 lxml==5.4.0 websockets==15.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: v84-trader-behavior-research
+          run-id: 48906320777
+          github-token: ${{ github.token }}
+          path: original
+      - name: Recovery preflight and frozen sample/market snapshots
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v84_recovery.py
+          python -u trading/strategy_v84_recovery.py smoke
+          python -u trading/strategy_v84_recovery.py select
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v84-recovery-selection
+          path: selection/
+          retention-days: 90
+  collection:
+    needs: selection
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        index: [0,1,2,3,4,5,6,7,8,9,10,11]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2 lxml==5.4.0 websockets==15.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: v84-recovery-selection
+          path: selection
+      - name: Collect and checkpoint independent trader batch
+        run: python -u trading/strategy_v84_recovery.py shard --index ${{ matrix.index }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.index }}
+          path: shard-${{ matrix.index }}/
+          retention-days: 90
+  analysis:
+    needs: [selection,collection]
+    if: always() && needs.selection.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2 lxml==5.4.0 websockets==15.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: v84-recovery-selection
+          path: selection
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: batches
+          merge-multiple: false
+      - name: Matched behavior analysis and conditional LTC transfer
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v84_recovery.py analyze 2>&1 | tee v84-recovery.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v84-recovery-analysis
+          path: |
+            v84_*.json
+            v84-recovery.log
+            v83_A_venue.json
+            v83_B_coverage.json
+          retention-days: 90

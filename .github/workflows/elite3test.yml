@@ -1,0 +1,31 @@
+name: Elite III independent Kraken proxy
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/elite3test.yml']
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: |
+          mkdir extra
+          python - <<'PY'
+          import urllib.request as u,shutil,zipfile,re,os
+          for q in ['2025Q3','2026Q1','2026Q2','2026Q3']:
+              try:
+                  with u.urlopen(u.Request('https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_'+q+'.zip',headers={'User-Agent':'AI-Crypt public research'}),timeout=120) as r,open('a.zip','wb') as o:shutil.copyfileobj(r,o)
+                  with zipfile.ZipFile('a.zip') as a:
+                      for n in a.namelist():
+                          if re.fullmatch(r'(XBT|BTC|SOL|ETH|LTC)USD_1(_'+q+r')?\.CSV',os.path.basename(n).upper()):
+                              print(q,n)
+                              open('extra/'+q+os.path.basename(n).upper()[:3].replace('XBT','BTC')+'.csv','wb').write(a.read(n))
+              except Exception as e:print(e)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check
+          path: extra
+          retention-days: 4

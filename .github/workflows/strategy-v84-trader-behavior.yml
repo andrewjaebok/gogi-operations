@@ -1,0 +1,46 @@
+name: V8.4 profitable trader behavior and adaptive decisions
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/strategy-v84-trader-behavior.yml']
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy==2.2.6 pandas==2.2.3 scikit-learn==1.6.1 numba==0.61.2 lxml==5.4.0 websockets==15.0.1
+      - name: Lifecycle and causal-context synthetic preflight
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -m py_compile trading/strategy_v84_trader_behavior.py
+          python -u trading/strategy_v84_trader_behavior.py --smoke 2>&1 | tee v84-smoke.log
+      - name: Public trader cohort research and frozen LTC transfer
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+        run: |
+          set -o pipefail
+          python -u trading/strategy_v84_trader_behavior.py 2>&1 | tee v84.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v84-trader-behavior-research
+          path: |
+            v84.log
+            v84-smoke.log
+            v84_*.json
+            v83_A_venue.json
+            v83_B_coverage.json
+          retention-days: 90

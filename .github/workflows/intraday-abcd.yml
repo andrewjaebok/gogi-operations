@@ -18,46 +18,14 @@ jobs:
           python -u - <<'PY'
           import concurrent.futures as cf,urllib.request as u,zipfile,shutil,tempfile,re,hashlib,os
           from pathlib import Path
-          def archive_member(names,s):
-              aliases={"BTC":["XBTUSD","XXBTZUSD","BTCUSD"],"ETH":["ETHUSD","XETHZUSD"],"LTC":["LTCUSD","XLTCZUSD"],"XRP":["XRPUSD","XXRPZUSD"],"DOGE":["DOGEUSD","XDGUSD","XXDGZUSD"],"XLM":["XLMUSD","XXLMZUSD"]}.get(s,[s+"USD"])
-              found=[]
-              for n in names:
-                  stem=Path(n).name.upper()
-                  if any(re.fullmatch(re.escape(a)+r"[_-]1(?:[_-]2026Q[123])?\.CSV",stem) for a in aliases):found.append(n)
-              if len(found)!=1:raise ValueError("missing/ambiguous one-minute member "+s+" "+str(found[:5]))
-              return found[0]
-          
-          def fetch(k):
-              try:
-                  if type(k)==int:
-                      url=f'https://assets.kraken.com/marketing/institutions/Kraken_OHLCVT_2026Q{k}.zip'
-                  else:
-                      sym,m=k
-                      url=f'https://data.binance.vision/data/spot/monthly/klines/{sym}USDT/1m/{sym}USDT-1m-2026-{m:02d}.zip'
-                  with tempfile.TemporaryFile() as f:
-                      with u.urlopen(u.Request(url,headers={'User-Agent':'AI-Crypt ABCD public research'}),timeout=120) as r:shutil.copyfileobj(r,f)
-                      with zipfile.ZipFile(f) as z:
-                          for s in (['LTC','BTC','SOL'] if type(k)==int else [sym]):
-                              n=archive_member(z.namelist(),s) if type(k)==int else z.namelist()[0]
-                              buf=z.read(n)
-                              dest=f'K{s}{k}' if type(k)==int else f'B{s}{m}'
-                              Path('data/'+dest+'.csv').write_bytes(buf)
-                              print(dest,n,len(buf),hashlib.sha256(buf).hexdigest())
-              except Exception as e:print(k,str(e))
-          with cf.ThreadPoolExecutor(5) as ex:list(ex.map(fetch,[1,2,3]))
-          import datetime as dt,time,json
-          out=[]
-          for i in range(0,273,7):
-              t=1767225600+i*86400+3600*((i//7*5)%19)
-              url=f'https://api.exchange.coinbase.com/products/LTC-USD/candles?granularity=60&start={t}&end={t+17940}'
-              try:
-                  with u.urlopen(u.Request(url,headers={'User-Agent':'AI-Crypt ABCD public research'}),timeout=8) as r:out.extend(json.load(r))
-              except Exception as e:
-                  print('Coinbase',e)
-                  if not out:break
-              time.sleep(.35)
-          if out:Path('data/coin.json').write_text(json.dumps(out))
-          assert len(list(Path("data").glob("K*.csv")))==9
+          import datetime as dt
+          def fetch(d):
+              url=f'https://data.binance.vision/data/futures/um/daily/klines/SOLUSDT/1m/SOLUSDT-1m-{d}.zip'
+              with u.urlopen(u.Request(url,headers={'User-Agent':'AI-Crypt public research'}),timeout=45) as r,tempfile.TemporaryFile() as f:
+                  shutil.copyfileobj(r,f)
+                  with zipfile.ZipFile(f) as z:
+                      Path('data/'+str(d)+'.csv').write_bytes(z.read(z.namelist()[0]))
+          with cf.ThreadPoolExecutor(4) as ex:list(ex.map(fetch,[dt.date(2026,9,30)+dt.timedelta(i) for i in range(72)]))
           PY
       - uses: actions/upload-artifact@v4
         if: always()

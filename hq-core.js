@@ -155,6 +155,7 @@ function readRoute(){const [section,pid,sub,lab,batch]=location.hash.slice(1).sp
 function syncRoute(){const names={Overview:'today',Projects:'projects',Suppliers:'relationships',Reports:'library',Agent:'ai',Inbox:'inbox',Tasks:'tasks',Communications:'communications',Activity:'activity'};let hash='#'+names[page];if(page==='Projects'&&selectedProject){hash+='/'+encodeURIComponent(selectedProject)+'/'+encodeURIComponent(v7ProductTab);if(v7ProductTab==='Laboratory'){hash+='/'+encodeURIComponent(labTab);if(labSelected&&(uxBatchOpen||labTab!=='Lab Board'))hash+='/'+encodeURIComponent(labSelected)}}if(location.hash!==hash)history.pushState(null,'',hash)}
 window.addEventListener('popstate',()=>{if(session&&!busy){readRoute();render()}});
 function render(){
+ if(page==='Projects'&&selectedProject&&!projectsList().some(p=>p.id===selectedProject)){selectedProject='';uxBatchOpen=false}if(uxBatchOpen&&!productRecords('batch').some(b=>b.id===labSelected&&b.projectId===selectedProject)){uxBatchOpen=false;labSelected=''}
  if(page==='Projects'&&!selectedProject){labSelected='';v7ProductId='';v7ProductTab='Overview';uxBatchOpen=false}
  syncRoute();
  const parent=parents[page]||page;

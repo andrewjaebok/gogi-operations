@@ -1,0 +1,29 @@
+name: W05 XI public liquidations
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/w05liq11.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: pip install duckdb==1.4.3 requests pytz
+      - run: |
+          python - <<'PY'
+          import duckdb, requests, shutil
+          db=duckdb.connect()
+          for m in range(1,10):
+              u=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/liquidations/liquidations_2026-{m:02d}.parquet'
+              with requests.get(u,stream=True,timeout=90) as r,open("month.parquet","wb") as f:
+                  r.raise_for_status()
+                  shutil.copyfileobj(r.raw,f)
+              db.execute(f"""copy (select epoch_ms(timestamp) t,coin,side,sum(price::double*size::double) usd from 'month.parquet' where coin in ('BTC','ETH','SOL') and dex='hyperliquid' group by all order by t) to 'liq{m}.csv.gz' (format csv,header,compression gzip)""")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liquidation-timestamps
+          path: liq*.csv.gz
+          retention-days: 14

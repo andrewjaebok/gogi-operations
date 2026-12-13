@@ -66,9 +66,10 @@ function uxResourceEditor(r={}){
  const el=m.querySelector('[name=itemType]');el.onchange=()=>{const form=m.querySelector('form'),old=Object.fromEntries(new FormData(form));Object.assign(r={...r},old);m.querySelector('#ux-resource-fields').innerHTML=fields(el.value)};
 }
 document.addEventListener('click',e=>{const el=e.target.closest('button[data-action]');if(!el||!session||busy||$('.shell').hidden)return;const a=el.dataset.action;
- if(a==='ux-all-experiments'){uxBatchOpen=false;labSelected='';labTab='Lab Board';render();window.scrollTo(0,0)}
+ if(a==='close'){uxRecipeThenBatch=false}else if(a==='ux-all-experiments'){uxBatchOpen=false;labSelected='';labTab='Lab Board';render();window.scrollTo(0,0)}
  else if(a==='ux-crm-more'){const st=el.dataset.id;uxBoardLimits[st]=(uxBoardLimits[st]||12)+12;updateSupplierRows()}
  else if(a==='ux-crm-clear'){v7CrmView='All';relationshipCategory='All';priorityFilter='All';filter='All';query='';v7CrmPage=0;uxBoardLimits={};render()}
  else if(a==='ux-task-complete'){const t=db.tasks.find(x=>x.id===el.dataset.id);if(t&&uxCanComplete(t)){t.done=true;commit('Completed: '+t.title)}}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').open)uxRecipeThenBatch=false});
 document.addEventListener('change',e=>{if(!session||busy||$('.shell').hidden)return;if(e.target.id==='ux-crm-category'){relationshipCategory=e.target.value;v7CrmPage=0;uxBoardLimits={};updateSupplierRows()}});

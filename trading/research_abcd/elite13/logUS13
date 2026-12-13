@@ -1,0 +1,11 @@
+BTC 72697 72697
+ETH 66224 66224
+SOL 59565 59565
+col_0       gapday  late  missing  overlap  stop  target  time  unresolved
+row_0                                                                     
+breakout         1   131       20      275   157      16   141           2
+exhaustion       1    63        7       88   196      27    95           0
+lag              2    43        4       73   122      25    21           1
+pair             0    14        1       14    28       0    30           2
+pullback         1   114       42      388   244      38    93           1
+reclaim          4   296       50      686   504      62   353           8

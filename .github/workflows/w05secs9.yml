@@ -1,0 +1,42 @@
+name: W05 IX sample market seconds
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/w05secs9.yml']
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2]
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          mkdir out
+          python -u - <<'PY'
+          PART=${{ matrix.part }}
+          import duckdb,requests,datetime as dt,shutil,time,os
+          db=duckdb.connect(config={'threads':3,'memory_limit':'4GB'})
+          for i in range(PART*6,201,18):
+           d=dt.date(2026,5,1)+dt.timedelta(days=i)
+           if 106<=i<111:continue
+           url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{d}.parquet'
+           for retry in range(3):
+            try:
+             with requests.get(url,stream=True,timeout=110) as r,open("a.parquet","wb") as o:
+              r.raise_for_status();shutil.copyfileobj(r.raw,o)
+             db.execute(f"""copy (select coin,epoch_ms(timestamp)//1000 sec,arg_max(price::double,epoch_ms(timestamp)) as lastpx, sum(price::double*size::double) as usd from 'a.parquet' where crossed and coin in ('BTC','ETH') group by all order by coin,sec) to 'out/sec{d}.csv.gz' (format csv,header,compression gzip)""")
+             break
+            except Exception as e:
+             if retry==2:raise
+             time.sleep(3)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: w05-seconds-${{ matrix.part }}
+          path: out/sec*.csv.gz
+          retention-days: 14

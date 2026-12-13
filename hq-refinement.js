@@ -72,4 +72,4 @@ document.addEventListener('click',e=>{const el=e.target.closest('button[data-act
  else if(a==='ux-task-complete'){const t=db.tasks.find(x=>x.id===el.dataset.id);if(t&&uxCanComplete(t)){t.done=true;commit('Completed: '+t.title)}}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').open)uxRecipeThenBatch=false});
-document.addEventListener('change',e=>{if(!session||busy||$('.shell').hidden)return;if(e.target.id==='ux-crm-category'){relationshipCategory=e.target.value;v7CrmPage=0;uxBoardLimits={};updateSupplierRows()}});
+document.addEventListener('change',e=>{if(!session||busy||$('.shell').hidden)return;if(e.target.id==='ux-crm-category'){relationshipCategory=e.target.value;if(['Food manufacturers','Apparel'].includes(v7CrmView))v7CrmView='All';v7CrmPage=0;uxBoardLimits={};render()}});

@@ -1,0 +1,39 @@
+name: W05 XIV final spot candles
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: ['.github/workflows/w05tail14.yml']
+permissions:
+  contents: read
+jobs:
+  markets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        c: [BTC,ETH,SOL]
+    steps:
+      - run: |
+          python - <<'PY'
+          import urllib.request,json,csv,time,gzip
+          c='${{ matrix.c }}'
+          with gzip.open(c+'.csv.gz','wt') as f:
+              writer=csv.writer(f)
+              for t in range(1794960000000,1797120000000,300000000):
+                  url=f'https://api.binance.us/api/v3/klines?symbol={c}USDT&interval=5m&startTime={t}&limit=1000'
+                  for i in range(3):
+                      try:
+                          bars=json.load(urllib.request.urlopen(url,timeout=15))
+                          writer.writerows([r[:6]+r[7:9] for r in bars if t<=r[0]<min(t+300000000,1797120000000)])
+                          break
+                      except Exception as e:
+                          print(t,e);time.sleep(3)
+                  time.sleep(.25)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bars-${{ matrix.c }}
+          path: '*.csv.gz'
+          retention-days: 14

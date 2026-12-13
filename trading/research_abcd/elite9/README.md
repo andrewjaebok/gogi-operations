@@ -1,0 +1,18 @@
+# W05 IX | Liquidation access and event selection
+
+## Access
+[Historical source](https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir). [Public feed schema](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions). [Quicknode stream filters](https://www.quicknode.com/docs/hyperliquid/filtering).
+
+recorder9.py is a read-only prototype for a Quicknode HyperCore WebSocket endpoint with streaming enabled. Requires Python and websockets 16. Supply the endpoint URL privately through QUICKNODE_HL_WSS and run python recorder9.py. No exchange key needed. Raw frames with local receipt times append to liquidations.jsonl until interrupted. Keep credentials and recordings outside git. Only a local mock was tested. No subscription purchased or live collector running. Verify provider entitlement, schema, timestamps, clock offset, duplicate fills and reconnect gaps before use. A completed liquidation is not advance warning.
+
+## Data
+From branch workflows w05detail9.yml (run 49046533502) and w05secs9.yml (49046544696), unpack liquidation files and second samples into raw9/. Use daily iv/ and late/ wallet files and minutes/market.csv.gz from previous work. Python with pandas, numpy and scikit-learn. Run prepare9.py, compare9.py and path9.py in order. Data artifacts can expire. Large intermediate events9.csv.gz and paths9.csv are generated locally. size9.csv splits eligible events by USD and phase (True September onward). medians9.csv shows signed price moves in basis points by target. Pre is positive for a move with the liquidation, post positive for reversal. Price proxies use last observed trade in a second with up to three seconds carry. Ties within a millisecond may be arbitrary.
+
+## Findings
+563 BTC and ETH starts over 196 sampled UTC dates. 214 coincide with a matching liquidation timestamp. 75 have at least one linked W05 trade ID at the first millisecond and 67 match the first sorted fill. The prior minute association of 512 overlaps these counts. The frequent spacing of liquidation records near 3 seconds also undermines inferring a deliberate 3-second timer.
+
+48,504 timestamp, coin and side groups including backstops. 39,342 remain when flat after the timestamp and excluding simultaneous starts. Assume flat on asset-days without wallet fills. 458 positives within 5 seconds, 376 distinct start timestamps. A single fill can follow multiple groups. Size helps historically but the late sample shows 11/436 above $1M versus 80/2778 at $100k to $1M. Two timestamps within five seconds including the current one have 259/16097 positives vs 195/22910 for one. These are associations only.
+
+33 dates sampled every six days, skipping missing wallet coverage. 61 positive and 5,854 negative event groups. The positive median prior 10-second adverse move was 7.32 bp vs 4.48. The next five seconds extended it 5.08 bp vs 0.15. This path includes the outcome window and cannot predict it.
+
+May–August fit with September–November 17 evaluation, previously examined periods. Same 99th percentile training threshold policy, 10s cooldown per asset and direction. Combined model fell from 48/182 to 6/130 five-second matches. Wallet-free replay scores all later events without checking inventory. Use 60–120 seconds delay to next eligible minute open, $600 independent nominal, single concurrent position, 0.5% stop, 1.9% target, exit at minute 15 on a failed move and cap at 120 minutes inside UTC day. No queue or funding model. 124 trades, 34 winners, −$116.80 and 1.44 payoff at 10 bp. At 25 bp −$228.40 and 1.38. This delayed replay does not test immediate passive fills. Next priority is time-ordering quote placement and cancellations relative to liquidations with real latency. No deployment.

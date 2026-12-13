@@ -1,0 +1,23 @@
+# W05 Level VI | Intraday signal tests
+
+Exploratory only. All 53 BTC and ETH threshold events from Level V were already known. There is no independent validation sample here. No trades placed.
+
+## Decision
+Reject the candle breakout as tested. Keep pause plus early exit as a research hypothesis only. At 10 basis points round trip it had the largest net gain among 15 variants. At 25 bp it missed the payoff goal. Kraken Pro standard tier 1 spot costs overwhelm it. Resolve venue costs and compare extreme declines before further parameter searches.
+
+## Method
+Run replay6.py then stress6.py using pandas and numpy with the Level V late_events.csv, iv/ and late/ wallet archives, minutes/market.csv.gz and check/2026 quarterly Kraken BTC and ETH minute files described in ../elite5. All times UTC. The Kraken series ends in September. Source pricing at https://www.kraken.com/pro/fees is a scenario applied retrospectively, not an account quote or historical fee schedule.
+
+A signal is the first cumulative $1M in buys within a same-day W05 long from flat. All 53 events had passive fills through crossing. This says nothing about our ability to fill at those prices. Compare the second minute boundary after crossing, fourth boundary, first full minute with no further buys while still long, first close above prior high, and both conditions together. For conditional entries use the first qualifying minute among five, then allow one full minute before entry. No subsequent wallet checks during that buffer. One open position across both assets, no leverage, no overnight trades. One of 53 was too late and four more were excluded by position timing for the pause plus early rule.
+
+Use a 0.50% stop, 1.90% target and 120-minute limit. Check opening gaps then assume stop first if both touched. Early exit sells at next open if minute 15 closes below entry. Protect moves the stop to entry after a 1% favorable close. Each exit tested separately. Candle opens are proxies, spread, slippage, funding and order queue are not reconstructed. Base size $600 on a hypothetical $1,000 account. Higher fee scenarios reduce size toward $5 planned stop risk, not guaranteed maximum loss. Kraken 80 and 160 bp model 0.40% and 0.80% fees per side respectively, adjusting exit notional. Maker fills are optimistic. Missing intrabar minutes are skipped. No trade without entry price or resolvable exit.
+
+## Findings
+At 10 bp on Hyperliquid candles, baseline 49 trades +$32.00, 1.67 payoff. Reversal 36 trades −$11.10, 1.04. Pause alone 48 trades +$43.91, 1.67. Pause and early exit 48 trades over 31 days, 20 winners, +$52.66, 2.446 payoff, 1.747 profit factor, +$34.66 without best day. June contributed $43.00. Mean $1.10 with approximate 95% interval −$0.12 to $2.46 from 10,000 whole-day resamples, unadjusted for variant selection. At 25 bp +$9.46, 1.68 payoff and −$5.84 without best day. One extra minute entry delay at 10 bp left +$17.64 and −$0.36 without best day. Kraken 37 trades at standard maker or taker scenarios lost $75.36 or $117.22 respectively.
+
+The exploratory comparison first tried same UTC minute on prior days but found poor matches. Final stress6.py searches all minutes over up to 90 prior days inside coverage, excludes known crossings within two hours, matches same asset on completed 5, 15 and 60 minute returns and 15 minute volatility within one standard deviation per feature. Take up to five closest distinct dates. Across 29 matched signals, mean net $0.04 versus $0.19 for controls averaged within signal. Other W05 activity may remain. Unmatched 19 earned $51.51 with median preceding hour −1.61% versus −1.01% for matched signals. Short prior history also limits matches. These groups are retrospective and cannot be treated as filters.
+
+## Files and next test
+scores6.csv contains net USD, payoff, profit factor, net excluding best day and mean interval by rule. trades6.csv use=True marks admitted rows. features6.csv gross and use describe original baseline only. Post-event columns are diagnostics only. stress6.csv varies additional entry and early exit delays in minutes. matched6.csv records control comparisons.
+
+Freeze pause plus early exit. On fresh data collect actual bid/ask and detection times, larger prior history for matching and one-position simulations. Compare large drops with and without W05. Require 100 new trades on at least 30 days, net payoff at least 2, win rate at least 40%, profit factor at least 1.30, positive net without best day and under stress. Stop if product costs make this infeasible.

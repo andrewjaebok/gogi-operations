@@ -18,7 +18,7 @@ function v8Parent(){
  return page;
 }
 function v8Navigate(dest){
- if(!pages[dest])return;
+ if(!Object.prototype.hasOwnProperty.call(pages,dest))return;
  if($('#modal').open)$('#modal').close();page=dest;selectedProject='';v7ProductId='';v7ProductTab='Overview';labSelected='';uxBatchOpen=false;
  if(dest==='Tasks')taskFilter='Open';if(dest==='Reports'){reportFilter='All';libraryProject='All';bizResourceType='All'}
  render();window.scrollTo(0,0);
@@ -26,7 +26,7 @@ function v8Navigate(dest){
 function v8OpenCompanies(category='All',view='All'){
  page='Suppliers';selectedProject='';uxBatchOpen=false;v7CrmPage=0;uxBoardLimits={};v7CrmView=view;relationshipCategory=category;priorityFilter='All';leadFilter='All';filter='All';query='';boardMode=false;render();window.scrollTo(0,0);
 }
-function v8OpenLab(pid,tab='Lab Board'){v7OpenProduct(pid,'Laboratory');labTab=tab;labSelected='';uxBatchOpen=false;render();window.scrollTo(0,0)}
+function v8OpenLab(pid,tab='Lab Board'){if(!projectsList().some(p=>p.id===pid&&p.category==='Food'))return;if($('#modal').open)$('#modal').close();v7ProductId=pid;v7ProductTab='Laboratory';selectedProject=pid;page='Projects';labTab=tab;labSelected='';labCompareA='';labCompareB='';uxBatchOpen=false;render();window.scrollTo(0,0)}
 function v8Evidence(){
  const now=Date.now(),since=now-7*86400000,inRange=x=>Number.isFinite(Date.parse(x))&&Date.parse(x)>=since&&Date.parse(x)<=now;
  const food=db.suppliers.filter(s=>s.leadType!=='Referral'),allVerified=food.filter(s=>s.discoveryVerifiedAt&&s.discoveryEvidence&&Number.isFinite(Date.parse(s.discoveryVerifiedAt)));

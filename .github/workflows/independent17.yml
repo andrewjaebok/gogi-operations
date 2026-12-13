@@ -1,0 +1,52 @@
+name: Independent intraday data XVII
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/independent17.yml]
+permissions: {}
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        c: [BTC,ETH,SOL]
+    steps:
+      - run: pip install requests
+      - run: |
+          python -u - <<'PY'
+          import requests,time,datetime as dt,gzip,csv
+          c='${{ matrix.c }}'
+          stop=1797120000
+          start=stop-74*86400
+          def get(url):
+           for k in range(3):
+            try:
+             r=requests.get(url,timeout=10)
+             r.raise_for_status()
+             return r.json()
+            except Exception as e:
+             print(str(e)[:90]);time.sleep(1)
+           return []
+          with gzip.open(c+'.csv.gz','wt') as f:
+           w=csv.writer(f)
+           for t in range(start,stop,300000):
+            a=get(f'https://api.binance.us/api/v3/klines?symbol={c}USDT&interval=5m&startTime={t*1000}&limit=1000')
+            if not a and t==start:break
+            for x in a:
+             if x[0]<stop*1000:w.writerow([x[0],x[7],x[10]])
+          def iso(t):return dt.datetime.fromtimestamp(t,dt.timezone.utc).isoformat().replace('+00:00','Z')
+          with gzip.open(c+'cb.csv.gz','wt') as f:
+           w=csv.writer(f)
+           for t in range(start,stop,86400):
+            a=get(f'https://api.exchange.coinbase.com/products/{c}-USD/candles?granularity=300&start={iso(t)}&end={iso(t+86400)}')
+            if not a and t==start:break
+            for x in a:
+             if t<=x[0]<t+86400:w.writerow([x[0]*1000,x[4]])
+            time.sleep(.25)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow17-${{ matrix.c }}
+          path: '*.gz'
+          retention-days: 7

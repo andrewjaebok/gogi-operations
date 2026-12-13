@@ -1,0 +1,12 @@
+# W05 XIII | Six intraday alternatives
+No new strategy qualified. Keep the $500k and $1M W05 benchmarks unchanged for prospective paper evaluation. No live trading.
+
+## Comparison
+Use account13.csv for separate $1,000 accounts, with position size limited by available cash including entry fee and capped at $600. Volume sensitivity also caps size at 2% of prior 30 minute turnover. results13.csv is fixed notional for signal analysis, including days outside either historical W05 benchmark. Never add results across overlapping rules or venues. US is Binance.US BTC, ETH and SOL against USDT at assumed dollar parity. K uses Kraken USD with the same hypothetical costs for price sensitivity only. Published Binance.US spot fee source https://www.binance.us/fees. The 10 bp model allows 4 bp taker fees plus 6 bp execution friction, not measured slippage. Risk budget $5, actual gap losses can exceed this.
+
+Jan–Sep 2026 except Aug 31 because Binance.US has a nine-hour gap. Wallet comparison only where both histories exist (Jan–Apr and Aug 20–Sep 30). Exact rule definitions in protocol.md and screen13.py. Lag requires BTC to rise in the last 5m after dropping at least 1% in the previous hour while ETH or SOL lagged by at least half a point. Exhaustion uses no further qualifying sell event during the following complete green bar. One position per strategy, alphabetical priority on ties. No overnight. Pessimistic stop-first if both levels hit after open. Binance.US five-minute and Kraken one-minute execution bars. No fills assumed on zero-trade bars. If no price at the time exit, allow another five minutes within day. 14 US outcomes unresolved and excluded, see logUS13. Missing entry bars skipped. Results are historical, include prior research dates and are not forecasts.
+
+At 10 bp all six lost on both venues. W05/W14 pair was closest on US at −$16.54. Faster Kraken minute timing in fast13 was still negative at each delay. The original W05 timing rerun is separate on the Level XII period and trades. It is not fresh evidence.
+
+## Reproduce
+Use pandas and numpy. Run screen13.py US and screen13.py K, then stats13.py and account13.py. Run timing13.py and fast13.py separately. Inputs include Level XII maincounts12, earlycounts12 and peercounts12 CSVs regenerated via build12.py, trades12.csv, main12.csv, early12.csv, us12/ minute windows, check/ Kraken 2026 Q1–Q3 candles and Level XI r16658099436 liquidation groups. Binance.US candles in us13/ from workflow 49110012224. Raw artifacts may expire. Derived K13.csv and US13.csv regenerate locally.

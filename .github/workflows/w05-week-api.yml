@@ -1,0 +1,40 @@
+name: w05-week-api
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/w05-week-api.yml]
+permissions: {}
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          python -u - <<'PY'
+          import requests,duckdb,shutil,datetime as dt,time
+          d='2026-11-13'
+          url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{d}.parquet'
+          with requests.get(url,stream=True,timeout=100) as r,open("a.parquet","wb") as o:
+           r.raise_for_status();shutil.copyfileobj(r.raw,o)
+          user,=duckdb.sql("select distinct address from 'a.parquet' where hash(address)=15006688885260830165::ubigint").fetchone()
+          def api(**params):
+           r=requests.post('https://api.hyperliquid.xyz/info',json=params,timeout=25)
+           print(params['type'],r.status_code)
+           r.raise_for_status()
+           return r.json()
+          start=1796515200000
+          end=1797120000000
+          f=api(type='userFillsByTime',user=user,startTime=1794528000000)
+          for i in range(15):
+           print('page',len(f),min((x['time'] for x in f),default=0),max((x['time'] for x in f),default=0))
+           for x in f:
+            if start-86400000<=x['time']<end and x['coin'] in ['BTC','ETH']:
+             print('F',x['coin'],x['time'],x['px'],x['sz'],x['startPosition'],x['side'],x['oid'],x['tid'])
+           if len(f)<2000 or f[-1]['time']>=end:break
+           f=api(type='userFillsByTime',user=user,startTime=f[-1]['time'])
+          print('last',[(x['coin'],x['time']) for x in api(type='userFills',user=user)[:2]])
+          for interval in ['1m','5m']:
+           z=api(type='candleSnapshot',req=dict(coin='BTC',interval=interval,startTime=start-7200000,endTime=end))
+           print(interval,len(z),z[0]['t'],z[-1]['t'])
+          PY

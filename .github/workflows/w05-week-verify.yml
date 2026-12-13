@@ -1,0 +1,39 @@
+name: w05-week-verify
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/w05-week-verify.yml]
+permissions: {}
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          python -u - <<'PY'
+          import requests,duckdb,shutil,datetime as dt,time
+          d='2026-11-13'
+          url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{d}.parquet'
+          with requests.get(url,stream=True,timeout=100) as r,open("a.parquet","wb") as o:
+           r.raise_for_status();shutil.copyfileobj(r.raw,o)
+          user,=duckdb.sql("select distinct address from 'a.parquet' where hash(address)=15006688885260830165::ubigint").fetchone()
+          def api(**params):
+           r=requests.post('https://api.hyperliquid.xyz/info',json=params,timeout=25)
+           print(params['type'],r.status_code)
+           r.raise_for_status()
+           return r.json()
+          start=1796515200000
+          end=1797120000000
+          for a,b in [(start,end-1),(start-3*86400000,start-1)]:
+           f=api(type='userFillsByTime',user=user,startTime=a,endTime=b)
+           print('VERIFY',a,b,len(f),max((x['time'] for x in f),default=None))
+          z=api(type='candleSnapshot',req=dict(coin='BTC',interval='5m',startTime=start-3600000,endTime=end-1))
+          c={int(x['t']):float(x['c']) for x in z}
+          ts=range(start,end,300000)
+          assert all(t in c and t-3600000 in c for t in ts)
+          q=[t for t in ts if c[t]/c[t-3600000]<=.99]
+          print('DIPS',len(q),len([t for t in q if t-300000 not in q]),min(c[t]/c[t-3600000]-1 for t in ts))
+          for i in range(7):
+           print('DAY',i,sum(start+i*86400000<=t<start+(i+1)*86400000 for t in q))
+          PY

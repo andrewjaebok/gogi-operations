@@ -1,0 +1,2 @@
+# W05 VII exploratory context
+Compare all observed BTC and ETH long first fills from flat with the eventual $1M subset. Use completed minutes only. Compare BTC and ETH around starts, check other assets and cross-asset timing. Compare broad co-movement with own-asset drops matched on prior ETH return. Compare scheduled US jobs, CPI, PPI and FOMC decisions against first fills in the next 15, 60 and 120 minutes and same weekday/time controls. Examine individual news examples separately. Level VI events and dates already inspected. No trading or claims about motives.

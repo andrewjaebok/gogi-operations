@@ -3,7 +3,7 @@ const starterProjects = [
  {id:'jerky-development',title:'Beef jerky chips',category:'Food'},
  {id:'apparel-development',title:'Run hat',category:'Apparel'}
 ];
-const testStages = ['Planned','Marinating','Drying','Tasting','Reviewed'];
+const testStages = ['Planned','Marinating','Ready to dry','Drying','Tasting','Reviewed'];
 let selectedProject = '';
 const productRecords = type => db.reports.filter(r=>r.workspaceType===type);
 const ordinaryReports = () => db.reports.filter(r=>!r.workspaceType);
@@ -50,10 +50,7 @@ function productWorkspace(){const p=projectsList().find(r=>r.id===selectedProjec
 function resourceRows(rows){
  return rows.map(r=>'<div class="item"><div><h3>'+esc(r.title)+'</h3><small>'+esc([r.itemType,r.version,r.specs,r.relationshipKey?findRelationship(r.relationshipKey)?.name:''].filter(Boolean).join(' · '))+'</small><p>'+esc(r.body)+'</p>'+(safeUrl(r.url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(r.url))+'">Open file</a>':'')+'</div>'+recordButton('Edit','resource-edit',r)+'</div>').join('')||'<p class="small muted">No items saved.</p>';
 }
-function resourceEditor(r={}){
- projectForm('Workspace item',field('Item name','title',r.title)+projectOptions('projectId',projectsList(),r.projectId||(page==='Projects'?selectedProject:page==='Reports'&&libraryProject!=='All'&&libraryProject!=='General'?libraryProject:''),'Product project')+
- select('Item type','itemType',['Sample','Quote','File','Decision','Note'],r.itemType)+relationshipSelect(r.relationshipKey)+field('Sample version or style','version',r.version)+field(r.itemType==='Quote'?'Quote terms / units':r.itemType==='Sample'?'Sample specifications':'Details / specifications','specs',r.specs)+field('File or photo URL','url',r.url,'url')+area('Sample specifications, decision or notes','body',r.body),v=>storeProductRecord('resource',r,v));
-}
+function resourceEditor(r={}){return uxResourceEditor(r)}
 function dailyEvidence(which){
  const groups={
   verified:db.suppliers.filter(s=>recordedToday(s.discoveryVerifiedAt)).map(s=>recordButton(s.name,'edit-supplier',s)),
@@ -71,7 +68,7 @@ function openWorkspaceRecord(r){
  if(r.workspaceType==='relationshipEvent'){showRelationship(findRelationship(r.relationshipKey));return}
  if(r.workspaceType==='hqPreference'){focusEditor();return}
  if(r.workspaceType==='resource'){resourceEditor(r);return}
- selectedProject=r.workspaceType==='product'?r.id:r.projectId;v7ProductId=selectedProject;v7ProductTab=['recipe','batch','tasting','batchRevision','tastingRevision','labPhoto','labObservation'].includes(r.workspaceType)?'Laboratory':'Overview';page='Projects';render();
+ if(r.workspaceType==='batch'){uxOpenBatch(r);return}uxBatchOpen=false;selectedProject=r.workspaceType==='product'?r.id:r.projectId;v7ProductId=selectedProject;v7ProductTab=['recipe','batch','tasting','batchRevision','tastingRevision','labPhoto','labObservation'].includes(r.workspaceType)?'Laboratory':'Overview';page='Projects';render();
  if(r.workspaceType==='recipe'){labTab='Recipes';render();}
  if(r.workspaceType==='batch'){labSelected=r.id;labTab='Lab Board';render();}
  if(r.workspaceType==='tasting'){labSelected=r.batchId;labTab='Evaluation';render();}
@@ -98,7 +95,7 @@ document.addEventListener('drop',e=>{
  const stage=e.target.closest('[data-stage]')?.dataset.stage;
  if(!testStages.includes(stage)||!session||busy)return;
  const b=productRecords('batch').find(r=>r.id===e.dataTransfer.getData('application/x-voruen-batch')&&r.projectId===selectedProject);
- if(b&&b.stage!==stage){e.preventDefault();labSelected=b.id;saveLabBatch(b,{stage},'Stage moved to '+stage)}
+ if(b&&uxStage(b)!==stage){e.preventDefault();uxOpenBatch(b);toast('Use the guided controls to record the next stage and its timestamps.')}
 });
 
 const standardSteps=['Measure ingredients','Start marination','Finish marination','Record drying observations','Collect tester feedback','Record final result'];

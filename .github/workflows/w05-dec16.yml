@@ -1,0 +1,39 @@
+name: W05 December replay data
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/w05-dec16.yml]
+permissions: {}
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      matrix:
+        part: [0,1,2,3]
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          mkdir out
+          python -u - <<'PY'
+          PART=${{ matrix.part }}
+          import duckdb,requests,datetime as dt,shutil,time,os
+          db=duckdb.connect(config={'threads':3,'memory_limit':'4GB'})
+          for i in range(PART,8,4):
+           d=dt.date(2026,12,5)+dt.timedelta(days=i)
+           url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{d}.parquet'
+           for retry in range(3):
+            try:
+             with requests.get(url,stream=True,timeout=110) as r,open("a.parquet","wb") as o:
+              r.raise_for_status();shutil.copyfileobj(r.raw,o)
+             db.execute(f"""copy (select case when hash(address)=15006688885260830165::ubigint then 'W05' else 'W14' end code,coin,epoch_ms(timestamp) t,price::double p,size::double q,start_position::double s,case when side='buy' then 1 else -1 end sign_,order_id from 'a.parquet' where coin in ('BTC','ETH') and hash(address) in (15006688885260830165::ubigint,7371337733583119900::ubigint)) to 'out/e{d}.csv.gz' (format csv,header,compression gzip)""")
+             db.execute(f"""copy (select epoch_ms(date_trunc('minute',timestamp)) t,arg_max(price::double,timestamp) c from 'a.parquet' where coin='BTC' group by 1 order by 1) to 'out/m{d}.csv' (format csv,header)""")
+             print(d,'ok')
+             break
+            except Exception as e:print(d,str(e)[:120]);time.sleep(2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dec16-${{ matrix.part }}
+          path: out
+          retention-days: 7

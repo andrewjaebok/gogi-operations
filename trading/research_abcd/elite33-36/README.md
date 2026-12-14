@@ -1,0 +1,9 @@
+# Daily research XXXIII–XXXVI
+No candidate passed. See NovemberComparison.csv for 30 UTC dates and balances from $1,000 each. The earlier adaptive ledger was checked against XVIII and XXI. It made $15.78 on 11 trading days and lost $64.06 in Oct 2024–Mar 2025. Extending the model to six coins lost $6.94 on 21 active days in November.
+
+## Methods
+Run study36.py then scanner36.py, transfer36.py and check36.py with pandas, numpy and sklearn. Use the daily32 candle folders, flow17 Coinbase references, phase18.py and model18.json, ledger18.csv and ledger21.csv. Weekends included. Aug 31 2026 missing. All costs are combined proportional round trips, low 4 bp, net 10 bp, stress 25 bp. $600 cap and no leverage, stop 0.5%, target 2%, time exit at next print after 4h within UTC day. Stop first if ambiguous except opening gaps above target. Thin counts entry bars with under $600 turnover. Assumed full fills are optimistic.
+
+Results36 covers immediate vs discounted limit bids, relative lag, pullback, flow reversal, scheduled and pooled signals. Lead covers Oct and Nov 2026 only, using Coinbase USD vs Binance.US USDT as a directional indicator. No two-sided market making, queue simulation, or short leg. Mix 0 was the least bad qualifying training result by stressed net without best day. It was already negative. Fit Oct 2024–Sep 2025. Test Oct 2025–Oct 2026. November 2026 is separate but previously examined.
+
+ScannerResults ranks assets every 30 minutes via gradient boosted net return regression trained on fit dates. Threshold -100 admits best ranked regardless of estimated sign, 0 requires positive estimated net. TransferResults reuses the BTC model per coin with own-asset triggers and 3-coin breadth. Early = fit dates, later July–Oct 2026. These follow-ups were exploratory after inspecting mix results. Each scenario resets capital. No deployment.

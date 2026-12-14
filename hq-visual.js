@@ -19,3 +19,8 @@ document.addEventListener('click',e=>{
  if(button.dataset.action==='v9-theme')v9ToggleTheme();
  if(button.dataset.action==='v9-switch'){const switcher=$('#hq-switch');if(switcher)switcher.click()}
 });
+
+function v9HighlightCompany(key){for(const row of document.querySelectorAll('.shell [data-v9-company]')){if(row.dataset.v9Company===key)row.dataset.v9Selected='true';else delete row.dataset.v9Selected}}
+function v9ClearCompany(){for(const row of document.querySelectorAll('.shell [data-v9-selected]'))delete row.dataset.v9Selected}
+document.addEventListener('close',e=>{if(e.target.id==='modal'&&(!e.target.open||!e.target.querySelector('.v7-profile')))v9ClearCompany()},true);
+document.addEventListener('click',e=>{if(e.target.closest('#modal button[data-action]')&&!$('#modal').querySelector('.v7-profile'))v9ClearCompany()});

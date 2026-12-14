@@ -1,0 +1,32 @@
+name: BTC funding XX
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/funding20.yml]
+permissions: {}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: pip install requests
+      - run: |
+          python -u - <<'PY'
+          import requests,csv,gzip
+          t=1782777600000
+          end=1797206400000
+          with gzip.open('fund.csv.gz','wt') as f:
+           w=csv.writer(f)
+           while t<end:
+            r=requests.post('https://api.hyperliquid.xyz/info',json=dict(type='fundingHistory',coin='BTC',startTime=t,endTime=end-1),timeout=20)
+            r.raise_for_status()
+            x=r.json()
+            if not x:break
+            for z in x:w.writerow([z['time'],z['fundingRate'],z['premium']])
+            assert x[-1]['time']>=t
+            t=x[-1]['time']+1
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funding20
+          path: fund.csv.gz

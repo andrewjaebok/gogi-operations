@@ -196,3 +196,20 @@ body:has(.shell[data-v9-theme=dark]:not([hidden])) #modal :is(.lab-estimate,.biz
 .shell[data-v9-theme=dark] :is(.board-col,.lab-stage) .board-card{color:var(--v9-ink)}
 .shell[data-v9-theme=dark] :is(.v7-search-result,.biz-metric,.lab-ingredient-table,.table-wrap){color:var(--v9-ink)}
 @media(max-width:700px){.shell .v9-icon-button[data-action=v9-theme]{width:40px;min-height:40px}.shell .v8-product-head>button{min-height:44px}.shell .v81-stat{min-height:98px}}
+
+.shell .supplier-table tr[data-v9-selected=true]{background:var(--v9-bone);box-shadow:inset 2px 0 #b83930}
+.shell .v8-home-header:after{content:"";width:84px;height:54px;background:url("assets/voruen-icon.svg") center/contain no-repeat;opacity:.055;pointer-events:none;position:absolute;right:0;top:0}
+.shell .v8-home-header{position:relative}.shell .v8-home-header>div,.shell .v8-home-header>button{position:relative;z-index:1}
+.shell[data-v9-theme=dark] .v8-home-header:after{background-image:url("assets/voruen-mark-bone.svg");opacity:.08}
+.shell .v81-stat[data-id="copackers"] .v81-stat-label svg{color:#427657}
+.shell .v81-stat[data-id="qualified"] .v81-stat-label svg{color:#427657}
+.shell .v81-stat[data-id="followups"] .v81-stat-label svg{color:#b83930}
+.shell .v81-stat[data-id="apparel"] .v81-stat-label svg{color:#387e79}
+.shell .v81-stat[data-id="completed"] .v81-stat-label svg{color:#986525}
+.shell .v81-stat[data-id="best"] .v81-stat-label svg{color:#8062b1}
+.shell .v8-products .v8-product-card .v8-product-meta{font-variant-numeric:tabular-nums}
+.shell .top-actions .menu>summary{cursor:pointer}
+.shell .top-actions .menu-items{z-index:10}
+body:has(.shell[data-v9-theme=dark]:not([hidden])) #modal .v9-sheet .v7-profile-actions .link{color:var(--v9-link)}
+body:has(.shell[data-v9-theme=dark]:not([hidden])) #modal :is(.biz-profile-grid,.v7-profile-actions,.v9-sheet-top){border-color:var(--v9-line)}
+@media(max-width:700px){.shell .v8-home-header:after{width:58px;height:40px;opacity:.04}.shell .top-actions .menu-items{right:0;left:auto}}

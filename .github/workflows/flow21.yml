@@ -1,0 +1,38 @@
+name: Timeframes XXI
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/flow21.yml]
+permissions: {}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: pip install requests
+      - run: |
+          python -u - <<'PY'
+          import requests,time,csv,gzip,concurrent.futures
+          end=1797206400000
+          def page(v):
+           c,t,B=v
+           for i in range(3):
+            try:
+             r=requests.get('https://api.binance.us/api/v3/klines',params=dict(symbol=c+'USDT',interval=str(B//60000)+'m',startTime=t,endTime=min(t+1000*B,end)-1,limit=1000),timeout=15)
+             r.raise_for_status()
+             return [x[:6]+[x[7],x[8],x[10]] for x in r.json() if x[0]>=t and x[0]<t+1000*B]
+            except Exception as e:print(str(e)[:80]);time.sleep(1)
+           return []
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:
+           for c in ['ETH','SOL','XRP','BTC']:
+            B=60000 if c=='BTC' else 300000
+            with gzip.open(c+'.csv.gz','wt') as f:
+             w=csv.writer(f)
+             for rows in pool.map(page,[(c,t,B) for t in range(1782777600000,end,1000*B)]):w.writerows(rows)
+            print(c,'done')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timeframes21
+          path: '*.gz'
+          retention-days: 7

@@ -1,0 +1,26 @@
+name: Frozen December 13 replay
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/dec13-check19.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: trading/research_abcd/elite18
+          persist-credentials: false
+      - run: pip install numpy pandas scikit-learn
+      - run: |
+          cd trading/research_abcd/elite18
+          python - <<'PY'
+          from forward18 import *
+          a,b=date('12-13'),date('12-14')
+          bars={k:download(k,a,b) for k in ['BTC','ETH','SOL']}
+          print("counts",len(events(bars,a,b)))
+          print(run(a,b,lambda k,s,e:bars[k]).to_string(index=False))
+          PY

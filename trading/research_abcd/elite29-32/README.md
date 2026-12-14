@@ -1,0 +1,13 @@
+# XXIX–XXXII | Daily strategy review
+No daily candidate passed. All comparisons historical. No orders or automated execution. Protocol committed before scoring. The December 7–13 result is a subset of the original period.
+
+## XXIX
+Across the 377 usable dates of the original XXVIII period, four positive calendar months (including partial December 2026) saw 12.7% target hits and 50.9% stops vs 7.9% and 64.4% in nine negative months. These are outcomes, unavailable at entry. Trade-weighted median prior BTC daily high/low range was 3.37% vs 3.38%. Prior breadth averaged 3.03 vs 2.67 advancing assets. Classifying months retrospectively is descriptive.
+
+## XXX–XXXI
+Momentum plus pullback earned $100.05 before costs but lost $28.85 even at 4 bp. Flat-size break-even round trip was 3.10 bp. The primary day rule requires a positive prior BTC day with >=4 of 6 assets advancing. Volatile requires prior BTC range >=3%. PositiveFlow requires positive 30m signed turnover on the selected asset. The day model uses the prior 180 days of pair trades matching the same two binary daily conditions, with minimum 30 trades. Its initial separate-period results include a cold start. lagPair delays original eligible signals by 5m then re-applies portfolio limits. No strategy consistently covers costs.
+
+## XXXII
+Separate = Oct 1 2024–Mar 31 2025, spring = Apr 1–Nov 30 2025, original = Dec 1 2025–Dec 13 2026 excluding Aug 31. Pretrained XVIII weights used Jan–June 2026, so original figures including these months are in-sample for adaptive and 30m. Separate and spring test transport backward, not prospective performance. 30m reproduced +$32.07 July 1–Dec 13 2026. The separate 11 stops were verified against OHLC, including gap pricing. Wallet-dependent studies were excluded from independent daily candidates.
+
+Reproduce with python daily32.py alongside phase18.py, model18.json, asset21.py, previous daily24, multi28, flow20 and flow21 inputs and [additional data run](https://github.com/andrewjaebok/gogi-operations/actions/runs/49224220042) extracted to test32. Artifacts can expire. Results assume USDT at dollar parity, $1,000 reset per model and window, up to $600, spot long, one position, two entries daily for adaptive and 30m, five for other systems. Stop 0.5%, target 2%, time exit after four hours at next traded bar in UTC day. Unpriced outcomes approximated at stop, counted in unknown except lagPair. Three in original all6. Removing them leaves −$688.74. Free/fees/net/stress columns assume 0/4/10/25 bp all-in. Comparisons are scenarios, not verified fills. See [Binance.US schedule](https://www.binance.us/fees).

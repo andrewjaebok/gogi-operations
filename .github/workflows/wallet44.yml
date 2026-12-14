@@ -1,0 +1,37 @@
+name: Wallet 44 historical test
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/wallet44.yml]
+permissions: {}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          mkdir out
+          python -u - <<'PY'
+          import datetime as dt,duckdb,requests,shutil,time
+          db=duckdb.connect(config={'threads':3,'memory_limit':'4GB'})
+          for i in range(${{ matrix.i }},184,16):
+           d=dt.date(2026,5,18)+dt.timedelta(days=i)
+           url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{d}.parquet'
+           for trial in range(3):
+            try:
+             with requests.get(url,stream=True,timeout=100) as r,open('a.parquet','wb') as o:
+              r.raise_for_status();shutil.copyfileobj(r.raw,o)
+             db.execute(f"""copy (select hash(address) w,coin,epoch_ms(timestamp) t,price::double p,size::double q,start_position::double s,case when side='buy' then 1 else -1 end sign_,realized_pnl::double-fee::double net,crossed,order_id,direction from 'a.parquet' where hash(address) in (334011643059252981::ubigint,1364540901426219629::ubigint,5195123181299571218::ubigint,5821239861203042868::ubigint,5866466442719558839::ubigint,6069856251210991401::ubigint,7391737138537526072::ubigint,7790786066101197704::ubigint,7934867367063070391::ubigint,7947408950017372646::ubigint,8220799948376392271::ubigint,9005964629976067634::ubigint,9118003750146306977::ubigint,9460318658325038445::ubigint,11203431790466130194::ubigint,14988408113900211566::ubigint,15173828158802007133::ubigint,15916346896061424745::ubigint,16575102620127405350::ubigint,16838174635303138979::ubigint)) to 'out/{d}.csv.gz' (format csv,header,compression gzip)""")
+             print(d,'ok');break
+            except Exception as e:print(str(e)[:180]);time.sleep(2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history44-${{ matrix.i }}
+          path: out
+          retention-days: 7

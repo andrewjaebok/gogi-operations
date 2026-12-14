@@ -1,0 +1,10 @@
+# Combined XXII–XXIV | Daily frequency
+No frequent model cleared both historical tests. Keep the original XXI 30m results separate. No orders or schedules. Protocol committed before scoring.
+
+## XXII
+Use minute22.py with ledger21.csv, flow21/BTC.csv.gz and daily24/ timestamp files. Minute replay looks at the same asset at each planned time. A trade requires a print in that minute. The 5m replay assumes the first print anywhere in that bar. Offset is minutes relative to the original plan five minutes after signal close. On the 17 starts available to every variant, base +$27.76 vs +$18.11 one minute later. Dynamic target uses 2.5% if the preceding hour range is >=2% and 1.5% otherwise.
+
+## XXIII and XXIV
+Run daily24.py with Phase XX flow20/BTC.csv.gz, XXI flow21 altcoin files and [new public data](https://github.com/andrewjaebok/gogi-operations/actions/runs/49219707862) extracted to daily24. No missing exit prices. Exclude Aug 31 due to a gap. July–Sep 2026 used for fitting. Recent = Oct 1–Dec 13 2026. Prior = Apr–Jun 2025 independent historical check, earlier than training so not prospective. Month and week are Dec 1–13 and Dec 7–13 UTC. Same historical cost model in each period 10 bp round trip plus a separate 25 bp case. Prices in USDT assumed dollar parity, $600 each, first print fills with no order book. Timeout at first traded bar from 4h onward in same UTC day, max observed 275 minutes.
+
+100, 50, 25 mean hourly decline threshold in basis points plus positive preceding 30m signed turnover. Break = close above previous hour high with positive flow. Clock = six-hour scheduled control with same liquidity floor, no flow test. All enforce $30k preceding 30m turnover, hourly signal cooldown per coin, rank turnover on ties, skip overlaps, four entries max per day. Signal at completed 5m close then enter five minutes later. Separate SOL screens use 50. Logistic models use Q3 positive net labels, probability >=40%, minimum 20 examples. LINK and DOGE lack enough training rows. Results are separate portfolios. No addition across rows. Daily counts include inactive dates. Monthly ledger uses UTC milliseconds. No December 14 data used.

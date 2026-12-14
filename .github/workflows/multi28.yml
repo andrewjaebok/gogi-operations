@@ -1,0 +1,36 @@
+name: Daily multistrategy history
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/multi28.yml]
+permissions: {}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: pip install requests
+      - run: |
+          python -u - <<'PY'
+          import requests,time,csv,gzip,concurrent.futures
+          end=1782777600000
+          def page(v):
+           c,t=v
+           for i in range(3):
+            try:
+             r=requests.get('https://api.binance.us/api/v3/klines',params=dict(symbol=c+'USDT',interval='5m',startTime=t,endTime=min(t+300000000,end)-1,limit=1000),timeout=15)
+             r.raise_for_status()
+             return [x[:6]+[x[7],x[8],x[10]] for x in r.json() if t<=x[0]<t+300000000]
+            except Exception as e:print(str(e)[:80]);time.sleep(2)
+           return []
+          with concurrent.futures.ThreadPoolExecutor(7) as pool:
+           for c in ['BTC','ETH','SOL','XRP','LINK','DOGE']:
+            with gzip.open(c+'.csv.gz','wt') as f:
+             w=csv.writer(f)
+             for rows in pool.map(page,[(c,t) for t in range(1751328000000,end,300000000)]):w.writerows(rows)
+            print(c,'done')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multi28
+          path: '*.gz'

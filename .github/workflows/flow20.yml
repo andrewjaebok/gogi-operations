@@ -1,0 +1,53 @@
+name: BTC flow research XX
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/flow20.yml]
+permissions: {}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: pip install requests
+      - run: |
+          python -u - <<'PY'
+          import requests,csv,gzip,time
+          start=1782777600000
+          end=1797206400000
+          B=300000
+          def get(url,params):
+           for i in range(3):
+            try:
+             r=requests.get(url,params=params,timeout=15)
+             r.raise_for_status()
+             return r.json()
+            except Exception as e:
+             print(str(e)[:110])
+             time.sleep(1)
+           return []
+          for c in ['BTC','ETH','SOL']:
+           with gzip.open(c+'.csv.gz','wt') as f:
+            w=csv.writer(f)
+            for t in range(start if c=='BTC' else end-86400000,end,1000*B):
+             data=get('https://api.binance.us/api/v3/klines',dict(symbol=c+'USDT',interval='5m',startTime=t,endTime=end-1,limit=1000))
+             if not data:continue
+             for x in data:w.writerow(x[:6]+[x[7],x[8],x[10]])
+          for name,h,params in [('open-interest',200,dict(intervalTime='1h')),('funding/history',1200,{}),('premium-index-price-kline',900,dict(interval='60'))]:
+           with gzip.open(name.replace('/','-')+'.csv.gz','wt') as f:
+            w=csv.writer(f)
+            for t in range(start,end,h*3600000):
+             a,b=t,min(t+h*3600000,end)-1
+             times=dict(start=a,end=b) if 'kline' in name else dict(startTime=a,endTime=b)
+             r=get('https://api.bybit.com/v5/market/'+name,dict(category='linear',symbol='BTCUSDT',limit=min(h,1000) if 'kline' in name else 200,**params,**times))
+             if not r or r['retCode']:print(name,str(r)[:100]);break
+             for x in r['result']['list']:
+              if 'kline' in name:w.writerow([x[0],x[4]])
+              elif 'funding' in name:w.writerow([x['fundingRateTimestamp'],x['fundingRate']])
+              else:w.writerow([x['timestamp'],x['openInterest']])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow20
+          path: '*.gz'
+          retention-days: 7

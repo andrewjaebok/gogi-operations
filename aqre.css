@@ -1,0 +1,98 @@
+/* AQRE workspace: scoped, desktop-first responsive command center. */
+#trading.aqre-active{--aq-bg:#10151e;--aq-side:#141b25;--aq-panel:#1b2430;--aq-border:#303b4a;--aq-text:#e6edf5;--aq-muted:#a1afc0;--aq-blue:#76a9fa;--aq-mint:#46d3ad;--aq-amber:#e8bd65;background:var(--aq-bg);color:var(--aq-text);overflow:auto;overflow-x:hidden;color-scheme:dark}
+#trading.aqre-active *{box-sizing:border-box}
+#trading.aqre-active button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--aq-border);background:transparent;border-radius:7px;padding:8px 11px;min-width:0}
+#trading.aqre-active button:hover{background:#2a3748}
+#trading.aqre-active button:focus-visible{outline:2px solid var(--aq-blue);outline-offset:2px}
+#trading.aqre-active svg{width:17px;height:17px;flex-shrink:0}
+#trading .aq-shell{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100%;max-width:1920px;margin:0 auto}
+#trading .aq-sidebar{position:sticky;top:0;align-self:start;height:100dvh;background:var(--aq-side);border-right:1px solid var(--aq-border);padding:20px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:23px}
+#trading .aq-brand{display:flex;align-items:center;gap:12px;padding:0 6px}
+#trading .aq-logo{display:grid;place-items:center;width:39px;height:39px;border:1px solid #3b586c;border-radius:11px;background:#203746;color:var(--aq-mint)}
+#trading .aq-logo svg{width:24px;height:24px}
+#trading .aq-brand strong{display:block;font-size:23px;letter-spacing:.08em;line-height:1.1}
+#trading .aq-brand small{display:block;color:var(--aq-muted);font-size:9px;letter-spacing:.09em;margin-top:5px}
+#trading .aq-nav-group{margin:0 0 20px}
+#trading .aq-nav-group>div{font-size:9px;font-weight:700;letter-spacing:.11em;color:var(--aq-muted);padding:0 8px 7px}
+#trading .aq-nav-group button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:13px;padding:9px 8px;border:1px solid transparent;color:#b7c4d3;margin:1px 0}
+#trading .aq-nav-group button[aria-current=page]{color:#f1f6ff;background:#293b52;border-color:#3c526c}
+#trading .aq-nav-group button svg{color:#8ca6c4}
+#trading .aq-sidefoot{margin-top:auto;color:var(--aq-muted);font-size:12px;line-height:1.7;border-top:1px solid var(--aq-border);padding:12px 6px 0}
+#trading .aq-sidefoot svg{vertical-align:middle;margin-right:4px}
+#trading .aq-sidefoot button{width:100%;margin-top:12px;text-align:left}
+#trading .aq-main{min-width:0}
+#trading .aq-top{position:sticky;top:0;z-index:4;background:#10151ef5;backdrop-filter:blur(12px);border-bottom:1px solid var(--aq-border);display:flex;align-items:center;gap:12px;padding:14px clamp(16px,2.5vw,32px);min-height:58px}
+#trading .aq-breadcrumb{font-size:13px;color:var(--aq-muted);flex:1;min-width:0;overflow-wrap:anywhere}
+#trading .aq-breadcrumb span{margin:0 4px;color:#71839a}
+#trading .aq-mode{display:flex;align-items:center;gap:6px;color:var(--aq-mint);font-size:12px;white-space:nowrap}
+#trading .aq-menu,#trading .aq-mobile-back{display:none}
+#trading .aq-content{padding:26px clamp(16px,2.5vw,32px) 35px;max-width:1580px;margin:auto;min-width:0}
+#trading .aq-intro{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 22px}
+#trading .aq-kicker{font-size:10px;letter-spacing:.13em;font-weight:700;color:var(--aq-blue)}
+#trading.aqre-active h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.035em;margin:7px 0;line-height:1.12;color:var(--aq-text)}
+#trading.aqre-active h2{font-size:16px;font-weight:650;letter-spacing:-.01em;margin:0 0 4px;color:var(--aq-text)}
+#trading.aqre-active p{color:var(--aq-muted);font-size:13px;line-height:1.5;margin:3px 0}
+#trading .aq-offline{font-size:12px;display:flex;align-items:center;gap:7px;border:1px solid #665637;padding:9px 12px;border-radius:7px;color:var(--aq-amber);background:#2b261c}
+#trading .aq-offline i{width:7px;height:7px;background:var(--aq-amber);border-radius:50%}
+#trading .aq-metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 16px}
+#trading .aq-metric{border:1px solid var(--aq-border);background:var(--aq-panel);border-radius:11px;padding:15px 12px;min-width:0;display:flex;flex-direction:column;gap:7px}
+#trading .aq-metric-label{display:flex;align-items:center;gap:6px;color:var(--aq-muted);font-size:11px;font-weight:600}
+#trading .aq-metric-label svg{color:var(--aq-blue);width:15px;height:15px}
+#trading .aq-metric>strong{font-size:26px;font-weight:650;line-height:1.1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#trading .aq-metric>span{font-size:10px;color:var(--aq-muted);line-height:1.35}
+#trading .aq-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:stretch}
+#trading .aq-panel{min-width:0;background:var(--aq-panel);border:1px solid var(--aq-border);border-radius:12px;padding:17px;margin:0 0 14px;overflow:hidden}
+#trading .aq-grid>.aq-panel{margin:0}
+#trading .aq-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+#trading .aq-panel-head p{font-size:11px}
+#trading .aq-link{display:flex;align-items:center;gap:2px;font-size:11px!important;color:var(--aq-blue)!important;padding:5px 6px!important;border-color:transparent!important;white-space:nowrap}
+#trading .aq-link svg{width:12px;height:12px}
+#trading .aq-kv{display:grid;gap:0}
+#trading .aq-kv>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #303b4a80;font-size:12px}
+#trading .aq-kv>div:last-child{border-bottom:0}
+#trading .aq-kv span{color:var(--aq-muted)}
+#trading .aq-kv strong{font-weight:500;text-align:right;color:var(--aq-text);overflow-wrap:anywhere}
+#trading .aq-kv .aq-good{color:var(--aq-mint)}
+#trading .aq-bars{display:grid;gap:13px;margin:4px 0 12px}
+#trading .aq-bar>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px;font-size:12px}
+#trading .aq-bar strong{font-size:11px;font-weight:500;color:var(--aq-muted)}
+#trading .aq-track{height:6px;background:#344050;border-radius:8px;overflow:hidden;position:relative}
+#trading .aq-unmeasured{display:block;height:100%;background:repeating-linear-gradient(135deg,transparent 0 4px,#8996a216 4px 7px)}
+#trading .aq-mini{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+#trading .aq-mini .aq-metric{background:#151d28;padding:9px;gap:5px}
+#trading .aq-mini .aq-metric>strong{font-size:19px}
+#trading .aq-mini .aq-metric-label{font-size:10px}
+#trading .aq-mini .aq-metric-label svg{display:none}
+#trading .aq-segment{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0 10px;padding:3px;background:#111923;border-radius:8px;width:max-content;max-width:100%}
+#trading .aq-segment button{font-size:11px;padding:7px 10px;border-color:transparent}
+#trading .aq-segment button[aria-pressed=true]{background:#34445a;color:#fff;border-color:#435975}
+#trading .aq-chart{height:180px;position:relative;border:1px solid #344050;border-radius:9px;overflow:hidden;margin:12px 0 8px;background:#151d28;padding:8px 10px 22px}
+#trading .aq-chart-grid{position:absolute;inset:15px 10px 25px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#trading .aq-chart-grid i{border-bottom:1px dashed #374558}
+#trading .aq-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:115px;text-align:center;padding:18px;color:var(--aq-muted);position:relative}
+#trading .aq-empty svg{width:23px;height:23px;color:#7890aa}
+#trading .aq-empty strong{font-weight:600;color:#d5dfeb;font-size:13px}
+#trading .aq-empty span{font-size:11px;max-width:310px;line-height:1.45}
+#trading .aq-chart .aq-empty{height:100%;background:#151d28df;max-width:75%;margin:auto;min-height:0;padding:9px}
+#trading .aq-axis{position:absolute;bottom:7px;left:10px;right:10px;display:flex;justify-content:space-between;color:var(--aq-muted);font-size:9px;gap:1px}
+#trading .aq-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--aq-muted);margin:8px 0}
+#trading .aq-legend span{display:flex;align-items:center;gap:5px}
+#trading .aq-legend i{width:7px;height:7px;border-radius:50%}
+#trading .aq-legend .blue{background:#76a9fa}#trading .aq-legend .mint{background:#46d3ad}#trading .aq-legend .purple{background:#a78bfa}
+#trading .aq-big{display:flex;flex-direction:column;gap:6px;margin:10px 0 16px}
+#trading .aq-big span,#trading .aq-big small{font-size:11px;color:var(--aq-muted)}
+#trading .aq-big strong{font-size:32px;font-weight:650;line-height:1.1}
+#trading .aq-callout{background:#162230;border:1px solid #334a60;border-radius:8px;padding:13px;margin-bottom:8px}
+#trading .aq-callout strong{font-size:13px;color:#c8ddf4}
+#trading .aq-callout p{font-size:12px;margin-top:6px}
+#trading .aq-note{font-size:11px!important;margin:10px 0 0!important}
+#trading .aq-steps{display:grid;gap:7px}
+#trading .aq-steps>div{display:flex;align-items:center;gap:9px;padding:10px;border-radius:7px;background:#151d28;font-size:12px}
+#trading .aq-steps>div>span{color:var(--aq-blue);font-variant-numeric:tabular-nums;font-size:11px}
+#trading .aq-steps strong{flex:1;font-weight:500}
+#trading .aq-steps small{color:var(--aq-muted);font-size:10px}
+#trading .aq-footer{color:var(--aq-muted);font-size:11px;border-top:1px solid var(--aq-border);margin-top:23px;padding-top:14px}
+@media(max-width:1350px){#trading .aq-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}#trading .aq-mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){#trading .aq-shell{grid-template-columns:195px minmax(0,1fr)}#trading .aq-grid{grid-template-columns:1fr}#trading .aq-mini{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:720px){#trading .aq-shell{display:block}#trading .aq-sidebar{display:none;position:fixed;inset:58px 0 0 0;height:auto;z-index:8;border-right:0;padding:18px 20px calc(20px + env(safe-area-inset-bottom));overscroll-behavior:contain}#trading .aq-sidebar.aq-open{display:flex}#trading .aq-menu,#trading .aq-mobile-back{display:inline-flex;align-items:center;justify-content:center;min-height:44px}#trading .aq-mobile-back{font-size:11px!important;padding:5px 8px!important}#trading .aq-top{padding:7px 10px;gap:8px;min-height:58px}#trading .aq-mode{display:none}#trading .aq-content{padding:20px 12px calc(30px + env(safe-area-inset-bottom))}#trading .aq-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#trading .aq-metric{padding:12px 10px}#trading .aq-mini{grid-template-columns:repeat(2,minmax(0,1fr))}#trading .aq-panel{padding:14px}#trading .aq-nav-group button{min-height:44px}#trading .aq-segment button{min-height:40px}#trading .aq-link{min-height:36px}#trading .aq-kv>div{font-size:11px}#trading .aq-chart{height:160px}#trading .aq-intro{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){#trading.aqre-active *{scroll-behavior:auto!important;transition:none!important}}

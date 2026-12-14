@@ -1,0 +1,37 @@
+name: Wallet 40 historical test
+on:
+  push:
+    branches: [research/intraday-abcd-01]
+    paths: [.github/workflows/wallet40.yml]
+permissions: {}
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [0,1,2,3,4,5,6,7]
+    steps:
+      - run: pip install duckdb==1.4.3 pytz requests
+      - run: |
+          mkdir out
+          python -u - <<'PY'
+          import datetime as dt,duckdb,requests,shutil,time
+          db=duckdb.connect(config={'threads':3,'memory_limit':'4GB'})
+          for i in range(${{ matrix.i }},94,8):
+           d=dt.date(2026,5,18)+dt.timedelta(days=i)
+           url=f'https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir/resolve/main/fills_perp/hyperliquid/fills_perp_hyperliquid_{d}.parquet'
+           for trial in range(3):
+            try:
+             with requests.get(url,stream=True,timeout=100) as r,open('a.parquet','wb') as o:
+              r.raise_for_status();shutil.copyfileobj(r.raw,o)
+             db.execute(f"""copy (select hash(address) w,coin,epoch_ms(timestamp) t,price::double p,size::double q,start_position::double s,case when side='buy' then 1 else -1 end sign_,realized_pnl::double-fee::double net,crossed,order_id,direction from 'a.parquet' where hash(address) in (4373566289269591705::ubigint,18328858738921498062::ubigint,15710639503320593895::ubigint,14615943705629429424::ubigint,15006688885260830165::ubigint,3632555710211954946::ubigint,4750745946674174783::ubigint,1580350549203286532::ubigint,14836251870253882141::ubigint,15323200621267112958::ubigint,16018145557918136257::ubigint,15947014603462630956::ubigint,16829591567976410512::ubigint,7371337733583119900::ubigint,13276114419097572656::ubigint,14435343414469537214::ubigint,11275473159872850497::ubigint,4616287250147535562::ubigint,9844803046904639071::ubigint,3692640370178473184::ubigint,11409692646028969872::ubigint,7848116996163299818::ubigint,9779296267698342321::ubigint,1022795653164586690::ubigint,16651429640190872539::ubigint,13314934542741210716::ubigint,16646058646937911986::ubigint,15973649096002177220::ubigint,16430185425962167448::ubigint,1913389381951092191::ubigint,2118423448237336897::ubigint)) to 'out/{d}.csv.gz' (format csv,header,compression gzip)""")
+             print(d,'ok');break
+            except Exception as e:print(str(e)[:180]);time.sleep(2)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: history40-${{ matrix.i }}
+          path: out
+          retention-days: 7

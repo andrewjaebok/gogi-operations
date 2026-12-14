@@ -1,0 +1,11 @@
+# Daily strategy decision | December 14, 2026
+
+Reject all seven configurations for live use. No wallet screening or refitting. Compare the existing adaptive BTC decline strategy, V44.1 confirmed reversals, their union, a six-asset scanner with market or limit entries, and the two corresponding unions with both existing systems. Trade only the first eligible non-overlapping signal, adaptive then reversal then scanner on ties. Each component generates its own paper trades independently before portfolio filtering. Block new entries through the exit bar. Five positions per UTC day maximum.
+
+Scanner uses BTC, ETH, SOL, LINK, XRP and DOGE on Binance.US USDT bars. Require $30,000 preceding 30-minute turnover, positive five-minute candle and buyer majority. Trend requires rising four-hour BTC, a 0.5% four-hour asset gain and recovery above one-hour VWAP. Reclaim requires a dip 0.2% below the prior hour low and a close back above it. Wait one full bar. Use the next open or one bar at a 0.2% discount with open above and low below the bid. Stop 0.5%, target 2%, time exit at first available open after four hours. Stop wins ambiguous ties. Candle fills are estimates.
+
+Recent covers Oct 1 to Dec 13 inclusive. Nov and week (Dec 7 to 13) overlap. Prior covers Oct 1, 2024 to Sep 30, 2026 excluding Aug 31, 2026. Each test starts with $1,000 and uses up to $600 long only. Net uses 10 basis points round trip, stress 25 and maker 80 as a fee sensitivity only. No order book, account-specific tier, capacity or queue validation. Previously studied history, no prospective validation.
+
+Decision45.csv contains all tests. Pair combines both existing systems. Pullback and market are the standalone scanner executions. Three and frequency add the limit and market scanner respectively to pair. Frequency45.csv is the recent 193-trade replay. Net was -$36.30 including $115.84 of modeled costs. Removing the best day of the final week changes +$18.60 to -$8.39. Trades averaged $6.82 per winner and -$3.35 per loser. Only 60 wins. The fixed replay breaks even at roughly 6.87 basis points round trip. Neither lowering fees alone nor a larger gross payoff meets all gates.
+
+Run decision45.py in the previous research workspace with study36.py, its external price archives, phase18.py, model18.json, ledger18.csv and ledger44.csv. No orders placed.

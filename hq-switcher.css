@@ -1,26 +1,30 @@
-/* One shared workspace entry point; no data or theme changes. */
+/* One shared workspace entry point. Geometry is shared; colors follow the active HQ theme. */
+.shell .top{--ws-bg:var(--v9-surface);--ws-fg:var(--v9-ink);--ws-border:var(--v9-line);--ws-hover:var(--v9-hover);--ws-active:var(--v9-bone);--ws-hover-border:var(--v9-muted);--ws-focus:var(--v9-focus)}
+#athlete .a-top{--ws-bg:#e0eee6;--ws-fg:var(--a);--ws-border:#b6ccbd;--ws-hover:#d4e6da;--ws-active:#c9ddcf;--ws-hover-border:var(--a);--ws-focus:var(--a)}
+#trading.aqre-active .aq-top{--ws-bg:var(--aq-panel);--ws-fg:var(--aq-text);--ws-border:var(--aq-border);--ws-hover:color-mix(in srgb,var(--aq-panel) 88%,var(--aq-blue));--ws-active:color-mix(in srgb,var(--aq-panel) 80%,var(--aq-blue));--ws-hover-border:var(--aq-blue);--ws-focus:var(--aq-blue)}
+#trading:not(.aqre-active) .t-top{--ws-bg:#edf2f9;--ws-fg:#2f4c78;--ws-border:#c6d3e6;--ws-hover:#e0e9f5;--ws-active:#d4e0f0;--ws-hover-border:#2c597d;--ws-focus:#2c597d}
 .shell .top>.hq-workspaces-button,
 #athlete .a-top .hq-workspaces-button,
 #trading.aqre-active .aq-top>.hq-workspaces-button,
 #trading .t-top>.hq-workspaces-button{
  display:inline-flex;align-items:center;justify-content:center;gap:7px;
  flex:0 0 auto;min-width:0;min-height:40px;height:40px;
- padding:0 12px;box-sizing:border-box;border:1px solid #a39f93;border-radius:7px;
- background:#ebe8de;color:#191b1b;font:600 12px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+ padding:0 12px;box-sizing:border-box;border:1px solid var(--ws-border);border-radius:7px;
+ background:var(--ws-bg);color:var(--ws-fg);font:600 12px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
  white-space:nowrap;cursor:pointer;box-shadow:none;
 }
 .shell .top>.hq-workspaces-button:hover,
 #athlete .a-top .hq-workspaces-button:hover,
 #trading.aqre-active .aq-top>.hq-workspaces-button:hover,
-#trading .t-top>.hq-workspaces-button:hover{background:#dedacf;color:#191b1b;border-color:#777a71}
+#trading .t-top>.hq-workspaces-button:hover{background:var(--ws-hover);color:var(--ws-fg);border-color:var(--ws-hover-border)}
 .shell .top>.hq-workspaces-button:active,
 #athlete .a-top .hq-workspaces-button:active,
 #trading.aqre-active .aq-top>.hq-workspaces-button:active,
-#trading .t-top>.hq-workspaces-button:active{background:#d1cdc1}
+#trading .t-top>.hq-workspaces-button:active{background:var(--ws-active);color:var(--ws-fg)}
 .shell .top>.hq-workspaces-button:focus-visible,
 #athlete .a-top .hq-workspaces-button:focus-visible,
 #trading.aqre-active .aq-top>.hq-workspaces-button:focus-visible,
-#trading .t-top>.hq-workspaces-button:focus-visible{outline:2px solid #7694bd;outline-offset:3px}
+#trading .t-top>.hq-workspaces-button:focus-visible{outline:2px solid var(--ws-focus);outline-offset:3px}
 .shell .top .hq-workspaces-button svg,
 #athlete .a-top .hq-workspaces-button svg,
 #trading .hq-workspaces-button svg{width:16px;height:16px;flex:0 0 16px;color:inherit;display:block}

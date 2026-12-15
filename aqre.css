@@ -161,3 +161,38 @@
 #trading.aqre-light .aq-chart-grid i{border-color:#bdcadb}
 #trading.aqre-light .aq-kv>div{border-color:#dbe2ed}
 @media(max-width:720px){#trading .aq11-controls small{margin-left:0;flex-basis:100%}#trading .aq11-controls button,#trading .aq11-top button{min-height:44px}#trading .aq11-top button{padding:6px!important}#trading .aq11-top .aq11-theme{display:none}#trading .aq11-form{gap:16px}#trading .aq11-range input{height:36px}#trading .aq11-radio{min-height:44px}#trading .aq11-heading{align-items:flex-start}#trading .aq11-table th,#trading .aq11-table td{font-size:11px}#trading .aq11-heat th,#trading .aq11-heat td{min-width:43px}}
+
+/* V1.0 live research visualizations, additive to the original AQRE design. */
+#trading .aqv-source{font-size:10px!important;color:var(--aq-muted);margin:12px 0 0!important;overflow-wrap:anywhere}
+#trading .aqv-stack{height:12px;display:flex;overflow:hidden;background:var(--aq-bg);border-radius:5px;margin:12px 0;gap:2px}
+#trading .aqv-stack i{display:block;height:100%;min-width:0}
+#trading .aqv-legend{display:flex;flex-wrap:wrap;gap:9px 15px;font-size:11px;color:var(--aq-muted);margin:8px 0 14px}
+#trading .aqv-legend span{display:flex;align-items:center;gap:5px}
+#trading .aqv-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+#trading .aqv-legend b{color:var(--aq-text);font-weight:600}
+#trading.aqre-active .aqv-svg{display:block;width:100%;min-width:420px;height:auto;color:var(--aq-muted)}
+#trading .aqv-panel{overflow:hidden;min-width:0}
+#trading .aqv-coregrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(27px,1fr));gap:5px;margin:10px 0}
+#trading .aqv-core{height:48px;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;border:1px solid;border-radius:5px;background:var(--aq-bg);padding:4px 1px;color:var(--aq-text)}
+#trading .aqv-core i{position:absolute;bottom:0;left:0;right:0;z-index:-1;opacity:.28}
+#trading .aqv-core span,#trading .aqv-core b{font-size:9px;font-variant-numeric:tabular-nums}
+#trading .aqv-core b{font-weight:500}
+#trading .aqv-lineage{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap;margin:8px 0 12px}
+#trading .aqv-generation{min-width:140px;flex:1 1 155px;display:flex;flex-direction:column;gap:7px;border:1px solid var(--aq-border);border-radius:9px;padding:12px;background:var(--aq-bg);overflow:hidden}
+#trading .aqv-generation>span{color:var(--aq-blue);font-size:10px;font-weight:700;letter-spacing:.08em}
+#trading .aqv-generation>strong{font-size:15px;font-weight:600}
+#trading .aqv-generation>small{font-size:11px;line-height:1.45;color:var(--aq-muted);overflow-wrap:anywhere}
+#trading .aqv-generation .aqv-legend{margin:0 0 6px;font-size:10px;gap:5px}
+#trading .aqv-generation .aqv-stack{margin:3px 0}
+#trading .aqv-line-arrow{align-self:center;color:var(--aq-muted);font-size:18px}
+#trading .aqv-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+#trading .aqv-filters label,#trading .aqv-report-select{display:grid;gap:5px;color:var(--aq-muted);font-size:12px}
+#trading.aqre-active .aqv-filters input,#trading.aqre-active .aqv-filters select,#trading.aqre-active .aqv-report-select select{width:100%;min-height:40px;font:inherit;color:var(--aq-text);background:var(--aq-bg);border:1px solid var(--aq-border);border-radius:7px;padding:8px;min-width:0}
+#trading .aqv-filters label:first-child{grid-column:span 2}
+#trading .aqv-job{color:var(--aq-blue)!important;white-space:nowrap;min-height:32px;font-variant-numeric:tabular-nums}
+#trading .aqv-panel .aq11-table{margin:12px 0}
+#trading .aqv-panel .aq11-table td{vertical-align:top}
+#trading .aqv-panel .aq11-table th{white-space:nowrap}
+#trading .aqv-panel .aq11-table td{min-width:75px}
+#trading .aqv-panel .aq11-actions>span{font-size:12px;color:var(--aq-muted)}
+@media(max-width:720px){#trading .aqv-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#trading .aqv-filters label:first-child{grid-column:1/-1}#trading .aqv-lineage{flex-direction:column}#trading .aqv-line-arrow{transform:rotate(90deg)}#trading .aqv-generation{flex:auto;min-width:0}#trading .aqv-coregrid{grid-template-columns:repeat(10,minmax(0,1fr))}#trading .aqv-core{height:40px}#trading .aqv-core span,#trading .aqv-core b{font-size:8px}#trading .aqv-panel .aq11-table td{font-size:11px}}

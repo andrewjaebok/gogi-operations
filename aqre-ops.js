@@ -12,7 +12,7 @@ const link=(id,t)=>'<button type="button" class="aq-link" data-aqre="'+id+'">'+E
 const stateName={research_running:'Researching',researching:'Researching',collecting:'Collecting market data',idle:'Idle',awaiting_new_research_direction:'Awaiting new research direction',waiting_for_data:'Waiting for data',insufficient_data:'Waiting for data',resource_limited:'Resource-limited',paused:'Paused',collection_only:'Collection only',stopped:'Stopped',stopped_completed:'Stopped · completed',stopped_by_operator:'Stopped by operator',stopped_error:'Stopped · error',daily_budget_reached:'Legacy attempt cap reported',daily_budget_or_queue_exhausted:'Legacy cap or queue exhausted'};
 const elapsed=x=>F(x)&&x>=0?Math.floor(x/3600)+'h '+Math.floor(x%3600/60)+'m '+Math.floor(x%60)+'s':'Unavailable';
 function status(d){const o=d.operation||{},directorFresh=fresh(o.updated_at,480000),workerFresh=fresh(d.resourceAt,180000),basicFresh=d.basic?.enabled===true&&fresh(d.basic.captured_at||d.basic.received_at,180000)&&fresh(d.basic.received_at,180000);return {directorFresh,workerFresh,basicFresh,online:workerFresh||basicFresh,code:o.status,label:o.status?(stateName[o.status]||'Unrecognized status: '+o.status):'Unavailable'}}
-function versionRows(d){const o=d.operation||{},v=obj(o.versions);return [['Scheduler core',v.scheduler_core||o.version||'Unavailable'],['Research extension',v.research_extension||'Unavailable · V1.2 owner-reported'],['Operations version',v.operations||'Unavailable · V1.0.3 owner-reported'],['Workstation HQ integration',v.hq_integration||'Unavailable · 1.2.2 owner-reported'],['HQ frontend','1.2.5']]}
+function versionRows(d){const o=d.operation||{},v=obj(o.versions);return [['Scheduler core',v.scheduler_core||o.version||'Unavailable'],['Research extension',v.research_extension||'Unavailable · V1.2 owner-reported'],['Operations version',v.operations||'Unavailable · V1.0.3 owner-reported'],['Workstation HQ integration',v.hq_integration||'Unavailable · 1.2.2 owner-reported'],['HQ frontend','1.2.6']]}
 function aiState(o,fresh){
  const v=String(o?.versions?.research_extension||'');
  const configured=/^2\.5\.\d+$/.test(v);
@@ -93,12 +93,92 @@ function aiIntelligence(detail=false){
  panel('AI-directed cohort research','Loaded experiment records for opportunity_cohort_v25 only; not all AI decisions',tbl(['Asset','Experiment','Status','Outcome','Finished'],related.slice(0,20).map(x=>[x.spec?.asset,x.fingerprint?.slice(0,12),x.status,x.outcome,when(x.finished_at)])))+
  panel('AI decisions and findings','Detailed AI decision records remain local in the current integration','<p class="aq-note">Detailed AI decision history is not synchronized; cumulative usage counters are shown above when supplied. Consult the local V2.5 report for reviewed proposals, admission outcomes, and completed inference metrics. No prompt text or raw model output is uploaded by this dashboard.</p>');
 }
-function command(compact=false){const d=get(),o=d.operation||{},r=d.resource||{},s=status(d),j=arr(d.jobs),c=obj(d.counts),active=j.filter(x=>x.status==='running'),ws=arr(r.workers),last=j.filter(x=>x.status==='completed'&&Number.isFinite(Date.parse(x.finished_at))).sort((a,b)=>Date.parse(b.finished_at)-Date.parse(a.finished_at))[0],direction=obj(o.research_context);
-const lastText=last?[last.spec?.asset,last.spec?.family,last.outcome].filter(Boolean).join(' · ')+' · '+when(last.finished_at):'Unavailable';
+
+ // Director timings are browser observations; experiments use recorded execution timestamps.
+ const activityLabels={
+ collection:['Collecting market data','Gather completed Kraken candles and order-book snapshots so research uses fresh market evidence.','Check data coverage and prepare the next eligible research activity.'],
+ ai_review:['Reviewing research with Qwen','Analyze prior results and market evidence to identify materially different hypotheses.','Validate proposed research designs before running experiments.'],
+ proposal_validation:['Validating a research proposal','Check whether the proposed design is distinct, eligible and implementable.','Admit valid experiments or return rejected proposals for revision.'],
+ quantitative_research:['Running quantitative experiments','Backtest registered research designs against historical evidence and evaluate their economic viability.','Evaluate results against the research gates.'],
+ results_review:['Evaluating research results','Compare measured outcomes against qualification and evidence requirements.','Use findings to inform the next research direction.'],
+ awaiting_direction:['Awaiting an eligible research direction','Wait for a new evidence-backed proposal or an eligible retry.','Review evidence and retry only when eligible.'],
+ waiting_data:['Waiting for sufficient market data','Allow data coverage to meet the requirements of the next experiment.','Resume eligible experiments when the data gate is satisfied.'],
+ resource_limited:['Waiting for workstation resources','Protect system CPU, RAM or storage limits before launching more work.','Recheck resources before admitting work.'],
+ idle:['Idle between activities','No active director computation is reported.','Wait for the next eligible activity.'],
+ paused:['Research paused','Research execution is paused.','Resume only when directed.'],
+ stopped:['Research stopped','The director reports that execution has stopped.','Check the reported reason before restarting.'],
+ legacy_limit:['Research limit reported','The director reports a legacy attempt limit or exhausted queue.','Check the attempt policy and eligible queue.']
+ };
+ const activityTime=x=>{const n=Date.parse(x);return Number.isFinite(n)?n:null};
+ const cleanActivity=x=>typeof x==='string'&&!/^(unavailable|not reported|none)$/i.test(x.trim())?x.trim().slice(0,500):'';
+ function activityMeaning(stage,comp,blocker){
+  if(stage==='awaiting_direction'&&/retry backoff|backoff/i.test(blocker||''))return ['Waiting for local AI retry','The director is in a retry cooldown before attempting another local AI review.','Retry the review when the cooldown allows.'];
+  return activityLabels[stage]||['Research activity not classified','The director has not reported enough information to explain its activity.','Wait for a clearer director update.'];
+ }
+ const actKey=()=>session?.user?.id?'aqre-director-observations-v1:'+session.user.id:null;
+ let observations=[],observationsOwner=null;
+ function readObservations(){
+  const k=actKey();
+  if(!k){observations=[];observationsOwner=null;return []}
+  if(observationsOwner!==k){observations=[];observationsOwner=k}
+  try{const raw=localStorage.getItem(k);if(raw){const list=JSON.parse(raw);if(Array.isArray(list))observations=list.filter(x=>x&&F(x.first)&&F(x.last)&&x.last>=x.first&&typeof x.key==='string').slice(0,50)}}catch{}
+  return observations;
+ }
+ function observeActivity(){
+  const d=get(),o=d.operation||{},c=obj(o.research_context),stamp=activityTime(d.operationAt);
+  if(!actKey()||d.queryError||!status(d).directorFresh||stamp===null||!fresh(d.operationAt,180000))return;
+  const stage=directorStage(o,true),computation=cleanActivity(c.current_computation),blocker=cleanActivity(c.blocking_reason);
+  if(!stage)return;
+  const label=activityMeaning(stage,computation,blocker)[0],signature=JSON.stringify([stage,o.status,computation,label,stage==='collection'?String(o.cycles??''):'']);
+  const history=readObservations(),last=history[0];
+  if(last&&stamp<=last.last)return;
+  const continuous=last&&stamp-last.last<=180000;
+  if(continuous&&last.key===signature&&!last.end)last.last=stamp;
+  else{if(last&&!last.end){last.end=continuous?stamp:last.last;last.gap=!continuous}history.unshift({key:signature,stage,label,computation,first:stamp,last:stamp})}
+  observations=history.slice(0,50);
+  try{localStorage.setItem(actKey(),JSON.stringify(observations))}catch{}
+ }
+ function duration(ms){
+  if(!F(ms)||ms<0)return 'Not timed';
+  let n=Math.floor(ms/1000);
+  if(n<60)return n+'s';
+  let h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;
+  return h?h+'h '+m+'m '+String(s).padStart(2,'0')+'s':m+'m '+String(s).padStart(2,'0')+'s';
+ }
+ function tickActivity(){
+  const now=Date.now();
+  for(const el of document.querySelectorAll('#trading.aqre-active [data-aq-activity-first]')){
+   const start=Number(el.dataset.aqActivityFirst),last=Number(el.dataset.aqActivityLast);
+   if(!F(start)||!F(last))continue;
+   const live=now-last<180000&&now-last>=-120000;
+   el.textContent=duration(live?Math.max(0,now-start):Math.max(0,last-start));
+   const state=el.parentElement?.querySelector('.aqops-timer-status');
+   if(state)state.textContent=live?'Observed since first report in this browser':'Last confirmed observation · telemetry stale';
+   el.classList.toggle('aqops-time-stale',!live);
+  }
+ }
+ function recentActivity(d,compact){
+  const previous=readObservations().filter(x=>F(x.end)&&x.end>=x.first&&Math.abs(x.end)<=8640000000000000).slice(0,compact?4:12);
+  const completed=arr(d.recentJobs||d.jobs).filter(x=>['completed','failed','interrupted'].includes(x.status)&&activityTime(x.started_at)!==null&&activityTime(x.finished_at)!==null&&activityTime(x.finished_at)>=activityTime(x.started_at)).sort((a,b)=>activityTime(b.finished_at)-activityTime(a.finished_at)).slice(0,compact?4:12);
+  const items=(list,empty)=>list.length?'<div class="aqops-history-list">'+list.join('')+'</div>':'<p class="aq-note">'+E(empty)+'</p>';
+  const row=(name,desc,time)=>'<div class="aqops-history-row"><div><strong>'+E(name)+'</strong><small>'+E(desc)+'</small></div><b>'+E(time)+'</b></div>';
+  return '<div class="aqops-activity-history"><div><h3>Previous director activities</h3><p>Observed by this browser · not exact runtimes</p>'+items(previous.map(x=>row(x.label||'Director activity',(x.computation&&x.computation!==x.label?x.computation+' · ':'')+when(new Date(x.end).toISOString())+(x.gap?' · observation interrupted':' · state changed'),(x.end===x.first?'Single observation':'~'+duration(x.end-x.first)))),'History begins when this portal observes a director activity change.')+'</div><div><h3>Recent experiments</h3><p>Workstation-recorded start and finish times</p>'+items(completed.map(x=>row([x.spec?.asset,String(x.spec?.family||'Experiment').replace(/_/g,' ')].filter(Boolean).join(' · '),[x.status,when(x.finished_at)].join(' · '),duration(activityTime(x.finished_at)-activityTime(x.started_at)))),'No timed experiment records synchronized yet.')+'</div></div>';
+ }
+ function activityPanel(d,live,compact){
+  const o=d.operation||{},c=obj(o.research_context),stage=directorStage(o,live),comp=cleanActivity(c.current_computation),blocker=cleanActivity(c.blocking_reason),objective=cleanActivity(c.current_objective),next=cleanActivity(c.next_direction);
+  const [title,purpose,typical]=activityMeaning(stage,comp,blocker),active=['collection','ai_review','proposal_validation','quantitative_research','results_review'].includes(stage);
+  const stamp=activityTime(d.operationAt),current=readObservations()[0],known=live&&current&&!current.end&&current.last===stamp&&stamp!==null&&fresh(d.operationAt,180000);
+  const timer=known?'<strong class="aqops-time-value" data-aq-activity-first="'+current.first+'" data-aq-activity-last="'+current.last+'">'+E(duration(Math.max(0,Date.now()-current.first)))+'</strong><small class="aqops-timer-status">Observed since first report in this browser</small>':'<strong class="aqops-time-value">—</strong><small class="aqops-timer-status">'+E(live?'Waiting for a timed observation':'Live timer unavailable · telemetry stale or missing')+'</small>';
+  const detail=live?'<div class="aqops-activity-details"><div><span>WHY THIS MATTERS</span><p>'+E(objective||purpose)+'</p></div><div><span>'+(next?'NEXT REPORTED ACTION':'TYPICAL NEXT STEP')+'</span><p>'+E(next||typical)+'</p></div>'+(blocker?'<div class="aqops-activity-blocker"><span>REPORTED BLOCKER</span><p>'+E(blocker)+'</p></div>':'')+'</div>':'<p class="aq-note">The next fresh director update will establish the current activity.</p>';
+  return '<div class="aqops-activity-card"><div class="aqops-activity-head"><div><span class="aqops-activity-eyebrow">CURRENT ACTIVITY</span><h3>'+E(live?title:'Awaiting current director status')+'</h3>'+(live&&comp?'<p>'+E(comp)+'</p>':'')+'</div><div class="aqops-activity-timer"><span>'+E(active?'OBSERVED ELAPSED TIME':'TIME IN REPORTED STATE')+'</span>'+timer+'</div></div>'+detail+'</div>'+recentActivity(d,compact);
+ }
+
+function command(compact=false){const d=get(),o=d.operation||{},r=d.resource||{},s=status(d),j=arr(d.jobs),c=obj(d.counts),active=j.filter(x=>x.status==='running'),ws=arr(r.workers);
+
 const workers=ws.map(w=>{const match=j.find(x=>x.fingerprint===w.fingerprint)||{},sp=obj(match.spec);return [w.fingerprint?.slice(0,12)||'Unavailable',sp.asset,sp.family,sp.hypothesis,elapsed(w.elapsed_seconds),unit(w.cpu_normalized_percent,'%')]});
 const reported=active.filter(x=>!ws.some(w=>w.fingerprint===x.fingerprint)).map(x=>[x.fingerprint?.slice(0,12),x.spec?.asset,x.spec?.family,x.spec?.hypothesis,'Not sampled','Unavailable']);
 const live=s.directorFresh&&!d.queryError;const counts=['running','queued','completed','failed','interrupted'].map(k=>'<div class="aq-metric"><div class="aq-metric-label">'+E(k)+'</div><strong>'+E(N(c[k]))+'</strong><span>Campaign count</span></div>').join('');
-return panel('Research command center','Operational visibility · no estimated progress or completion time','<div class="aqops-status"><div><span>RESEARCH DIRECTOR</span><strong>'+E(live?(aiState(o,live).reasoning?'AI reasoning':s.label):'Research state unavailable / stale')+'</strong><small>'+E(s.online?'Workstation telemetry recent':'Workstation telemetry stale or unavailable')+'</small></div><div><span>ACTIVE WORKERS</span><strong>'+E(s.workerFresh?N(r.worker_count):'Unavailable')+'</strong><small>'+E(s.workerFresh?'Sampled resource telemetry':'Last sample not current')+'</small></div></div>'+stageMap(o,live)+'<div class="aq-metrics aqops-counts">'+counts+'</div>'+(compact?rows([['Current computation',live?(direction.current_computation||'No active computation reported'):'Unavailable'],['Reason / blocker',live?direction.blocking_reason:'Unavailable'],['Next research direction',live?direction.next_direction:'Unavailable']])+ '<div class="aq11-actions">'+link('research','Full research activity')+link('settings','Workload settings')+'</div>':tbl(['Experiment','Asset','Research family','Hypothesis','Elapsed at sample','Worker CPU'],s.workerFresh?[...workers,...(s.directorFresh?reported:[])]:s.directorFresh?active.map(x=>[x.fingerprint?.slice(0,12),x.spec?.asset,x.spec?.family,x.spec?.hypothesis,'Not sampled','Unavailable']):[])+rows([['Experiment detail coverage',F(c.completed)?N(j.filter(x=>x.status==='completed').length)+' / '+N(c.completed)+' reported completed records':'Unavailable'],['Current computation',s.directorFresh?(direction.current_computation||(active.length?'Running registered experiments':s.code==='collecting'?'Market collection':s.code==='awaiting_new_research_direction'?'No eligible research reported; awaiting direction':'Unavailable')):'Unavailable · stale director'],['Last completed experiment (loaded records)',lastText],['Last meaningful finding',direction.last_meaningful_finding||'Unavailable · no explicit finding designation'],['Current research objective',direction.current_objective],['Next planned direction',direction.next_direction||'Unavailable · no plan synchronized'],['Research attempts today',N(o.daily_attempts)],['Attempt policy',o.attempt_policy==='unlimited_eligible'?'Unlimited eligible attempts · workstation reported':'Unlimited eligible attempts requested · not confirmed'],['Basic telemetry received',when(d.basic?.received_at)],['Detailed resource received',when(d.resourceReceived)],['Director update',when(o.updated_at)]])+ '<div class="aq11-actions">'+link('research','Experiment details')+link('settings','Workload settings')+'</div>'),'aqops-command')}
+return panel('Research command center','Operational visibility · no estimated progress or completion time','<div class="aqops-status"><div><span>RESEARCH DIRECTOR</span><strong>'+E(live?(aiState(o,live).reasoning?'AI reasoning':s.label):'Research state unavailable / stale')+'</strong><small>'+E(s.online?'Workstation telemetry recent':'Workstation telemetry stale or unavailable')+'</small></div><div><span>ACTIVE WORKERS</span><strong>'+E(s.workerFresh?N(r.worker_count):'Unavailable')+'</strong><small>'+E(s.workerFresh?'Sampled resource telemetry':'Last sample not current')+'</small></div></div>'+stageMap(o,live)+'<div class="aq-metrics aqops-counts">'+counts+'</div>'+activityPanel(d,live,compact)+(compact? '<div class="aq11-actions">'+link('research','Full research activity')+link('settings','Workload settings')+'</div>':tbl(['Experiment','Asset','Research family','Hypothesis','Elapsed at sample','Worker CPU'],s.workerFresh?[...workers,...(s.directorFresh?reported:[])]:s.directorFresh?active.map(x=>[x.fingerprint?.slice(0,12),x.spec?.asset,x.spec?.family,x.spec?.hypothesis,'Not sampled','Unavailable']):[])+rows([['Experiment detail coverage',F(c.completed)?N(j.filter(x=>x.status==='completed').length)+' / '+N(c.completed)+' reported completed records':'Unavailable'],...(cleanActivity(o.research_context?.last_meaningful_finding)?[['Last meaningful finding',o.research_context.last_meaningful_finding]]:[]),['Research attempts today',N(o.daily_attempts)],['Attempt policy',o.attempt_policy==='unlimited_eligible'?'Unlimited eligible attempts · workstation reported':'Unlimited eligible attempts requested · not confirmed'],['Basic telemetry received',when(d.basic?.received_at)],['Detailed resource received',when(d.resourceReceived)],['Director update',when(o.updated_at)]])+ '<div class="aq11-actions">'+link('research','Experiment details')+link('settings','Workload settings')+'</div>'),'aqops-command')}
 function stagnation(){const d=get(),o=d.operation||{},s=status(d),j=arr(d.jobs),r=d.resource||{},alerts=[];
 if(!s.directorFresh)alerts.push(['Research status not current','The director has not reported recently.','Check the existing unattended controller and its sync log.']);
 if(s.directorFresh&&o.status==='awaiting_new_research_direction'&&o.retryable_remaining===0){const a=aiState(o,s.directorFresh&&!d.queryError);alerts.push([a.configured?a.label:'Eligible queue exhausted',o.research_context?.blocking_reason||'Director reports awaiting a new research direction and zero retryable jobs.',o.research_context?.next_direction||'Review rejected mechanisms and register a materially new hypothesis.']);}
@@ -123,6 +203,6 @@ function validate(p){if(!modes.includes(p.mode))return 'Invalid operating mode';
 function action(id){if(!['ops-save','ops-export'].includes(id))return false;const p=loadDraft(),err=validate(p),el=document.getElementById('aqops-save');if(err){if(el)el.textContent=err;return true}if(id==='ops-save'){try{localStorage.setItem(key(),JSON.stringify(p));if(el)el.textContent='Saved in this browser only. Workstation unchanged.'}catch{if(el)el.textContent='Local storage unavailable. Export the draft instead.'}}else{const data={...p,schema_version:1,status:'local_draft_not_applied',attempt_policy:'unlimited_eligible',live_trading:false,remote_execution:false},u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='aqre-workload-draft-v1.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);if(el)el.textContent='Exported a local draft; not sent to workstation.'}return true}
 function trader(){const d=get(),t=obj(d.summary?.trader_intelligence),valid=t.schema_version===1&&t.basis==='historical_trader_aggregate';const behavior=arr(t.behavior),performance=arr(t.asset_direction),transfer=arr(t.transfer_experiments);const body=valid?rows([['Source as of',when(t.as_of)],['Accounts analyzed',N(t.account_count)],['Observed trades',N(t.trade_count)],['Data basis','Historical trader aggregate · not strategy P&L or AQRE revenue']])+tbl(['Cohort','Trades','Median hold (min)','P90 hold (min)','Maker share (%)'],behavior.map(x=>[x.cohort,N(x.trade_count),N(x.median_hold_minutes),N(x.p90_hold_minutes),N(x.maker_share_pct)]))+tbl(['Asset','Direction','Trades','Historical net USD','Historical win rate (%)'],performance.map(x=>[x.asset,x.direction,N(x.trade_count),N(x.historical_net_usd),N(x.win_rate_pct)]))+'<h2>Transfer experiments · simulated strategy performance</h2>'+tbl(['Experiment','Asset','Direction','Outcome','Net USD (simulation)','Profit factor','Realized R:R'],transfer.map(x=>[x.experiment_id,x.asset,x.direction,x.outcome,N(x.simulated_net_usd),N(x.profit_factor),N(x.realized_rr)])):'<div class="aq11-empty"><strong>Awaiting approved V1.2 aggregate schema</strong><span>No trader aggregates synchronized. Historical trader returns, transfer simulations and actual project revenue remain separate.</span></div>';return panel('Trader intelligence','V1.2 · aggregate historical behavior only',body+'<p class="aq-note">No raw fills, wallet addresses, individual execution records or private research archives. W05 details require approved aggregate cohort data.</p>')}
 function versions(){return panel('Version and synchronization status','Independent version fields · no inference from core version',rows(versionRows(get())))}
-function reset(){draft=null;loadedOwner=null}
-return {command,stagnation,roadmap,config,trader,versions,change,action,reset,status,validate,aiIntelligence};
+function reset(){draft=null;loadedOwner=null;observations=[];observationsOwner=null}
+return {command,observeActivity,tickActivity,stagnation,roadmap,config,trader,versions,change,action,reset,status,validate,aiIntelligence};
 })();

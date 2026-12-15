@@ -196,3 +196,49 @@
 #trading .aqv-panel .aq11-table td{min-width:75px}
 #trading .aqv-panel .aq11-actions>span{font-size:12px;color:var(--aq-muted)}
 @media(max-width:720px){#trading .aqv-filters{grid-template-columns:repeat(2,minmax(0,1fr))}#trading .aqv-filters label:first-child{grid-column:1/-1}#trading .aqv-lineage{flex-direction:column}#trading .aqv-line-arrow{transform:rotate(90deg)}#trading .aqv-generation{flex:auto;min-width:0}#trading .aqv-coregrid{grid-template-columns:repeat(10,minmax(0,1fr))}#trading .aqv-core{height:40px}#trading .aqv-core span,#trading .aqv-core b{font-size:8px}#trading .aqv-panel .aq11-table td{font-size:11px}}
+
+
+/* Chart readability: isolate AQRE from shared business table/control colors. */
+#trading.aqre-active{
+ --aq-chart-surface:var(--aq-bg);
+ --aq-chart-head:#222e3d;
+ --aq-chart-track:#344050;
+ --aq-chart-hover:#263445;
+ --aq-chart-scroll:#516277;
+ --aq-chart-grid:#3a495d;
+}
+#trading.aqre-active.aqre-light{
+ --aq-chart-head:#eaf0f6;
+ --aq-chart-track:#d8e0ea;
+ --aq-chart-hover:#e4edf8;
+ --aq-chart-scroll:#8e9fb5;
+ --aq-chart-grid:#c5d1df;
+}
+#trading.aqre-active table{background:transparent;color:var(--aq-text);border-color:var(--aq-border)}
+#trading.aqre-active th{background:var(--aq-chart-head);color:var(--aq-text);border-color:var(--aq-border)}
+#trading.aqre-active td{background:transparent;color:var(--aq-text);border-color:var(--aq-border)}
+#trading.aqre-active .aq11-heat th:first-child{background:var(--aq-chart-head);color:var(--aq-text)}
+#trading.aqre-active .aq11-details{color:var(--aq-muted)}
+#trading.aqre-active .aq11-details>summary{background:var(--aq-chart-head);color:var(--aq-text);border:1px solid var(--aq-border);border-radius:6px;padding:8px 10px;min-height:34px}
+#trading.aqre-active .aq11-details>summary:hover{background:var(--aq-chart-hover)}
+#trading.aqre-active .aq11-details[open]>summary{margin-bottom:8px}
+#trading.aqre-active .aq11-details>summary:focus-visible{outline:2px solid var(--aq-blue);outline-offset:2px}
+#trading.aqre-active .aq11-chart-scroll,
+#trading.aqre-active .aq11-table{background:transparent;scrollbar-color:var(--aq-chart-scroll) var(--aq-chart-surface);scrollbar-width:thin}
+#trading.aqre-active .aq11-chart-scroll::-webkit-scrollbar,
+#trading.aqre-active .aq11-table::-webkit-scrollbar{height:9px;width:9px}
+#trading.aqre-active .aq11-chart-scroll::-webkit-scrollbar-track,
+#trading.aqre-active .aq11-table::-webkit-scrollbar-track{background:var(--aq-chart-surface);border-radius:5px}
+#trading.aqre-active .aq11-chart-scroll::-webkit-scrollbar-thumb,
+#trading.aqre-active .aq11-table::-webkit-scrollbar-thumb{background:var(--aq-chart-scroll);border:2px solid var(--aq-chart-surface);border-radius:5px}
+#trading.aqre-active .aq11-svg,#trading.aqre-active .aqv-svg{color:var(--aq-muted)}
+#trading.aqre-active .aq-track{background:var(--aq-chart-track)}
+#trading.aqre-active .aq-chart{border-color:var(--aq-chart-grid)}
+#trading.aqre-active .aq-chart-grid i{border-color:var(--aq-chart-grid)}
+#trading.aqre-active :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){background:var(--aq-chart-surface);color:var(--aq-text);border-color:var(--aq-border)}
+#trading.aqre-active select option{background:var(--aq-panel);color:var(--aq-text)}
+#trading.aqre-active input[type=range]{background:transparent;border:0;accent-color:var(--aq-blue)}
+#trading.aqre-active progress{appearance:none;background:var(--aq-chart-track);border:0;border-radius:6px;overflow:hidden;accent-color:var(--aq-blue)}
+#trading.aqre-active progress::-webkit-progress-bar{background:var(--aq-chart-track)}
+#trading.aqre-active progress::-webkit-progress-value{background:var(--aq-blue)}
+#trading.aqre-active progress::-moz-progress-bar{background:var(--aq-blue)}

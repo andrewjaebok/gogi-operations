@@ -1,0 +1,66 @@
+/* One shared workspace entry point; no data or theme changes. */
+.shell .top>.hq-workspaces-button,
+#athlete .a-top .hq-workspaces-button,
+#trading.aqre-active .aq-top>.hq-workspaces-button,
+#trading .t-top>.hq-workspaces-button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ flex:0 0 auto;min-width:0;min-height:40px;height:40px;
+ padding:0 12px;box-sizing:border-box;border:1px solid #a39f93;border-radius:7px;
+ background:#ebe8de;color:#191b1b;font:600 12px/1.2 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+ white-space:nowrap;cursor:pointer;box-shadow:none;
+}
+.shell .top>.hq-workspaces-button:hover,
+#athlete .a-top .hq-workspaces-button:hover,
+#trading.aqre-active .aq-top>.hq-workspaces-button:hover,
+#trading .t-top>.hq-workspaces-button:hover{background:#dedacf;color:#191b1b;border-color:#777a71}
+.shell .top>.hq-workspaces-button:active,
+#athlete .a-top .hq-workspaces-button:active,
+#trading.aqre-active .aq-top>.hq-workspaces-button:active,
+#trading .t-top>.hq-workspaces-button:active{background:#d1cdc1}
+.shell .top>.hq-workspaces-button:focus-visible,
+#athlete .a-top .hq-workspaces-button:focus-visible,
+#trading.aqre-active .aq-top>.hq-workspaces-button:focus-visible,
+#trading .t-top>.hq-workspaces-button:focus-visible{outline:2px solid #7694bd;outline-offset:3px}
+.shell .top .hq-workspaces-button svg,
+#athlete .a-top .hq-workspaces-button svg,
+#trading .hq-workspaces-button svg{width:16px;height:16px;flex:0 0 16px;color:inherit;display:block}
+.shell .top #breadcrumb{flex:1;min-width:0}
+.shell .top .top-actions{flex:0 1 auto;justify-content:flex-end}
+.shell .top>.hq-workspaces-button{margin-left:2px}
+#athlete .a-top>.a-row{margin-left:auto;flex-wrap:nowrap;gap:8px;justify-content:flex-end}
+#athlete .a-top>.a-row>.hq-workspaces-button{flex:0 0 auto;white-space:nowrap}
+#trading .aq-top>.hq-workspaces-button,#trading .t-top>.hq-workspaces-button{margin-left:auto}
+#trading .aq-top{flex-wrap:wrap}
+#trading .aq-top .aq-breadcrumb{min-width:80px}
+#trading .t-top{flex-wrap:wrap}
+#trading .t-top b{flex:1;min-width:0}
+@media(max-width:1050px) and (min-width:721px){
+ .shell .top{flex-wrap:wrap;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:7px 0}
+ .shell .top #breadcrumb{grid-column:1;grid-row:1}
+ .shell .top>.hq-workspaces-button{grid-column:2;grid-row:1;justify-self:end;margin:0}
+ .shell .top .top-actions{grid-column:1/-1;grid-row:2;justify-content:flex-end;flex-wrap:wrap}
+}
+@media(max-width:720px){
+ .shell .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:7px 0;position:sticky;top:0}
+ .shell .top #breadcrumb{grid-column:1;grid-row:1}
+ .shell .top>.hq-workspaces-button{grid-column:2;grid-row:1;justify-self:end;margin:0}
+ .shell .top .top-actions{grid-column:1/-1;grid-row:2;justify-content:flex-end;flex-wrap:wrap}
+ #trading .aq-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 8px}
+ #trading .aq-top>.aq-menu{grid-column:1;grid-row:1}
+ #trading .aq-top>.aq-breadcrumb{grid-column:2;grid-row:1;min-width:0}
+ #trading .aq-top>.hq-workspaces-button{grid-column:3;grid-row:1;justify-self:end;margin:0}
+ #trading .aq-top>.aq11-top{grid-column:1/-1;grid-row:2;justify-self:end}
+ #trading .aq-top>.aq-mode{display:none}
+ #trading .t-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;padding-inline:12px}
+ #trading .t-top>[data-trading=back]{grid-column:1;grid-row:1}
+ #trading .t-top>b{grid-column:2;grid-row:1;overflow-wrap:anywhere}
+ #trading .t-top>.hq-workspaces-button{grid-column:3;grid-row:1;justify-self:end;margin:0}
+ #trading .t-top>[data-trading=refresh]{grid-column:1/-1;grid-row:2;justify-self:end}
+ .shell .top>.hq-workspaces-button,#athlete .a-top .hq-workspaces-button,#trading.aqre-active .aq-top>.hq-workspaces-button,#trading .t-top>.hq-workspaces-button{min-height:44px;height:44px;padding:0 10px}
+}
+@media(max-width:360px){
+ #athlete .a-brand{font-size:11px}
+ #athlete .a-top>.a-row{gap:5px}
+ #athlete .a-top>.a-row>button:not(.hq-workspaces-button){padding-inline:8px}
+ #trading .t-top>[data-trading=back]{padding-inline:7px}
+}

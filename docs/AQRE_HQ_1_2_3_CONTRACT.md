@@ -1,0 +1,33 @@
+# AQRE HQ 1.2.3 — read-only workstation contract (v1)
+
+Use the existing unattended controller only. Keep AQRE HQ Research Sync disabled. No new scheduled task, background sync process, credentials, commands, orders, or OpenAI API calls. Keep the existing DPAPI token, worker ID, endpoints, RLS, and original payloads intact. This is an additive, optional telemetry contract accepted by aqre-research-sync (revision 4). Do not submit optional fields until they can be truthfully populated from actual engine state. No change to aqre-telemetry is needed.
+
+## Existing operation record (kind=operation, key=latest)
+Add optional top-level data fields only:
+- versions: {scheduler_core, research_extension, operations, hq_integration}. Each supplied value is a version string such as 1.0.0-beta.1, 1.2.0, 1.0.3, 1.2.2. Omit unknown fields.
+- attempt_policy: unlimited_eligible | legacy_limited | unknown. Report unlimited_eligible only when the engine actually removes its numeric daily attempt ceiling. Retain data, resource, duplicate and safety gates. daily_attempts remains a count, not a limit.
+- research_context: {current_computation, current_objective, next_direction, last_meaningful_finding, blocking_reason}. Each optional field is a short sanitized string (max 240 chars) or null. No identifiers, credentials, paths, URLs or private research text. Only label a finding meaningful when explicitly designated.
+- workload_confirmed: {schema_version:1, config_id, applied_at, mode, active_profile, next_transition_at, logical_cpu_limit, parallel_workers, research_ram_gib, min_system_ram_gib, min_free_disk_gib}. Include all fields; config_id = SHA-256 hex of locally applied config; timestamps ISO 8601 with offset; next_transition_at may be null. Numeric limits may be null if genuinely unknown, otherwise valid numbers. This is a read-only report of locally applied configuration, not an acknowledgment of an HQ-issued command.
+- Existing status values remain supported; new accepted values: researching, waiting_for_data, insufficient_data, resource_limited, paused, collection_only, stopped. Use actual semantics, never infer from supervisor alone.
+
+## Existing experiment and resource records
+Optional experiment data.spec.hypothesis: sanitized short string (max 240 chars). Retain fingerprint, status, spec, start/finish, failed gates and outcomes. Continue sending all eligible experiment families and worker fingerprints. Include per-worker elapsed_seconds, cpu_normalized_percent (normalized across total system logical CPUs), RSS GiB, affinity, and worker count if measured. Report unknown as null or omit. Fix any discrepancy between summary counts and individual experiment exports; do not invent zeros. Continue sending original operation and summary records and sanitized daily report data; do not copy the new optional extension fields into nested operation objects in daily/summary records. Send the optional fields only in the locations specified here.
+
+## Workload draft contract (local only)
+HQ exports aqre-workload-draft-v1.json, schema_version=1, status=local_draft_not_applied, attempt_policy=unlimited_eligible, live_trading=false, remote_execution=false. Review before engine-side implementation. No automatic import, remote settings or writes.
+- mode: Automatic | Light | Balanced | Performance | Collection Only | Paused
+- timezone: IANA string; weekday and weekend each have start/end local HH:MM, office/after profiles, each with profile (one of the five non-Automatic modes), logical_cpu_limit (1–256 integer), parallel_workers (0–64 integer), research_ram_gib (0.5–1024), cpu_target_percent (5–100). Engine must clamp to actual hardware and honor system reserves. CPU target and affinity cap have different meanings; do not treat either as proof of actual utilization.
+- min_system_ram_gib, min_free_disk_gib, storage (GB), daily/monthly API budget drafts, stagnation threshold. API remains disabled.
+- Proposed semantics: Automatic selects schedule profile. Explicit mode overrides schedule profile selection while time-slot resource caps remain applicable. Collection Only prevents new research; Paused prevents new research/collection while maintaining heartbeat; both safely checkpoint in-flight work, no forced data deletion. Agree on overnight windows, DST, resource gating and safe transition behavior before implementing. Report actual next transition; do not invent.
+- No remote command endpoint, no automatic application of exported drafts. Locally installed controller remains authoritative.
+
+## Trader aggregates (kind=summary, key=latest, optional data.trader_intelligence)
+Schema:
+{schema_version:1,basis:"historical_trader_aggregate",as_of:ISO timestamp,account_count:number|null,trade_count:number|null,
+behavior:[{cohort,trade_count,median_hold_minutes,p90_hold_minutes,maker_share_pct}],
+asset_direction:[{asset,direction,trade_count,historical_net_usd,win_rate_pct}],
+transfer_experiments:[{experiment_id,asset,direction,outcome,simulated_net_usd,profit_factor,realized_rr}]}
+All listed keys required for supplied aggregate objects. Arrays max 100 rows each. Numeric values nullable; counts nonnegative integers; percentages 0–100; minutes nonnegative. Cohort = all | other_public_cohort | W## (approved anonymous cohort labels only, no wallet mappings). Asset uppercase alphanumeric 2–10 chars, direction long|short|combined. Transfer experiment_id is research fingerprint (64 lower-case hex) or exp- followed by 1–32 lowercase letters/digits/hyphens; never a trader execution ID. Outcomes: completed|rejected|inconclusive|insufficient_data|pending|historical_candidate|failed. Net USD negative/positive allowed. Profit factor and realized R:R nonnegative or null. Maker share = share of observed trades by execution classification, explicitly document denominator on workstation. Holding duration only for matched observations. Use historical net only if methodology supports it; otherwise null. Transfer results are historical simulations, not trader returns, live trading, or AQRE income. Raw fills, addresses, timestamps of individual executions, private archives, private IDs and per-execution records are forbidden. Export only aggregated, approved data. No new endpoint or table.
+
+## Acceptance checks
+Both original endpoint acknowledgments succeed; resource and director timestamps advance; operation extension version and settings are reported truthfully; partial records are labeled; no second task/process or PowerShell popups; no data deletion, API cost or live trading. Test old and new payloads separately; do not relabel old V1.0 as V1.2. HQ reads owner-scoped data only. Report sample sanitized payload schema and actual sync result to HQ for verification.

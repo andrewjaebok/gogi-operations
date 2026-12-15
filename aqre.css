@@ -266,3 +266,18 @@
 #trading .aqops-panel .aq11-form{margin-top:18px;max-width:none}
 #trading .aqops-panel .aq11-table{margin:12px 0}
 @media(max-width:720px){#trading .aqops-counts{grid-template-columns:repeat(2,minmax(0,1fr))}#trading .aqops-status{grid-template-columns:1fr}#trading .aqops-fields{grid-template-columns:1fr}#trading .aqops-fields input,#trading .aqops-fields select{min-height:44px}}
+
+/* Homepage research lineage: four generations per page, no growing parent table. */
+#trading .aqv-lineage-compact{display:grid;gap:7px;min-width:0;max-height:300px;overflow:auto;overscroll-behavior:contain}
+#trading .aqv-compact-gen{min-width:0;border:1px solid var(--aq-border);border-radius:7px;background:var(--aq-bg);padding:8px 10px}
+#trading .aqv-compact-gen-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+#trading .aqv-compact-gen-head strong{font-weight:600;color:var(--aq-text)}
+#trading .aqv-compact-gen-head span{font-size:11px;color:var(--aq-muted)}
+#trading .aqv-compact-gen .aqv-stack{margin:6px 0;height:6px}
+#trading .aqv-compact-counts{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;color:var(--aq-muted);font-variant-numeric:tabular-nums}
+#trading .aqv-compact-counts span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+#trading .aqv-compact-counts i{width:6px;height:6px;border-radius:2px;display:inline-block}
+#trading .aqv-lineage-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;font-size:11px;color:var(--aq-muted)}
+#trading .aqv-lineage-nav button{border:1px solid var(--aq-border);background:var(--aq-bg);color:var(--aq-text);border-radius:6px;padding:7px 12px;font-size:11px;cursor:pointer}
+#trading .aqv-lineage-nav button:disabled{opacity:.45;cursor:default}
+@media(max-width:720px){#trading .aqv-lineage-nav button{min-height:44px}#trading .aqv-lineage-compact{max-height:300px}}

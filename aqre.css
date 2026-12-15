@@ -306,3 +306,30 @@
 #trading .aqops-health-unknown i{background:var(--aq-amber)}
 @media(max-width:1200px){#trading .aqops-stages{grid-template-columns:repeat(4,minmax(0,1fr))}#trading .aqops-ai-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#trading .aqops-stages{grid-template-columns:repeat(2,minmax(0,1fr))}#trading .aqops-ai-tiles{gap:7px}#trading .aqops-ai-tiles>div{padding:10px}}
+
+
+/* Current director activity and bounded timing history. */
+#trading .aqops-activity-card{background:var(--aq-bg);border:1px solid var(--aq-border);border-radius:10px;padding:16px;margin:14px 0 12px;min-width:0}
+#trading .aqops-activity-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,auto);align-items:start;gap:16px}
+#trading .aqops-activity-eyebrow,#trading .aqops-activity-timer>span,#trading .aqops-activity-details span{display:block;color:var(--aq-muted);font-size:10px;font-weight:700;letter-spacing:.08em;margin-bottom:6px}
+#trading .aqops-activity-head h3{font-size:clamp(19px,2vw,26px);line-height:1.2;margin:0 0 6px;color:var(--aq-text);overflow-wrap:anywhere}
+#trading .aqops-activity-head p,#trading .aqops-activity-details p{font-size:13px;line-height:1.55;color:var(--aq-text);margin:0;overflow-wrap:anywhere}
+#trading .aqops-activity-head p{color:var(--aq-muted)}
+#trading .aqops-activity-timer{min-width:0;padding:10px 12px;border:1px solid var(--aq-border);border-radius:8px;text-align:right}
+#trading .aqops-time-value{display:block;font-size:clamp(19px,2.2vw,28px);line-height:1.25;font-weight:650;font-variant-numeric:tabular-nums;color:var(--aq-mint)}
+#trading .aqops-time-value.aqops-time-stale{color:var(--aq-muted)}
+#trading .aqops-timer-status{display:block;font-size:10px;line-height:1.4;margin-top:4px;color:var(--aq-muted)}
+#trading .aqops-activity-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--aq-border)}
+#trading .aqops-activity-blocker{grid-column:1/-1;border-left:3px solid var(--aq-amber);padding:2px 10px}
+#trading .aqops-activity-blocker>span{color:var(--aq-amber)}
+#trading .aqops-activity-history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+#trading .aqops-activity-history>div{min-width:0;padding:12px;border:1px solid var(--aq-border);border-radius:9px;background:var(--aq-bg)}
+#trading .aqops-activity-history h3{font-size:14px;margin:0 0 4px;color:var(--aq-text)}
+#trading .aqops-activity-history>div>p{font-size:11px;color:var(--aq-muted);margin:0 0 10px;line-height:1.4}
+#trading .aqops-history-list{max-height:220px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--aq-chart-scroll) var(--aq-chart-surface)}
+#trading .aqops-history-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 2px;border-top:1px solid var(--aq-border)}
+#trading .aqops-history-row>div{min-width:0}
+#trading .aqops-history-row strong{display:block;font-size:12px;line-height:1.35;color:var(--aq-text);overflow-wrap:anywhere}
+#trading .aqops-history-row small{display:block;font-size:10px;line-height:1.5;margin-top:3px;color:var(--aq-muted);overflow-wrap:anywhere}
+#trading .aqops-history-row>b{font-size:12px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--aq-mint)}
+@media(max-width:720px){#trading .aqops-activity-head,#trading .aqops-activity-details,#trading .aqops-activity-history{grid-template-columns:1fr}#trading .aqops-activity-timer{text-align:left}#trading .aqops-activity-card{padding:12px}}

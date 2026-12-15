@@ -242,3 +242,27 @@
 #trading.aqre-active progress::-webkit-progress-bar{background:var(--aq-chart-track)}
 #trading.aqre-active progress::-webkit-progress-value{background:var(--aq-blue)}
 #trading.aqre-active progress::-moz-progress-bar{background:var(--aq-blue)}
+
+/* AQRE operational cards use existing palette and layout. */
+#trading .aqops-panel{min-width:0}
+#trading .aqops-command{margin-bottom:14px}
+#trading .aqops-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#trading .aqops-status>div{display:flex;flex-direction:column;gap:6px;background:var(--aq-bg);border:1px solid var(--aq-border);border-radius:9px;padding:14px}
+#trading .aqops-status span{font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--aq-muted)}
+#trading .aqops-status strong{font-size:clamp(16px,2vw,23px);font-weight:600;overflow-wrap:anywhere}
+#trading .aqops-status small{color:var(--aq-muted);font-size:11px}
+#trading .aqops-counts{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#trading .aqops-alert{border-left:3px solid var(--aq-amber);padding:9px 12px;background:var(--aq-bg);border-radius:5px;margin-bottom:9px}
+#trading .aqops-alert strong{font-size:13px;color:var(--aq-text)}
+#trading .aqops-alert small{display:block;color:var(--aq-muted);font-size:11px;line-height:1.5;margin-top:5px}
+#trading .aqops-roadmap{display:grid;gap:8px;margin-bottom:12px}
+#trading .aqops-roadmap>div{display:grid;gap:4px;background:var(--aq-bg);border:1px solid var(--aq-border);border-radius:7px;padding:12px}
+#trading .aqops-roadstate{font-size:9px;letter-spacing:.08em;color:var(--aq-blue);font-weight:700}
+#trading .aqops-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#trading .aqops-fields label,#trading .aqops-profile label{display:grid;gap:5px;font-size:12px;color:var(--aq-muted)}
+#trading .aqops-profile{display:grid;gap:10px;min-width:0;padding:12px;background:var(--aq-bg);border:1px solid var(--aq-border);border-radius:8px}
+#trading .aqops-profile h3{font-size:13px;margin:0 0 3px;color:var(--aq-text)}
+#trading.aqre-active .aqops-fields select,#trading.aqre-active .aqops-fields input{width:100%;min-width:0;min-height:42px;font:inherit;background:var(--aq-bg);color:var(--aq-text);border:1px solid var(--aq-border);border-radius:6px;padding:8px}
+#trading .aqops-panel .aq11-form{margin-top:18px;max-width:none}
+#trading .aqops-panel .aq11-table{margin:12px 0}
+@media(max-width:720px){#trading .aqops-counts{grid-template-columns:repeat(2,minmax(0,1fr))}#trading .aqops-status{grid-template-columns:1fr}#trading .aqops-fields{grid-template-columns:1fr}#trading .aqops-fields input,#trading .aqops-fields select{min-height:44px}}

@@ -17,7 +17,7 @@ const AQREVisual=(()=>{
  const link=(page,label)=>'<button type="button" class="aq30-link" data-aqre="'+E(page)+'">'+E(label)+' ›</button>';
  const badge=(l,kind='neutral')=>'<span class="aq30-status '+kind+'"><i></i>'+E(l)+'</span>';
  const table=(headers,body)=>body.length?'<div class="aqviz-table"><table><thead><tr>'+headers.map(h=>'<th>'+E(h)+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+E(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':empty('No synchronized rows.');
- let root=null,owner=null,generation=0,render=null,timer=null,busy=false,range='6h',series=[],seriesRange=null,historyError=false,detail=null,detailError=false,checked=null,cost='160';
+ let root=null,owner=null,generation=0,render=null,timer=null,busy=false,range='6h',series=[],seriesRange=null,historyError=false,detail=null,detailError=false,checked=null,cost='160',sideFilter='all',outcome='all',sort='recent',selectedTrial=null;
  const isActive=()=>root?.classList.contains('aqre-active')&&!!session&&session.user?.id===owner;
  const s=()=>typeof AQREV30!=='undefined'?AQREV30.snapshot():null;
  const rep=()=>s()?.report;
@@ -43,8 +43,22 @@ const AQREVisual=(()=>{
   if(g===generation&&isActive()){safeRender();if(requested!==range)load(true);}
  }
  function start(el,cb){stop();root=el;render=cb;owner=session?.user?.id;load();timer=setInterval(load,60000);}
- function stop(){clearInterval(timer);timer=null;generation++;root=null;owner=null;render=null;busy=false;range='6h';cost='160';series=[];seriesRange=null;historyError=false;detail=null;detailError=false;checked=null;}
- function click(e){const b=e.target.closest('[data-aqviz]');if(!b||!isActive())return false;const a=b.dataset.aqviz;if(a.startsWith('range:')&&Object.hasOwn(ranges,a.slice(6))){range=a.slice(6);render?.();load(true);}else if(a.startsWith('cost:')&&AQREDetailSchema.costKeys.includes(a.slice(5))){cost=a.slice(5);render?.();}else if(a==='refresh')load(true);return true;}
+ function stop(){clearInterval(timer);timer=null;generation++;root=null;owner=null;render=null;busy=false;range='6h';cost='160';sideFilter='all';outcome='all';sort='recent';selectedTrial=null;series=[];seriesRange=null;historyError=false;detail=null;detailError=false;checked=null;}
+ function click(e){
+  const b=e.target.closest('[data-aqviz]');if(!b||!isActive())return false;const a=b.dataset.aqviz;
+  let focus=a;
+  if(a.startsWith('range:')&&Object.hasOwn(ranges,a.slice(6))){range=a.slice(6);render?.();load(true);}
+  else if(a.startsWith('cost:')&&AQREDetailSchema.costKeys.includes(a.slice(5))){cost=a.slice(5);render?.();}
+  else if(a.startsWith('side:')&&['all','long','short'].includes(a.slice(5))){sideFilter=a.slice(5);selectedTrial=null;render?.();}
+  else if(a.startsWith('outcome:')&&['all','positive','nonpositive','unknown'].includes(a.slice(8))){outcome=a.slice(8);selectedTrial=null;render?.();}
+  else if(a.startsWith('sort:')&&['recent','net','rr','pf'].includes(a.slice(5))){sort=a.slice(5);render?.();}
+  else if(a.startsWith('trial:')&&/^[a-f0-9]{64}$/.test(a.slice(6))&&currentDetail()?.report.trials.some(t=>t.id===a.slice(6))){selectedTrial=a.slice(6);render?.();root.querySelector('#aqviz-trial-inspector')?.focus();return true;}
+  else if(a==='close-trial'){focus='trial:'+selectedTrial;selectedTrial=null;render?.();}
+  else if(a==='reset-filters'){sideFilter='all';outcome='all';sort='recent';selectedTrial=null;render?.();}
+  else if(a==='refresh'){load(true);return true;}
+  if(/^[a-z0-9:-]+$/.test(focus))root.querySelector('[data-aqviz="'+focus+'"]')?.focus({preventScroll:true});
+  return true;
+ }
  const rangeBar=()=>'<div class="aqviz-range" aria-label="Chart time range">'+Object.entries(ranges).map(([k,v])=>'<button type="button" data-aqviz="range:'+k+'" aria-pressed="'+(range===k)+'">'+E(v)+'</button>').join('')+'</div>';
  const costBar=()=>'<div class="aqviz-range" aria-label="Illustrative transaction costs">'+AQREDetailSchema.costKeys.map(v=>'<button type="button" data-aqviz="cost:'+v+'" aria-pressed="'+(cost===v)+'">'+E(v)+' bps</button>').join('')+'</div>';
  function currentMetrics(r){
@@ -118,6 +132,35 @@ const AQREVisual=(()=>{
   const top=[...counts].sort((a,b)=>b[1]-a[1]),head=top.slice(0,8).map(([v,c])=>[title(v),c,'blue']);if(top.length>8)head.push(['Other families',top.slice(8).reduce((s,x)=>s+x[1],0),'blue']);
   return panel('Research evolution by family','Legacy synchronized experiment sample, completed rows only',bars(head)+note(n(a.length)+' currently loaded legacy experiment records · '+n(counts.size)+' completed families represented. Not a combined lifetime count.'));
  }
+ function failurePanel(){
+  const d=legacy(),a=Array.isArray(d.recentJobs)?d.recentJobs:[],counts=new Map();let failed=0,reported=0;
+  for(const v of a){if(v?.status!=='completed'||!Array.isArray(v.failed_gates))continue;reported++;const g=[...new Set(v.failed_gates.filter(x=>typeof x==='string'&&x.length>0&&x.length<=100))];if(g.length)failed++;for(const x of g)counts.set(x,(counts.get(x)||0)+1);}
+  const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([g,c])=>[title(g),c,'warn']);
+  return panel('Why historical candidates did not pass','Legacy completed experiment records · most frequent reported failed gates',bars(top)+note(reported?n(failed)+' of '+n(reported)+' completed records with gate information reported at least one failed gate. One experiment can fail several gates. These are not V2.8.5 trial failures.':'No completed legacy gate records in the current sample.'));
+ }
+ function sourcePanel(){
+  const snap=s(),r=snap?.report,d=currentDetail(),leg=legacy();
+  const feed=(name,at,received,minutes,unavailable,mode)=>{const age=Date.parse(at),fresh=Number.isFinite(age)&&Date.now()-age<=minutes*60000;return '<div class="aqviz-feed"><div><strong>'+E(name)+'</strong>'+badge(unavailable?'Query unavailable':!Number.isFinite(age)?'Not connected':mode==='manual'?'Manual snapshot':fresh?'Recent':'Stale',unavailable||!fresh?'warn':mode==='manual'?'neutral':'good')+'</div><small>Source: '+E(when(at))+'</small><small>Received: '+E(when(received))+'</small></div>';};
+  return panel('HQ data connections','Separate telemetry sources; a missing feed is not proof of a stopped engine',feed('V3 supervisor',r?.generated_at,snap?.received,15,false,snap?.mode)+feed('V2.8.5 detailed trials',d?.report.generated_at,d?.received,20,detailError)+feed('Legacy workstation',leg.resourceAt,leg.resourceReceived,15,!!leg.queryError)+note('Last detail/history status check: '+(checked?when(new Date(checked).toISOString()):'Pending')+'. Recent thresholds: 15 min for supervisor and legacy; 20 min for optional detail.')+'<div class="aqviz-links"><button type="button" class="aq30-link" data-aqviz="refresh">Refresh analytics feeds</button></div>');
+ }
+ const filterBar=(name,group,active,opts)=>'<div class="aqviz-filter"><span>'+E(name)+'</span><div class="aqviz-range" aria-label="'+E(name)+'">'+opts.map(([k,v])=>'<button type="button" data-aqviz="'+group+':'+k+'" aria-pressed="'+(active===k)+'">'+E(v)+'</button>').join('')+'</div></div>';
+ function trialInspector(t){
+  if(!t)return '';
+  const dates=x=>F(x)?when(new Date(x*1000).toISOString()):'Not reported';
+  return '<section class="aqviz-inspector" tabindex="-1" id="aqviz-trial-inspector" aria-label="Selected trial details"><div class="aqviz-inspector-head"><div><h3>Trial '+E(t.id.slice(0,10))+'</h3><p>'+E(t.features.map(title).join(' + ')||title(t.data))+' · '+(t.side===1?'Long':'Short')+'</p></div><button type="button" class="aq30-link" data-aqviz="close-trial">Close details</button></div>'+kpis(kpi('Horizon',n(t.horizon)+'m','Recorded development rule'),kpi('Stop',n(t.stop_bps)+' bps','Modeled risk parameter'),kpi('Observations',n(t.observations),'Recorded window'),kpi('Worker elapsed',dur(t.duration_seconds),'Trial timing'))+table(['Evidence field','Recorded value'],[['Trial identifier',t.id],['Data source',title(t.data)],['Window start',dates(t.window_start)],['Window end',dates(t.window_end)],['Finished',when(t.finished)],['Evidence references',t.refs.join(', ')||'None reported']])+table(['Illustrative cost','Net bps','R:R','PF','Win rate','Trades','Unknown paths'],AQREDetailSchema.costKeys.map(k=>[k+' bps',n(t.costs[k]?.net_sum_bps,1),n(t.costs[k]?.realized_rr,2),n(t.costs[k]?.profit_factor,2),pct(t.costs[k]?.win_rate),n(t.costs[k]?.trades),n(t.costs[k]?.unknown_paths)]))+note('Recorded development evidence. Net and ratios with unknown paths must not be treated as complete. No independently verified or live trading results.')+'</section>';
+ }
+ function trialList(a){
+  let rows=a.map(t=>({...t,m:t.costs[cost]})).filter(t=>sideFilter==='all'||(sideFilter==='long'?t.side===1:t.side===-1));
+  const known=t=>F(t.m?.net_sum_bps)&&t.m?.unknown_paths===0;
+  rows=rows.filter(t=>outcome==='all'||(outcome==='unknown'?!known(t):known(t)&&(outcome==='positive'?t.m.net_sum_bps>0:t.m.net_sum_bps<=0)));
+  const key={net:'net_sum_bps',rr:'realized_rr',pf:'profit_factor'}[sort];
+  if(key)rows.sort((a,b)=>{const av=known(a)&&F(a.m?.[key]),bv=known(b)&&F(b.m?.[key]);return av&&bv?b.m[key]-a.m[key]:av?-1:bv?1:Date.parse(b.finished)-Date.parse(a.finished);});
+  const controls='<div class="aqviz-filters">'+filterBar('Direction','side',sideFilter,[['all','All'],['long','Long'],['short','Short']])+filterBar('Net outcome','outcome',outcome,[['all','All'],['positive','Positive'],['nonpositive','Nonpositive'],['unknown','Incomplete']])+filterBar('Sort by','sort',sort,[['recent','Recent'],['net','Net'],['rr','R:R'],['pf','Profit factor']])+'</div><div class="aqviz-filter-summary"><span>'+E(n(rows.length)+' of '+n(a.length)+' sampled trials · '+cost+' bps cost scenario')+'</span><button type="button" class="aq30-link" data-aqviz="reset-filters">Reset filters</button></div>';
+  const selected=rows.find(t=>t.id===selectedTrial);
+  const head=['Trial / concept','Direction','Net bps','R:R','PF','Trades','Unknown paths','Evidence status','Finished'].map(x=>'<th>'+E(x)+'</th>').join('');
+  const body=rows.map(t=>'<tr'+(t.id===selectedTrial?' class="aqviz-selected"':'')+'><td><button type="button" class="aqviz-trial-link" data-aqviz="trial:'+E(t.id)+'" aria-expanded="'+(t.id===selectedTrial)+'">'+E(t.id.slice(0,10))+'<small>'+E(t.features.map(title).join(' + ')||t.data)+'</small></button></td>'+[t.side===1?'Long':'Short',n(t.m?.net_sum_bps,1),n(t.m?.realized_rr,2),n(t.m?.profit_factor,2),n(t.m?.trades),n(t.m?.unknown_paths),known(t)?'Known paths':'Incomplete',when(t.finished)].map(v=>'<td>'+E(v)+'</td>').join('')+'</tr>').join('');
+  return controls+trialInspector(selected)+(rows.length?'<div class="aqviz-table"><table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>':empty('No sampled trials match these filters. Choose All or reset filters.'))+note('Select a trial to inspect its evidence, window, stop, and all reported cost scenarios. Filters apply to the table, not the charts above. Incomplete outcomes are not ranked as known-path results.');
+ }
  function detailCaption(){
   const d=currentDetail(),t=d?.report;if(!t)return '<div class="aqviz-empty">'+E(detailError?'Detail query unavailable; existing V3 research continues.':'Individual V2.8.5 backtest metrics have not been synchronized. Install the optional HQ detail bridge to populate these charts.')+'</div>';
   return '<div class="aqviz-source">'+badge(Date.now()-Date.parse(t.generated_at)>20*60000?'Stale detail snapshot':'Recent detail snapshot',Date.now()-Date.parse(t.generated_at)>20*60000?'warn':'good')+'<span>'+E(when(t.generated_at)+' · '+n(t.trials.length)+' of '+n(t.ledger_completed)+' completed trials · latest 100 maximum')+'</span></div>';
@@ -125,8 +168,8 @@ const AQREVisual=(()=>{
  function detailResults(){
   const d=currentDetail()?.report;if(!d)return panel('Detailed strategy results','V2.8.5 research ledger · optional detail feed',detailCaption());
   const a=d.trials,rows=a.flatMap(t=>t.costs[cost]?[{...t,m:t.costs[cost]}]:[]);
-  const positives=AQREDetailSchema.costKeys.map(k=>{const evaluated=a.filter(t=>F(t.costs[k]?.net_sum_bps)&&F(t.costs[k]?.unknown_paths));const pos=evaluated.filter(t=>t.costs[k].net_sum_bps>0&&t.costs[k].unknown_paths===0).length;return [k+' bps',evaluated.length?pos:null,''];});
-  const evaluated=AQREDetailSchema.costKeys.map(k=>[k+' bps',a.filter(t=>F(t.costs[k]?.net_sum_bps)&&F(t.costs[k]?.unknown_paths)).length]);
+  const positives=AQREDetailSchema.costKeys.map(k=>{const evaluated=a.filter(t=>F(t.costs[k]?.net_sum_bps)&&t.costs[k]?.unknown_paths===0);const pos=evaluated.filter(t=>t.costs[k].net_sum_bps>0).length;return [k+' bps',evaluated.length?pos:null,''];});
+  const evaluated=AQREDetailSchema.costKeys.map(k=>[k+' bps',a.filter(t=>F(t.costs[k]?.net_sum_bps)&&t.costs[k]?.unknown_paths===0).length]);
   
   const scored=rows.filter(t=>F(t.m.net_sum_bps)&&F(t.m.realized_rr)&&t.m.unknown_paths===0);
   const scatter=()=>{
@@ -135,19 +178,19 @@ const AQREVisual=(()=>{
    const dots=scored.map(t=>'<circle cx="'+x(t.m.realized_rr)+'" cy="'+y(t.m.net_sum_bps)+'" r="5" fill="'+(t.m.net_sum_bps>0&&t.m.realized_rr>=2?'var(--aq-mint)':'var(--aq-blue)')+'" opacity=".85"><title>'+E(t.id.slice(0,10)+' · R:R '+n(t.m.realized_rr,2)+' · net '+n(t.m.net_sum_bps,1)+' bps')+'</title></circle>').join('');
    return '<svg class="aqviz-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Development net sum basis points vs realized reward-to-risk"><line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--aq-amber)" stroke-dasharray="4 4"/><line x1="'+x(2)+'" x2="'+x(2)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--aq-border)" stroke-dasharray="4 4"/>'+[lo,0,hi].filter((v,i,a)=>a.indexOf(v)===i).map(v=>'<text x="'+(L-7)+'" y="'+(y(v)+4)+'" text-anchor="end">'+E(n(v,1))+'</text>').join('')+dots+'<text x="'+L+'" y="'+(H-B+15)+'">0</text><text x="'+x(2)+'" y="'+(H-B+15)+'" text-anchor="middle">2</text><text x="'+(W-R)+'" y="'+(H-B+15)+'" text-anchor="end">'+E(n(sup,1))+'</text><text x="'+(W/2)+'" y="'+(H-7)+'" text-anchor="middle">Realized reward-to-risk</text></svg>'+note('Net sum (bps) on vertical axis · '+scored.length+' known-path trials with finite R:R · dashed lines mark zero net and 2:1 R:R.');
   };
-  return panel('Detailed strategy results','V2.8.5 · latest 100 completed development trials; no independent qualification',detailCaption()+costBar()+grid(panel('Cost sensitivity','Number of known-path trials with positive simulated net results',bars(positives)+note('Evaluated trial counts: '+evaluated.map(([k,v])=>k+': '+n(v)).join(' · '))),panel('Net outcome vs reward-to-risk',cost+' bps illustrative costs',scatter()))+
-  '<h3 class="aqviz-subhead">Recorded trial results · '+E(cost)+' bps</h3>'+table(['Trial','Concept features','Side','Net bps','R:R','PF','Win rate','Trades','Trades/day','Drawdown bps','Unknown paths','Elapsed','Evidence refs'],rows.slice(0,100).map(t=>[t.id.slice(0,10),t.features.map(title).join(' + ')||t.data,t.side===1?'Long':'Short',n(t.m.net_sum_bps,1),n(t.m.realized_rr,2),n(t.m.profit_factor,2),pct(t.m.win_rate),n(t.m.trades),n(t.m.trades_per_calendar_day,2),n(t.m.max_additive_drawdown_bps,1),n(t.m.unknown_paths),dur(t.duration_seconds),t.refs.join(', ')||'—']))+note('No equity curve: independent overlapping development trials are not a single tradable portfolio. Shorts, fees, execution and protected out-of-sample results are not independently verified.'));
+  return panel('Detailed strategy results','V2.8.5 · latest 100 completed development trials; no independent qualification',detailCaption()+costBar()+grid(panel('Cost sensitivity','Number of known-path trials with positive simulated net results',bars(positives)+note('Known-path trials evaluated: '+evaluated.map(([k,v])=>k+': '+n(v)).join(' · '))),panel('Net outcome vs reward-to-risk',cost+' bps illustrative costs',scatter()))+
+  '<h3 class="aqviz-subhead">Recorded trial results · '+E(cost)+' bps</h3>'+trialList(a)+note('No equity curve: independent overlapping development trials are not a single tradable portfolio. Shorts, fees, execution and protected out-of-sample results are not independently verified.'));
  }
  function efficiencyPanel(r){
   const p=points().filter(v=>F(v.m.completed)),first=p[0],last=p.at(-1),elapsed=first&&last?(last.at-first.at)/3600000:0,delta=first&&last?last.m.completed-first.m.completed:null,valid=elapsed>0&&delta>=0;
   const t=currentDetail()?.report,a=t?.trials||[],times=a.map(v=>v.duration_seconds).filter(F);
   return panel('Research efficiency','Observed completions and worker elapsed timing',kpis(kpi('Trials per hour',valid?n(delta/elapsed,2):'—','Selected observed window'),kpi('Mean trial elapsed',times.length?dur(times.reduce((a,b)=>a+b,0)/times.length):'—','Recent detail sample; not CPU time'),kpi('Time since progress',dur(r?.health.evidence.last_progress_age_seconds),'At supervisor observation'))+note('Inference, queue and backtest durations are not an exact partition of wall time. The recorded trial interval is shown separately from timed model responses.'));
  }
- function insights(){const r=rep();return grid(qualityPanel(r),efficiencyPanel(r))+detailResults()+familyPanel();}
+ function insights(){const r=rep();return grid(qualityPanel(r),efficiencyPanel(r))+detailResults()+grid(familyPanel(),failurePanel());}
  function ai(){const r=rep();return aiPanel(r,true)+panel('AI activity over time','Rolling 24-hour reported counts, not cumulative totals',rangeBar()+timeline([{key:'attempts',label:'Model attempts'},{key:'accepted',label:'Accepted reviews'},{key:'transport_errors',label:'Transport errors'}])+note(historyError?'History query unavailable.':'Longer range points are sampled.'));}
  function memory(){const r=rep();const d=currentDetail()?.report;return memoryPanel(r)+panel('Evidence references over time','Reported historical references in research context',rangeBar()+timeline([{key:'history_refs',label:'Context references'}]))+(d?panel('Trial evidence links','Sanitized archive/reference identifiers from the recent detail sample',table(['Trial','Features','Historical / other references'],d.trials.map(t=>[t.id.slice(0,10),t.features.map(title).join(' + ')||t.data,t.refs.join(', ')||'—']))):panel('Trial evidence links','Individual trial references',detailCaption()))+familyPanel();}
  function engineering(){const r=rep();return engineeringPanel(r)+panel('Incident and repair trend','Open incidents and cumulative verified repairs',rangeBar()+timeline([{key:'open_incidents',label:'Open incidents'},{key:'repair_deployed',label:'Deployed repairs'},{key:'repair_verified',label:'Verified repairs'}]));}
- function data(){const r=rep();return grid(dataPanel(r),coveragePanel())+panel('Live freshness trend','Streams fresh at each supervisor observation',rangeBar()+timeline([{key:'fresh_streams',label:'Fresh streams'}],{max:7,desc:'Seven monitored streams; missing periods are not estimated.'}))+efficiencyPanel(r);}
+ function data(){const r=rep();return sourcePanel()+grid(dataPanel(r),coveragePanel())+panel('Live freshness trend','Streams fresh at each supervisor observation',rangeBar()+timeline([{key:'fresh_streams',label:'Fresh streams'}],{max:7,desc:'Seven monitored streams; missing periods are not estimated.'}))+efficiencyPanel(r);}
  function overview(){const r=rep();return '<div class="aqviz-overview">'+timePanel()+grid(qualityPanel(r),aiPanel(r))+grid(engineeringPanel(r),memoryPanel(r))+grid(dataPanel(r),efficiencyPanel(r))+'</div>';}
  return {start,stop,load,click,overview,insights,ai,memory,engineering,data};
 })();

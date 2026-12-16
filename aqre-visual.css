@@ -1,0 +1,43 @@
+/* Scope all new styles to AQRE. Contrast follows dark/light theme tokens. */
+#trading.aqre-active .aqviz-overview,#trading.aqre-active .aqviz-panel{min-width:0}
+#trading .aqviz-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 15px;align-items:start}
+#trading .aqviz-grid>.aqviz-panel{margin:0}
+#trading .aqviz-panel .aqviz-grid{margin-top:14px}
+#trading .aqviz-panel .aqviz-grid>.aqviz-panel{background:var(--aq-bg);padding:12px}
+#trading .aqviz-bars{display:grid;gap:13px;margin:6px 0 14px}
+#trading .aqviz-bar-row>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px;font-size:14px;line-height:1.4;color:var(--aq-text)}
+#trading .aqviz-bar-row strong{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+#trading .aqviz-bar-track{height:8px;background:var(--aq-bg);border:1px solid var(--aq-border);border-radius:4px;overflow:hidden}
+#trading .aqviz-bar-fill{height:100%;background:var(--aq-mint);border-radius:3px}
+#trading .aqviz-bar-fill.blue{background:var(--aq-blue)}
+#trading .aqviz-bar-fill.warn{background:var(--aq-amber)}
+#trading .aqviz-bar-fill.bad{background:#dd7777}
+#trading .aqviz-note{color:var(--aq-muted);font-size:13px;line-height:1.55;margin:8px 0;overflow-wrap:anywhere}
+#trading .aqviz-range{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 13px}
+#trading .aqviz-range button{font-size:13px;padding:7px 11px;min-height:35px;color:var(--aq-muted);background:var(--aq-bg);border:1px solid var(--aq-border);border-radius:6px;white-space:nowrap;cursor:pointer}
+#trading .aqviz-range button[aria-pressed=true]{background:color-mix(in srgb,var(--aq-blue) 12%,var(--aq-bg));color:var(--aq-text);border-color:var(--aq-blue);font-weight:650}
+#trading .aqviz-range button:focus-visible{outline:2px solid var(--aq-blue);outline-offset:2px}
+#trading .aqviz-legend{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:13px;color:var(--aq-muted);margin:3px 0}
+#trading .aqviz-legend span{display:inline-flex;align-items:center;gap:6px}
+#trading .aqviz-legend i{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+#trading.aqre-active svg.aqviz-chart{display:block;width:100%;height:auto;max-height:300px;overflow:visible;margin:8px 0 0}
+#trading .aqviz-chart text{font-size:12px;fill:var(--aq-muted);font-family:inherit}
+#trading .aqviz-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:9px;margin:8px 0 13px}
+#trading .aqviz-kpi{background:var(--aq-bg);border:1px solid var(--aq-border);padding:12px;border-radius:8px;min-width:0;display:flex;flex-direction:column;gap:6px}
+#trading .aqviz-kpi>span{font-size:13px;line-height:1.4;color:var(--aq-muted)}
+#trading .aqviz-kpi>strong{font-variant-numeric:tabular-nums;font-size:clamp(20px,2.1vw,29px);line-height:1.2;color:var(--aq-text);overflow-wrap:anywhere}
+#trading .aqviz-kpi>small{font-size:12px;line-height:1.45;color:var(--aq-muted);overflow-wrap:anywhere}
+#trading .aqviz-memory{display:grid;gap:3px}
+#trading .aqviz-arrow{font-size:18px;line-height:1.2;text-align:center;color:var(--aq-muted)}
+#trading .aqviz-empty{padding:15px;background:var(--aq-bg);border:1px dashed var(--aq-border);border-radius:8px;color:var(--aq-muted);font-size:14px;line-height:1.55;overflow-wrap:anywhere;margin:7px 0}
+#trading .aqviz-divider{height:1px;background:var(--aq-border);margin:14px 0}
+#trading .aqviz-subhead{font-size:15px;color:var(--aq-text);font-weight:650;margin:17px 0 9px}
+#trading .aqviz-links{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+#trading .aqviz-table{max-width:100%;overflow-x:auto;margin:8px 0;border:1px solid var(--aq-border);border-radius:8px}
+#trading .aqviz-table table{border-collapse:collapse;width:100%;font-size:13px;color:var(--aq-text)}
+#trading .aqviz-table th,#trading .aqviz-table td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--aq-border);white-space:nowrap}
+#trading .aqviz-table th{font-weight:600;background:var(--aq-bg);color:var(--aq-muted)}
+#trading .aqviz-table tr:last-child td{border-bottom:0}
+#trading .aqviz-source{display:flex;align-items:center;flex-wrap:wrap;gap:9px;color:var(--aq-muted);font-size:13px;margin:0 0 13px}
+@media(max-width:1040px){#trading .aqviz-grid{grid-template-columns:1fr}}
+@media(max-width:560px){#trading .aqviz-chart text{font-size:13px}#trading .aqviz-range button{padding:6px 9px}#trading .aqviz-table th,#trading .aqviz-table td{padding:8px}}

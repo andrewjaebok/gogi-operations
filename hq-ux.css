@@ -202,3 +202,156 @@ body:has(.shell:not([hidden])) #modal .v7-profile-section>summary{min-height:42p
  .shell .top #breadcrumb{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(prefers-reduced-motion:reduce){.shell *,body:has(.shell:not([hidden])) #modal{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* VORUEN carbon theme — business workspace only.
+   Legacy controls and visualizations must use the same palette as the new pages.
+   Keep white/cream brand-art swatches intact and leave other HQs unchanged. */
+body:has(.shell[data-v9-theme="dark"]:not([hidden])){
+ color-scheme:dark;
+ --v9-canvas:#191c1a;
+ --v9-surface:#222622;
+ --v9-elevated:#2b302b;
+ --v9-bone:#303630;
+ --v9-hover:#343c34;
+ --v9-ink:#f1efe7;
+ --v9-muted:#b8beb4;
+ --v9-line:#484f46;
+ --v9-softline:#353c35;
+ --v9-carbon:#151816;
+ --v9-on-carbon:#f1efe7;
+ --v9-link:#a9d2b7;
+ --v9-focus:#acc9f1;
+ --v9-red:#f09b91;
+ --v9-amber:#e8bd80;
+ --v9-blue:#aec7ed;
+ --v9-violet:#c6b5ed;
+ --v9-primary:#e9e7db;
+ --v9-on-primary:#20251f;
+ --v9-primary-hover:#d0e1ce;
+ --v9-good-bg:#2c4034;
+ --v9-warn-bg:#40372a;
+ --v9-bad-bg:#422e2c;
+ /* Dialogs live outside .shell; their old aliases otherwise stay light. */
+ --bg:var(--v9-canvas);--paper:var(--v9-surface);--ink:var(--v9-ink);
+ --muted:var(--v9-muted);--line:var(--v9-line);--green:var(--v9-link);
+ --pale:var(--v9-hover);--red:var(--v9-red);--amber:var(--v9-amber);
+}
+.shell[data-v9-theme="dark"]:not([hidden]){
+ color-scheme:dark;--red:var(--v9-red);--amber:var(--v9-amber);
+ --v7-ink:var(--v9-ink);--v7-line:var(--v9-line);--v7-bone:var(--v9-bone);
+ --v7-green:var(--v9-link);--v7-red:var(--v9-red);
+}
+body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal{
+ color-scheme:dark;--bg:var(--v9-canvas);--paper:var(--v9-surface);
+ --ink:var(--v9-ink);--muted:var(--v9-muted);--line:var(--v9-line);
+ --green:var(--v9-link);--pale:var(--v9-hover);--red:var(--v9-red);--amber:var(--v9-amber);
+}
+/* Scope includes the shared native dialog, but only while VORUEN is active. */
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(h1,h2,h3,h4,.head h1,.record-section,.legend b,.stage-step strong,.followup-row strong,.biz-result-grid span,.lab-metrics strong){
+ color:var(--v9-ink);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.muted,.record-sub,.record-section small,.biz-kicker,.lab-kicker,.section-kicker,.lab-photo figcaption,.lab-estimate,.v7-search-result small,.biz-link-list small,.v7-progress span,.biz-roadmap small,.biz-project-stats,.v7-product-shortcuts small,.approval-note,.home-event-meta,.fd-anchors,.lab-stage-empty){
+ color:var(--v9-muted);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(a,.link,button.quiet,.ux10-link){
+ color:var(--v9-link);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.danger,button.danger,.ux10-blocker,.v8-blocker,.biz-roadmap .current small){
+ color:var(--v9-red);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(button.primary,.v7-stage-panel button.primary){
+ color:var(--v9-on-primary);background:var(--v9-primary);border-color:var(--v9-primary);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(button.primary,.v7-stage-panel button.primary):hover{
+ color:var(--v9-on-primary);background:var(--v9-primary-hover);border-color:var(--v9-primary-hover);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tabs,.menu>summary,.menu[open] .menu-items,.ux10-navmore>div,.fd-more>div,.nav-more-items){
+ background:var(--v9-elevated);color:var(--v9-ink);border-color:var(--v9-line);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tabs button,.v7-saved-views button,.v7-lab-switch button){
+ color:var(--v9-muted);background:transparent;box-shadow:none;
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tabs button,.v7-saved-views button,.v7-lab-switch button)[aria-pressed=true]{
+ color:var(--v9-ink);background:var(--v9-hover);border-color:var(--v9-line);box-shadow:inset 0 -2px var(--v9-link);
+}
+.shell[data-v9-theme="dark"] :is(.ux10-sectionnav,.fd-tabs,.ux10-quickfilters)>button[aria-pressed=true]{color:var(--v9-ink);background:var(--v9-hover);box-shadow:inset 0 -2px var(--v9-link)}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.board-col,.decision-detail,.source-note,.callout,.notice,.v7-next-action,.biz-quick,.supplier-insights,.focus,.table-wrap,.lab-recipe,.lab-metric,.lab-form .lab-block,.v7-onboard,.v7-stage-panel,.lab-stage,.lab-detail details,.lab-revision pre,.fd-details,.record-section,.report){
+ background:var(--v9-surface);border-color:var(--v9-line);color:var(--v9-ink);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.board-card,.followup-row,.queue-card,.stat,.workflow,.home-empty,.home-count,.biz-project-stats>span,.board-card .mini-tag,.v7-search-result,.lab-batch-card){
+ background:var(--v9-elevated);border-color:var(--v9-line);color:var(--v9-ink);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.board-card,.followup-row,.queue-card,.v7-search-result,.workflow,.legend button,.lab-batch-select,.menu>summary,.menu-items button,.v7-product-shortcuts button):hover{
+ background:var(--v9-hover);color:var(--v9-ink);border-color:var(--v9-line);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.pill,.priority-pill,.avatar,.home-count){
+ color:var(--v9-muted);background:var(--v9-bone);border-color:var(--v9-line);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.pill.good,.priority-pill.a,.approval-actions .approve-btn){
+ background:var(--v9-good-bg);color:var(--v9-link);border-color:#496653;
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.pill.warn,.lab-form .lab-block.lab-amber,.v7-phase-2,.lab-stage-2){
+ background:var(--v9-warn-bg);color:var(--v9-amber);border-color:#67543b;
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.pill.bad,.approval-actions .decline-btn,.biz-blocker){
+ background:var(--v9-bad-bg);color:var(--v9-red);border-color:#694943;
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.approval-actions .approve-btn,.approval-actions .decline-btn):hover{
+ background:var(--v9-hover);border-color:currentColor;
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) .stage-pill{
+ background:transparent;color:var(--v9-ink);border:0;
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) .stage-dot{filter:none}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tone-blue,.stage-identified){--tone-bg:#2b394d;--tone-ink:#aec7ed;--tone-dot:#84a8db}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tone-violet,.stage-contacted){--tone-bg:#393148;--tone-ink:#c6b5ed;--tone-dot:#b9a2e2}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tone-cyan,.stage-responded){--tone-bg:#263d3e;--tone-ink:#9dd2d3;--tone-dot:#79b8bd}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tone-green,.stage-qualified){--tone-bg:var(--v9-good-bg);--tone-ink:var(--v9-link);--tone-dot:#8dbda0}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tone-amber,.stage-sample){--tone-bg:var(--v9-warn-bg);--tone-ink:var(--v9-amber);--tone-dot:#d7b072}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tone-rose,.tone-red){--tone-bg:var(--v9-bad-bg);--tone-ink:var(--v9-red);--tone-dot:#e098a3}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.tone-neutral,.stage-closed){--tone-bg:var(--v9-bone);--tone-ink:var(--v9-muted);--tone-dot:#9ca49a}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(.activity-icon,.queue-card .q-icon,.w-icon,.stat .stat-icon,.navcount){
+ background:var(--tone-bg,var(--v9-bone));color:var(--tone-ink,var(--v9-muted));
+}
+.shell[data-v9-theme="dark"] :is(.v81-discovery,.v91-chart-icon){background:var(--v9-good-bg);color:var(--v9-link)}
+.shell[data-v9-theme="dark"] .v81-communications{background:#2b394d;color:var(--v9-blue)}
+.shell[data-v9-theme="dark"] :is(.v81-development,.v91-lab .v91-chart-icon){background:var(--v9-warn-bg);color:var(--v9-amber)}
+.shell[data-v9-theme="dark"] :is(.v81-research,.v9-report-icon){background:#393148;color:var(--v9-violet)}
+.shell[data-v9-theme="dark"] :is(.v7-phase-1,.lab-stage-1),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal .lab-form .lab-block.lab-blue{background:#283645;border-color:#475a72;color:var(--v9-blue)}
+.shell[data-v9-theme="dark"] :is(.v7-phase-3,.lab-stage-3){background:var(--v9-good-bg);border-color:#496653;color:var(--v9-link)}
+.shell[data-v9-theme="dark"] :is(.v7-phase-4,.lab-stage-4){background:#393148;border-color:#58496f;color:var(--v9-violet)}
+.shell[data-v9-theme="dark"] .v7-stage-panel :is(.small,.biz-kicker),.shell[data-v9-theme="dark"] .lab-stage .lab-stage-empty{color:var(--v9-muted)}
+.shell[data-v9-theme="dark"] :is(.v7-progress .current,.biz-result-grid strong){color:var(--v9-link)}
+.shell[data-v9-theme="dark"] :is(.track,.stack,.followup-row .track,.discovery-track,.fd-track,.ux10-bar,.lab-track,.v81-bar-track,.v91-sensory-track,.donut-hole,.biz-roadmap>div>span){background:var(--v9-bone)}
+.shell[data-v9-theme="dark"] .donut-hole{color:var(--v9-ink);background:var(--v9-surface)}
+.shell[data-v9-theme="dark"] :is(.fd-track span,.ux10-bar i,.discovery-track span,.fill){background:#8fbc9e}
+.shell[data-v9-theme="dark"] :is(.followup-row .fill,.stage-step .fill){background:var(--tone-dot)}
+.shell[data-v9-theme="dark"] .v91-activity-bar.verified span{background:#8fbc9e}
+.shell[data-v9-theme="dark"] .v91-activity-bar:not(.verified) span{background:#91add5}
+.shell[data-v9-theme="dark"] .biz-roadmap>div.past>span{background:#8fbc9e}
+.shell[data-v9-theme="dark"] .biz-roadmap>div.current>span{background:var(--v9-red)}
+.shell[data-v9-theme="dark"] .v7-progress span:before{background:var(--v9-line)}
+.shell[data-v9-theme="dark"] .v7-progress .past:before{background:var(--v9-link)}
+.shell[data-v9-theme="dark"] .v7-progress .current:before{background:var(--v9-red)}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(th,.v7-diff td:last-child){
+ background:var(--v9-elevated);color:var(--v9-muted);border-color:var(--v9-line);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) td{color:var(--v9-ink);border-color:var(--v9-line)}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(input:not([type=checkbox]):not([type=range]),select,textarea){
+ color:var(--v9-ink);background:var(--v9-elevated);border-color:var(--v9-line);caret-color:var(--v9-ink);
+}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(input,textarea)::placeholder{color:var(--v9-muted);opacity:.78}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(input[type=checkbox],input[type=range]){accent-color:var(--v9-link)}
+:is(.shell[data-v9-theme="dark"]:not([hidden]),body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal) :is(button,a,input,select,textarea,summary):focus-visible{outline-color:var(--v9-focus)}
+body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal .dialog-actions{background:var(--v9-surface);border-color:var(--v9-line)}
+body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal::backdrop{background:#090b09b3}
+body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal:has(.v9-sheet)::backdrop{background:#090b0988}
+.shell[data-v9-theme="dark"] .top .v9-icon-button[data-action=v9-theme][aria-pressed=true]{background:var(--v9-hover);color:var(--v9-link);border-color:var(--v9-link)}
+.shell[data-v9-theme="dark"] .ux10-brandasset img{background:#f5f3ed}
+.shell[data-v9-theme="dark"] .lab-legend span:first-child{color:var(--v9-link)}
+.shell[data-v9-theme="dark"] .lab-legend span:last-child{color:var(--v9-blue)}
+.shell[data-v9-theme="dark"] .lab-track>div{background:#8fbc9e}
+body:has(.shell[data-v9-theme="dark"]:not([hidden])) #modal .lab-error{color:var(--v9-red)}
+.shell .v9-icon-button[data-action=v9-theme] .theme-light-icon{display:none}
+.shell[data-v9-theme="dark"] .v9-icon-button[data-action=v9-theme] .theme-light-icon{display:block}
+.shell[data-v9-theme="dark"] .v9-icon-button[data-action=v9-theme] .theme-dark-icon{display:none}

@@ -47,3 +47,52 @@ body.athlete-app-mode #toast{bottom:calc(80px + env(safe-area-inset-bottom));max
 @media(max-height:500px){#hq-choice .choice-inner{margin:0 auto}#athlete .a-top{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}#athlete .a-nav{padding-top:3px}#athlete .a-dock{padding-top:4px}#athlete .a-dock button{min-height:44px}}
 
 #athlete .a-rx{background:#e6efe7;border:1px solid #cadacf;border-radius:12px;padding:13px;margin:10px 0;color:#183a2d;overflow-wrap:anywhere}#athlete .a-rx strong{font-size:19px;display:block;margin:4px 0}#athlete .a-rx p{margin:5px 0;font-size:14px}#athlete .a-rx small,#athlete .a-rx-row small{display:block;color:#52645c;font-size:12px;line-height:1.4;margin-top:3px}#athlete .a-rx-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,.8fr);gap:9px;padding:11px 0;border-bottom:1px solid var(--al);align-items:start;overflow-wrap:anywhere}#athlete .a-rx-row>div:last-child{text-align:right}#athlete .a-rx-row strong{font-size:14px}#athlete .a-rir{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}#athlete .a-rir select{font-size:16px}#athlete .a-rx .a-grid{margin:9px 0}
+
+/* Plan calendar: phase colors belong to the phase strip; session colors belong to dates. */
+#athlete .a-plan-calendar{margin-top:0;padding:clamp(10px,2.4vw,20px)}
+#athlete .a-cal-heading{margin-bottom:10px;flex-wrap:nowrap}
+#athlete .a-cal-heading h2{margin:0;min-width:0}
+#athlete .a-cal-jump{color:#195b4b;background:#edf5ef;border:1px solid #b6ccbe;min-height:36px;padding:6px 12px;flex:none;font-size:13px}
+#athlete .a-cal-phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#athlete .a-cal-phases .phase-0,#athlete .a-cal-phase-summary.phase-0{--phase:#35604d;--phase-bg:#eaf1eb}
+#athlete .a-cal-phases .phase-1,#athlete .a-cal-phase-summary.phase-1{--phase:#35658b;--phase-bg:#e9f1f7}
+#athlete .a-cal-phases .phase-2,#athlete .a-cal-phase-summary.phase-2{--phase:#74531b;--phase-bg:#f7efdd}
+#athlete .a-cal-phases .phase-3,#athlete .a-cal-phase-summary.phase-3{--phase:#704d83;--phase-bg:#f3eaf7}
+#athlete .a-cal-phase{min-width:0;min-height:64px;padding:6px 2px;border:1px solid var(--al);border-top:3px solid var(--phase);border-radius:8px;background:#fff;color:var(--phase);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:700;text-align:center}
+#athlete .a-cal-phase[aria-pressed=true]{background:var(--phase-bg);border-color:var(--phase);box-shadow:inset 0 0 0 1px var(--phase)}
+#athlete .a-cal-phase-name{font-size:clamp(9px,2.65vw,14px);letter-spacing:-.2px;white-space:nowrap}
+#athlete .a-cal-phase small{font-size:10px;font-weight:500;white-space:nowrap}
+#athlete .a-cal-phase-current{font-size:9px;font-weight:750;line-height:1.1}
+#athlete .a-cal-phase-summary{margin:8px 0 12px;padding:8px 10px;border-radius:8px;background:var(--phase-bg);color:var(--phase);display:grid;gap:3px;font-size:12px;line-height:1.35}
+#athlete .a-cal-phase-summary strong{font-size:13px}
+#athlete .a-cal-month{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;margin:8px 0 10px;text-align:center}
+#athlete .a-cal-month button{padding:0;font-size:22px}
+#athlete .a-cal-month strong{display:block;font-size:17px;line-height:1.2}
+#athlete .a-cal-month small{display:block;color:#53645d;font-size:11px;margin-top:3px}
+#athlete .a-plan-grid{gap:4px}
+#athlete .a-cal-weekday{color:#53645d;font-size:11px;font-weight:650;padding:4px 0}
+#athlete .a-plan-calendar .a-plan-grid .a-cal-day{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-height:57px;min-width:0;border-radius:7px;padding:4px 3px;border:1px solid var(--status-border,#dce4dc);background:var(--status-bg,#fff);color:var(--status-color,#26352c);box-shadow:none;outline:none;text-align:center;overflow:hidden}
+#athlete .is-completed{--status-color:#174d36;--status-bg:#d8eddf;--status-border:#78ab87}
+#athlete .is-modified{--status-color:#754c13;--status-bg:#fff0d7;--status-border:#d2ad68}
+#athlete .is-rest{--status-color:#285477;--status-bg:#e3eef9;--status-border:#9cb8d0}
+#athlete .is-skipped{--status-color:#963b36;--status-bg:#fae9e7;--status-border:#d9a39e}
+#athlete .is-progress{--status-color:#644688;--status-bg:#f3eaf9;--status-border:#bda5d4}
+#athlete .is-none{--status-color:#52645c;--status-bg:#f6f7f4;--status-border:#dce4dc}
+#athlete .a-plan-calendar .a-plan-grid .a-cal-day.outside-plan{opacity:.55}
+#athlete .a-cal-daytop{display:flex;justify-content:space-between;align-items:center;gap:1px;line-height:1.2;min-width:0}
+#athlete .a-cal-number{font-size:14px;font-weight:750}
+#athlete .a-cal-mark{font-size:13px;font-weight:800}
+#athlete .a-plan-calendar .a-cal-code{font-size:9px;font-weight:650;white-space:nowrap}
+#athlete .a-plan-calendar .a-cal-day.is-today{outline:none;border:2px solid #195b4b;padding:3px 2px;opacity:1}
+#athlete .a-plan-calendar .a-cal-today{background:#195b4b;color:white;border-radius:3px;font-size:8px;font-weight:800;line-height:1.25;letter-spacing:.01em;padding:1px 0}
+#athlete .a-plan-calendar .a-cal-day.is-selected{box-shadow:inset 0 0 0 2px #172820;border-color:#172820;opacity:1}
+#athlete .a-plan-calendar .a-cal-day:focus-visible,#athlete .a-cal-phase:focus-visible{outline:2px solid #1d6eb2;outline-offset:1px}
+#athlete .a-cal-legend{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:11px;font-size:11px;color:#53645d}
+#athlete .a-cal-legend>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#athlete .a-cal-key{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:4px;border:1px solid var(--status-border,#dce4dc);background:var(--status-bg,#fff);color:var(--status-color,#52645c);font-style:normal;font-weight:850;font-size:11px}
+#athlete .a-cal-key.today-key{border:2px solid #195b4b}
+#athlete .a-cal-key.selected-key{border:2px solid #172820;box-shadow:inset 0 0 0 1px #172820}
+#athlete .a-cal-selection{margin-bottom:9px}
+#athlete .a-cal-status{border:1px solid var(--status-border);background:var(--status-bg);color:var(--status-color);border-radius:6px;padding:4px 7px;font-size:12px;font-weight:700}
+@media(min-width:720px){#athlete .a-plan-calendar .a-plan-grid .a-cal-day{min-height:78px;padding:8px}#athlete .a-plan-calendar .a-plan-grid .a-cal-day.is-today{padding:7px}#athlete .a-cal-number{font-size:17px}#athlete .a-plan-calendar .a-cal-code{font-size:11px}#athlete .a-plan-calendar .a-cal-today{font-size:10px}#athlete .a-cal-legend{font-size:12px}}
+@media(max-width:360px){#athlete .a-plan-grid{gap:3px}#athlete .a-cal-phase-name{font-size:9px}#athlete .a-cal-phase small{font-size:9px}#athlete .a-plan-calendar .a-cal-daytop{gap:0}#athlete .a-cal-number{font-size:12px}#athlete .a-cal-mark{font-size:11px}}

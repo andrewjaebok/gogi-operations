@@ -175,4 +175,18 @@
     else if(el.id==='fd-left'){compareLeft=el.value;render()}
     else if(el.id==='fd-right'){compareRight=el.value;render()}
   });
+  // Read-only UI adapter for the business dashboard and shared navigation.
+  // Rendering uses the same evaluator as the Results screen.
+  window.VoruenFoodUi=Object.freeze({
+    samples,scores,label,sampleDate,
+    currentProject:()=>v7FoodProjects().find(x=>x.id===hubProject)||v7CurrentFood(),
+    openResults:(pid,batchId='',sampleId='')=>{
+      if(!v7FoodProjects().some(p=>p.id===pid))return;
+      if($('#modal').open)$('#modal').close();
+      hubProject=pid;selectedSample=sampleId;selectedProject=pid;v7ProductId=pid;
+      v7ProductTab='Laboratory';labTab='Evaluation';labSelected=batchId;uxBatchOpen=false;page='Projects';
+      render();window.scrollTo(0,0);
+    }
+  });
 })();
+

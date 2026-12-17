@@ -1,0 +1,21 @@
+#trading .ap{margin:0 0 16px;color:var(--aq-text);padding:clamp(12px,2vw,22px);min-width:0;container-type:inline-size;font-variant-numeric:tabular-nums}
+#trading .ap h2,#trading .ap h3{margin:0 0 6px;color:inherit}
+#trading .ap h3{font-size:14px}
+#trading .ap :is(small,.ap-caption,.ap-axis,.ap-note){font-size:12px;line-height:1.5;color:var(--aq-muted)}
+#trading .ap-head,#trading .ap-options{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#trading .ap button{color:var(--aq-text);border:1px solid var(--aq-border);background:var(--aq-bg);padding:9px 12px;border-radius:8px;font:inherit;font-size:13px;text-align:left;cursor:pointer;min-width:0}
+#trading .ap button[aria-pressed=true],#trading .ap button:hover{border-color:var(--line,var(--aq-blue));box-shadow:inset 0 -2px var(--line,var(--aq-blue))}
+#trading .ap-stats,#trading .ap-sub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+#trading .ap-stats strong{display:block;margin-top:6px;font-size:clamp(16px,2vw,23px);overflow-wrap:anywhere}
+#trading .ap-stats button:before{content:'';display:inline-block;background:var(--line);width:8px;height:8px;border-radius:50%;margin-right:6px}
+#trading .ap canvas{display:block;width:100%;height:190px;margin:6px 0;cursor:crosshair;touch-action:pan-y}
+#trading .ap-sub{grid-template-columns:1fr 1.2fr;gap:22px;border-top:1px solid var(--aq-border);padding-top:15px}
+#trading .ap-cores{display:grid;grid-template-columns:repeat(auto-fit,minmax(49px,1fr));gap:4px;margin-bottom:6px}
+#trading .ap-cores span{text-align:center;padding:7px 0;border-radius:5px;font-size:12px}
+#trading .ap-process>button{width:100%;border:0;border-radius:0;background:none;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 20% 30%;gap:2px;font-size:12px;padding:7px 0;border-bottom:1px solid var(--aq-border)}
+#trading .ap-process span{text-align:right}
+#trading .ap-process i,#trading .ap-progress i{display:block;height:100%;background:var(--aq-mint);transition:width .45s ease}
+#trading .ap-process i{position:absolute;bottom:-1px;height:2px;background:var(--aq-blue)}
+#trading .ap-progress{height:5px;border-radius:6px;background:var(--aq-border);margin:8px 0;overflow:hidden}
+@container(max-width:670px){#trading .ap-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#trading .ap-sub{grid-template-columns:minmax(0,1fr)}#trading .ap canvas{height:150px}}
+@media(prefers-reduced-motion:reduce){#trading .ap *{transition:none!important}}

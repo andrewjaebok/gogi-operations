@@ -311,7 +311,7 @@
     }
   </style>
   <header>
-    <i></i><strong>SOL Pulse <small>2.1</small></strong
+    <i></i><strong>SOL Pulse <small>2.2</small></strong
     ><small>Kraken · SOL/USD</small><b id="status" class="end">Connecting</b
     ><button id="wsButton">Workstation · Checking</button
     ><button id="exit">Workspaces ↗</button>
@@ -361,13 +361,12 @@
       </div>
     </section>
     <section id="pairing" hidden>
-      <p role="status" id="pairNote"></p>
+      <p role="status" id="pairNote"></p><a href="../?sol=pair" id="accountLink">Open HQ to connect or view your workstation →</a>
       <article>
         <h2>Private workstation connection</h2>
         <p>
           Enter the code from C:\SOLPulse\pairing.txt. Pairing a new station
-          replaces the current link for this HQ account. The browser saves a
-          read key only.
+          replaces the current link for this HQ account. Other devices signed in to this HQ account can view its reports.
         </p>
         <div class="row">
           <input
@@ -445,6 +444,6 @@
     <div id="content"></div>
     <footer id="foot"></footer>
   </main>
-  <script src="v2.js?v=21"></script>
-  <script src="pulse.js?v=21"></script>
+  <script src="v2.js?v=22"></script>
+  <script src="pulse.js?v=22"></script>
 </html>

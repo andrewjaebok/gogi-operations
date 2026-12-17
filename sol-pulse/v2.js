@@ -1,5 +1,12 @@
 "use strict";
 const lab2 = (() => {
+  const host = (() => {
+    try {
+      return parent !== window ? parent.solPulseHost : null;
+    } catch {
+      return null;
+    }
+  })();
   let report = null,
     message = "",
     active = [],
@@ -123,17 +130,19 @@ const lab2 = (() => {
     checking = true;
     try {
       const k = localStorage.getItem("sp-read");
-      if (!k) {
+      if (!host && !k) {
         state = "Not linked here";
         report = null;
         seen = 0;
         return;
       }
-      const data = await rpc("view", { k });
-      if (localStorage.getItem("sp-read") !== k) return;
+      const data = host ? await host.account() : await rpc("view", { k });
+      if (!host && localStorage.getItem("sp-read") !== k) return;
       report = data?.summary;
       state = !data
-        ? "Reconnect"
+        ? host
+          ? "Not linked here"
+          : "Reconnect"
         : !data.seen || !report
           ? "Awaiting first report"
           : "Received";
@@ -143,7 +152,9 @@ const lab2 = (() => {
           (seen
             ? "received " + time(seen) + " UTC"
             : "waiting for first upload")
-        : "Pairing expired";
+        : host
+          ? "No workstation paired to your HQ account yet."
+          : "Pairing expired";
     } catch {
       state = "Check failed";
       message = "Summary unavailable · retrying";
@@ -177,6 +188,13 @@ const lab2 = (() => {
         .click();
       el("watch").scrollIntoView({ block: "start" });
     };
+    el("accountLink").hidden = !!host;
+    el("forget").hidden = !!host;
+    if (!host) {
+      el("stationKey").hidden = true;
+      el("pairButton").textContent = "Connect through HQ";
+    }
+    if (location.hash === "#system") setTimeout(manage, 0);
     el("wsButton").onclick = manage;
     el("wsManage").onclick = manage;
     el("wsRefresh").onclick = poll;
@@ -191,31 +209,29 @@ const lab2 = (() => {
       mode = localStorage.getItem("sp-auto") !== "off";
     } catch {}
     el("pairButton").onclick = async () => {
+      if (!host) {
+        location.href = "../?sol=pair";
+        return;
+      }
+      const button = el("pairButton");
+      button.disabled = true;
       try {
-        let secret = el("stationKey").value.trim();
+        const secret = el("stationKey").value.trim();
         el("stationKey").value = "";
         if (!/^[a-f0-9]{64}$/.test(secret))
-          throw Error("Use the 64-character code from pairing.txt.");
-        const k = await hash("read:" + secret),
-          w = await hash(secret),
-          r = await hash(k);
-        if (!(await rpc("view", { k }))) {
-          const auth = JSON.parse(
-            sessionStorage.getItem("voruen-hq-tab-auth-v2") || "{}",
-          );
-          if (!auth.access_token)
-            throw Error(
-              "Sign into HQ with tab sign-in enabled and open SOL Pulse in the same tab.",
-            );
-          if (!(await rpc("pair", { w, r }, auth.access_token)))
-            throw Error("Pairing rejected");
-        }
-        localStorage.setItem("sp-read", k);
+          throw Error("Use all 64 characters from pairing.txt.");
+        const k = await hash("read:" + secret);
+        await host.connectStation(await hash(secret), await hash(k), k);
+        message = "Pairing saved. Checking the first report…";
         await poll();
       } catch (e) {
-        message = e.message + " Try a fresh HQ sign-in.";
+        message = e.message.includes("duplicate key")
+          ? "Station already paired to another account."
+          : e.message;
+      } finally {
+        button.disabled = false;
+        render();
       }
-      render();
     };
     el("forget").onclick = () => {
       localStorage.removeItem("sp-read");
@@ -766,7 +782,9 @@ const lab2 = (() => {
     monitor(name);
     el("pairNote").textContent =
       message ||
-      "First connection requires HQ sign-in. You can also use Connect SOL Pulse workstation on the HQ workspace picker.";
+      (host
+        ? "Connected to your HQ account."
+        : "Open HQ to see your account’s workstation. No pairing code is needed on a second device.");
     el("pairing").hidden = name !== "System";
     el("manual").hidden = name !== "1000× Live";
     el("autoBox").hidden = !["1000× Live", "Simulator"].includes(name);

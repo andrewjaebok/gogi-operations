@@ -24,20 +24,82 @@
       ),
       (x) => x.toString(16).padStart(2, "0"),
     ).join("");
+  const panel = document.createElement("dialog");
+  panel.style.cssText =
+    "margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#0b1017";
+  document.body.append(panel);
+  async function account() {
+    if (pick.hidden || !session) throw Error("HQ session ended.");
+    return request(
+      "/rest/v1/rpc/solpulse_my_station",
+      "POST",
+      {},
+      await token(),
+    );
+  }
+  async function connectStation(w, r, k) {
+    const own = await account();
+    if (own) {
+      if (await request("/rest/v1/rpc/solpulse_view", "POST", { k })) return;
+      if (!confirm("Replace the workstation linked to this HQ account?"))
+        throw Error("Pairing cancelled.");
+    }
+    const saved = await request(
+      "/rest/v1/rpc/solpulse_pair",
+      "POST",
+      { w, r },
+      await token(),
+    );
+    if (!saved || !(await account())) throw Error("Pairing was not confirmed.");
+  }
+  window.solPulseHost = Object.freeze({
+    account,
+    connectStation,
+    close: () => panel.close(),
+  });
+  const card = pick.querySelector(".choice-sol");
+  function launch(system = false) {
+    if (panel.open || pick.hidden || !session) return;
+    const frame = document.createElement("iframe");
+    frame.title = "SOL Pulse";
+    frame.style.cssText = "width:100%;height:100%;display:block;border:0";
+    frame.src = "sol-pulse/?v=22" + (system ? "#system" : "");
+    panel.replaceChildren(frame);
+    panel.showModal();
+  }
+  card.onclick = (e) => {
+    if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      e.preventDefault();
+      launch();
+    }
+  };
+  panel.onclose = () => {
+    panel.replaceChildren();
+    check();
+    card.focus();
+  };
   async function check() {
-    if (pick.hidden || document.hidden) return;
+    if (pick.hidden) {
+      if (panel.open) panel.close();
+      if (box.open) box.close();
+      label.textContent = "Workstation · Checking…";
+      return;
+    }
+    if (document.hidden || panel.open || !session) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get("sol") === "pair") {
+      url.searchParams.delete("sol");
+      history.replaceState(null, "", url);
+      launch(true);
+      return;
+    }
     try {
-      const k = localStorage.getItem("sp-read");
-      if (!k) {
-        label.textContent = "Workstation · Not linked here";
-        return;
-      }
-      const data = await request("/rest/v1/rpc/solpulse_view", "POST", { k });
+      const data = await account();
       const age = Math.round((Date.now() - Date.parse(data?.seen)) / 1000);
       label.textContent =
         "Workstation · " +
         (!data
-          ? "Reconnect"
+          ? "Not paired"
           : !data.seen
             ? "Awaiting first report"
             : age < -10
@@ -63,26 +125,14 @@
       const k = await hash("read:" + code),
         w = await hash(code),
         r = await hash(k);
-      const existing = await request("/rest/v1/rpc/solpulse_view", "POST", {
-        k,
-      });
-      if (
-        !existing &&
-        !(await request(
-          "/rest/v1/rpc/solpulse_pair",
-          "POST",
-          { w, r },
-          await token(),
-        ))
-      )
-        throw Error();
-      localStorage.setItem("sp-read", k);
+      await connectStation(w, r, k);
       note.textContent =
-        "Read key saved. Open SOL Pulse to check the report time. A running station normally reports within a minute.";
+        "Paired with your HQ account. Open SOL Pulse to see the latest report. Allow one minute for the first upload.";
       await check();
-    } catch {
-      note.textContent =
-        "Could not save the link. Check your connection and sign back into HQ.";
+    } catch (error) {
+      note.textContent = error.message.includes("duplicate key")
+        ? "This station is already paired with another account."
+        : error.message;
     } finally {
       submit.disabled = false;
     }

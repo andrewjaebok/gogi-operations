@@ -1000,7 +1000,8 @@ for (const name of pages) {
 }
 el("exit").textContent = "← Workspaces";
 el("exit").onclick = () => {
-  location.href = "../";
+  if (parent !== window && parent.solPulseHost) parent.solPulseHost.close();
+  else location.href = "../";
 };
 el("layout").onchange = build;
 el("more").onclick = () => {

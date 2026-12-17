@@ -6,6 +6,26 @@
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  const costKeys=['25','80','160','200'],features=['return','volatility','efficiency','range_pressure','imbalance','depletion','spread'];
  const ref=x=>typeof x==='string'&&/^(?:H\d{1,8}|[a-f0-9]{12,64}|EXT-T[1-5]-\d{1,5})$/i.test(x)?x:null;
+ function five(raw,now=Date.now()){
+  const v=obj(raw), ok=t=>stamp(t)&&Date.parse(t)<=now+120000?stamp(t):null;
+  if(v.version!==5||!ok(v.updated)||!Array.isArray(v.history)||v.history.length>120)return null;
+  const val=(x,s)=>s.split(' ').includes(x)?x:null;
+  const lane=x=>val(x,'1/15 -1/15 1/30 -1/30 1/60 -1/60');
+  const fam=x=>val(x,'impulse efficiency acceleration range_position breakout body wick expansion shock persistence mean_distance');
+  const rows=(x,n)=>Array.isArray(x)?x.slice(0,n).filter(Array.isArray):[];
+  const history=rows(v.history,120).map(a=>[ok(a[0]),lane(a[1]),int(a[2]),fam(a[3])]);
+  if(history.some(a=>!a[0]||!a[1]||a[2]==null||a[2]>500))return null;
+  const reasons={};
+  for(const k of 'negative_at_low_cost sparse cost_or_target_sensitive too_infrequent payoff profit_factor unstable_or_incomplete development_candidate'.split(' '))reasons[k]=int(obj(v.reasons)[k])??0;
+  const total=Object.values(reasons).reduce((a,b)=>a+b,0);
+  if(total>500*history.length||total-reasons.sparse!==history.reduce((a,b)=>a+b[2],0))return null;
+  return {version:5,updated:ok(v.updated),state:val(v.state,'screened checking screening advisory_after_commit deferred error development_budget_complete'),
+    reason:val(v.reason,'operator_stop resource_reserve profile_disallows_work legacy_queue_active legacy_director_active_or_unknown research_lock_or_access Q1_data_changed_review_required insufficient_Q1_coverage'),
+    shadow:val(v.shadow,'no_development_candidates waiting_next_closed_block paper_block_recorded skipped_reserved skipped_missing_bars'),
+    history,reasons,blocks:int(v.blocks),skips:int(v.skips),
+    advice:rows(v.advice,8).map(a=>[ok(a[0]),val(a[1],'accepted invalid busy attempted unavailable'),fam(a[2])]),
+    top:rows(v.top,5).map(a=>[lane(a[0]),int(a[1]),number(a[2],-1e9),number(a[3]),number(a[4]),number(a[5],0,1),number(a[6])])};
+ }
  function normalize(raw,now=Date.now()){
   const x=obj(raw),at=stamp(x.generated_at);
   if(x.schema!=='aqre-hq-detail-1'||x.paper_only!==true||x.live_trading!==false||x.engine!=='2.8.5'||!at||Date.parse(at)>now+120000||!Array.isArray(x.trials)||x.trials.length>100)throw Error('Invalid detail report');
@@ -26,7 +46,7 @@
     state:pick(z.state,['completed','deferred','no eligible candle window','snapshot changed','waiting for a new eligible closed day']),
     recovery:pick(z.recovery,['verified','awaiting_new_trial']),
     families:Array.isArray(z.families)?names.flatMap(name=>{const f=z.families.find(y=>y?.name===name);return f&&int(f.count)!=null&&int(f.positive)!=null&&f.positive<=f.count?[{name,count:f.count,positive:f.positive,last:valid(f.last)}]:[]}):null}:null;
-  return {v4,schema:'aqre-hq-detail-1',engine:'2.8.5',paper_only:true,live_trading:false,generated_at:at,ledger_completed:int(x.ledger_completed),sample_limit:100,trials,inference};
+  return {v5:five(x.v5,now),v4,schema:'aqre-hq-detail-1',engine:'2.8.5',paper_only:true,live_trading:false,generated_at:at,ledger_completed:int(x.ledger_completed),sample_limit:100,trials,inference};
  }
- const api={normalize,costKeys};root.AQREDetailSchema=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ const api={normalize,costKeys,five};root.AQREDetailSchema=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

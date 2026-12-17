@@ -66,7 +66,7 @@ const AQREVisual=(()=>{
   (async()=>{try{
    if(f.size>2*1024*1024)throw Error('File exceeds 2 MB.');
    const raw=JSON.parse(await f.text()),x=raw?.research||raw;
-   if(x?.release!=='3.1.0'||x.version!=='2.8.5'||!Array.isArray(x.recent_events)||!Number.isFinite(Date.parse(x.generated_at)))throw Error('Select the V3.1 scheduler_v28_latest.json research report.');
+   if(!['3.1.0','4.0.0'].includes(x?.release)||x.version!=='2.8.5'||!Array.isArray(x.recent_events)||!Number.isFinite(Date.parse(x.generated_at)))throw Error('Select the V3.1 or V4.0 scheduler_v28_latest.json research report.');
    const events=x.recent_events.slice(0,30).flatMap(v=>{
     const d=v?.decision;
     if(!['model_review','reviewed_adapter'].includes(v?.action)||!d||!['model_selected','reviewed_fallback'].includes(d.source)||typeof d.hypothesis!=='string'||typeof d.rationale!=='string')return [];
@@ -285,13 +285,56 @@ const AQREVisual=(()=>{
   const e=r?.health.evidence;
   return panel('Reviewed candidate availability','Reported eligible inventory, not queued work',rangeBar()+timeline([{key:'candidates',label:'Eligible reviewed candidates'}])+note(e?.eligible_reviewed_candidates===0?'The reviewed library is exhausted at the latest observation. New hypotheses or eligible evidence are required.':'Candidate counts change with eligibility and research progress.'));
  }
- function research(){const r=rep();return headline(r)+timePanel()+grid(candidateTrend(r),panel('Research operating history','Latest supervisor observations',stateStrip(r)))+recentWork(8)+grid(familyPanel(),failurePanel());}
- function insights(){const r=rep();return grid(qualityPanel(r),efficiencyPanel(r))+detailResults()+grid(familyPanel(),failurePanel());}
- function ai(){const r=rep();return qwenNow(r,false)+grid(qwenCounts(r),panel('AI activity over time','Rolling 24-hour reported counts',rangeBar()+timeline([{key:'attempts',label:'Attempts'},{key:'accepted',label:'Accepted reviews'},{key:'transport_errors',label:'Transport errors'}])+note(historyError?'History query unavailable.':'Longer range observations are sampled.')))+recentWork(8)+tracePanel()+panel('Classified AI and research errors','Reported rolling 24-hour error categories',r?bars(Object.entries(r.productivity.error_categories_24h||{}).filter(([,v])=>F(v)&&v>0).map(([k,v])=>[title(k),v,'warn'])):empty('Awaiting telemetry.'));}
- function memory(){const r=rep();const d=currentDetail()?.report;return memoryPanel(r)+panel('Evidence references over time','Reported historical references in research context',rangeBar()+timeline([{key:'history_refs',label:'Context references'}]))+(d?panel('Trial evidence links','Sanitized archive/reference identifiers from the recent detail sample',table(['Trial','Features','Historical / other references'],d.trials.map(t=>[t.id.slice(0,10),t.features.map(title).join(' + ')||t.data,t.refs.join(', ')||'—']))):panel('Trial evidence links','Individual trial references',detailCaption()))+familyPanel();}
- function engineering(){const r=rep();return grid(recoveryGraphic(r,false),panel('Supervisor operating history','Research heartbeat and state',stateStrip(r)))+panel('Incident and repair trend','Open incidents and cumulative verified profile repairs',rangeBar()+timeline([{key:'open_incidents',label:'Open incidents'},{key:'repair_deployed',label:'Deployed repairs'},{key:'repair_verified',label:'Verified profile repairs'}]))+grid(eventTimeline(r),engineeringPanel(r));}
- function data(){const r=rep();return sourcePanel()+grid(dataPanel(r),efficiencyPanel(r))+panel('Workstation resources','CPU, RAM and disk telemetry','<div class="aqviz-links">'+link('compute','Open compute monitor')+'</div>')+panel('Live freshness trend','Streams fresh at each supervisor observation',rangeBar()+timeline([{key:'fresh_streams',label:'Fresh streams'}],{max:7,desc:'Seven monitored streams; missing periods are not estimated.'}));}
- function overview(){const r=rep();return '<div class="aqviz-overview">'+headline(r)+grid(timePanel(),qwenNow(r))+grid(qwenCounts(r),candidateTrend(r))+grid(recoveryGraphic(r),panel('Research operating history','Most recent supervisor snapshots',stateStrip(r)))+recentWork(4)+grid(qualityPanel(r),dataPanel(r))+'</div>';}
+ function research(){const r=rep();return headline(r)+grid(pace(),batchCard())+timePanel()+grid(candidateTrend(r),panel('Research operating history','Latest supervisor observations',stateStrip(r)))+recentWork(8)+grid(familyPanel(),failurePanel());}
+ const v4data=()=>currentDetail()?.report?.v4;
+ function batchCard(full=false){
+  const z=v4data(),d=currentDetail()?.report;
+  const heading=full?'Latest batch':'V4.0 laboratory';
+  if(!z)return panel(heading,'Waiting for V4.0 detail sync',note('Primary research is shown separately. Install the V4 HQ sync after the first V4 research run to see batch and screen results.')+(full?'':link('lab','Open research lab')));
+  const stale=!z.at||Date.now()-Date.parse(z.at)>25*60000;
+  const info=badge(!z.at?'Awaiting first batch':stale?'Last known batch':'Recent batch',stale?'warn':'good')+' '+badge(z.state||'Screen status unavailable',z.state==='completed'?'good':'neutral');
+  return panel(heading,'Batch ended '+when(z.at)+' · Detail report '+when(d.generated_at),info+
+  '<div class="aq4-measures">'+[['Primary trials',n(z.done)],['Independent screens',n(z.screens)],['Elapsed',dur(z.elapsed)],['Qwen attempted',z.attempted==null?'—':z.attempted?'Yes':'No']].map(([l,v])=>'<div><small>'+E(l)+'</small><strong>'+E(v)+'</strong></div>').join('')+'</div>'+
+  (F(z.remaining)?note(n(z.remaining)+' screens remaining in this window.'): '')+
+  (full?note('Screens are exploratory and counted separately from completed trials.'):link('lab','Explore all six families')));
+ }
+ function pace(){
+  const d=currentDetail()?.report;
+  const end=Date.parse(d?.generated_at),hour=3600000,ts=(d?.trials||[]).map(t=>Date.parse(t.finished));
+  const bins=Array.from({length:12},(_,i)=>{const a=end-(12-i)*hour;return {at:a,v:ts.filter(t=>t>a&&t<=a+hour).length}});
+  const max=Math.max(1,...bins.map(x=>x.v));
+  const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const p=rep()?.productivity,num=p?.available?p.completed_24h:null;
+  return panel('Research pace','Primary completions per hour · 12 hours ending at the detail report',
+  !d?empty('Waiting for trial details.'):
+  '<div class="aq4-hours">'+bins.map(x=>{const missing=d.ledger_completed>ts.length&&(!ts.length||Math.min(...ts)>x.at);return '<div title="'+E(clock(x.at)+' – '+clock(x.at+hour))+'"><b>'+E(missing?'—':x.v)+'</b><i style="height:'+(missing?0:100*x.v/max)+'%"></i></div>'}).join('')+'</div><div class="aq4-axis"><span>'+E(clock(end-12*hour))+'</span><span>'+E(clock(end))+'</span></div>'+
+  note('— means incomplete coverage. Based on the latest '+n(ts.length)+' trial records.')+
+  (F(num)?'<div class="aq4-target"><strong>'+n(num)+' / 450</strong> primary trials in 24h<progress max="450" value="'+Math.min(450,num)+'"></progress></div>'+note('Experimental 10× target against 45/day. Volume alone does not establish quality.'):''));
+ }
+ function attribution(){
+  const d=currentDetail()?.report;
+  if(!d)return panel('Who selected the trial?','Completed trial sample',empty('Waiting for detail sync.'));
+  const rows=d.trials,selected=rows.filter(t=>t.source==='model_selected').length,auto=rows.filter(t=>t.source==='reviewed_fallback').length;
+  return panel('Who selected the trial?','Last '+n(rows.length)+' completed trials',bars([['Qwen selected',selected],['Automated fallback',auto,'blue'],['Source unavailable',rows.length-selected-auto,'warn']])+note('Older sync reports omit attribution. Exact rationale stays on the workstation.'));
+ }
+ function lab(){
+  const z=v4data(),names={breakout:'Breakout',failed_break:'Failed breakout',mean_reclaim:'Mean reclaim',trend_pullback:'Trend pullback',wick_rejection:'Wick rejection',acceleration:'Acceleration'};
+  const rows=Object.entries(names).map(([key,name])=>[name,z?.families?.find(f=>f.name===key)]);
+  const cap=Math.max(1,...rows.map(([,f])=>f?.count||0));
+  return batchCard(true)+panel('Signal families','All recorded screens · illustrative 160 bps costs',
+  (z?.families?note('Green shows positive net results with no unknown paths. Blue shows other screens. Bar lengths share one scale.'):empty('No screen ledger synchronized. Family counts will appear after the first lab upload.'))+
+  '<div class="aq4-families">'+rows.map(([name,f])=>'<article><strong>'+E(name)+'</strong><div class="aq4-track"><i style="width:'+100*(f?.positive||0)/cap+'%"></i><i style="width:'+100*((f?.count||0)-(f?.positive||0))/cap+'%"></i></div><span>'+E(f?n(f.positive)+' positive / '+n(f.count)+' screened':z?.families?'No screens recorded':'Awaiting data')+'</span><small>'+E(f?'Latest '+when(f.last):'')+'</small></article>').join('')+'</div>')+grid(pace(),attribution());
+ }
+ function recovery4(){
+  const z=v4data();return panel('Method recovery','Latest synchronized recovery record',badge(z?.recovery==='verified'?'Recovery verified':z?.recovery==='awaiting_new_trial'?'Waiting for a new trial':'No recovery record',z?.recovery==='verified'?'good':'neutral')+note('A new primary trial with evidence is required. Model activity and separate screens do not clear an exhaustion incident.'));
+ }
 
- return {start,stop,load,click,change,overview,insights,ai,memory,engineering,data,research};
+ function insights(){const r=rep();return grid(qualityPanel(r),efficiencyPanel(r))+detailResults()+grid(familyPanel(),failurePanel());}
+ function ai(){const r=rep();return grid(qwenNow(r,false),attribution())+grid(qwenCounts(r),panel('AI activity over time','Rolling 24-hour reported counts',rangeBar()+timeline([{key:'attempts',label:'Attempts'},{key:'accepted',label:'Accepted reviews'},{key:'transport_errors',label:'Transport errors'}])+note(historyError?'History query unavailable.':'Longer range observations are sampled.')))+recentWork(8)+tracePanel()+panel('Classified AI and research errors','Reported rolling 24-hour error categories',r?bars(Object.entries(r.productivity.error_categories_24h||{}).filter(([,v])=>F(v)&&v>0).map(([k,v])=>[title(k),v,'warn'])):empty('Awaiting telemetry.'));}
+ function memory(){const r=rep();const d=currentDetail()?.report;return memoryPanel(r)+panel('Evidence references over time','Reported historical references in research context',rangeBar()+timeline([{key:'history_refs',label:'Context references'}]))+(d?panel('Trial evidence links','Sanitized archive/reference identifiers from the recent detail sample',table(['Trial','Features','Historical / other references'],d.trials.map(t=>[t.id.slice(0,10),t.features.map(title).join(' + ')||t.data,t.refs.join(', ')||'—']))):panel('Trial evidence links','Individual trial references',detailCaption()))+familyPanel();}
+ function engineering(){const r=rep();return recovery4()+grid(recoveryGraphic(r,false),panel('Supervisor operating history','Research heartbeat and state',stateStrip(r)))+panel('Incident and repair trend','Open incidents and cumulative verified profile repairs',rangeBar()+timeline([{key:'open_incidents',label:'Open incidents'},{key:'repair_deployed',label:'Deployed repairs'},{key:'repair_verified',label:'Verified profile repairs'}]))+grid(eventTimeline(r),engineeringPanel(r));}
+ function data(){const r=rep();return sourcePanel()+grid(dataPanel(r),efficiencyPanel(r))+panel('Workstation resources','CPU, RAM and disk telemetry','<div class="aqviz-links">'+link('compute','Open compute monitor')+'</div>')+panel('Live freshness trend','Streams fresh at each supervisor observation',rangeBar()+timeline([{key:'fresh_streams',label:'Fresh streams'}],{max:7,desc:'Seven monitored streams; missing periods are not estimated.'}));}
+ function overview(){const r=rep();return '<div class="aqviz-overview">'+headline(r)+grid(batchCard(),pace())+grid(timePanel(),qwenNow(r))+grid(qwenCounts(r),candidateTrend(r))+grid(recoveryGraphic(r),panel('Research operating history','Most recent supervisor snapshots',stateStrip(r)))+recentWork(4)+grid(qualityPanel(r),dataPanel(r))+'</div>';}
+
+ return {start,stop,load,click,change,overview,lab,insights,ai,memory,engineering,data,research};
 })();

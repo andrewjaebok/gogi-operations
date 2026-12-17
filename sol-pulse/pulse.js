@@ -907,10 +907,10 @@ function render() {
     delta = a.reduce((s, x) => s + x.s * x.q, 0),
     replay = page === "Replay";
   el("status").textContent = fresh()
-    ? "● Live"
+    ? "● Market live"
     : socket?.readyState === 1
-      ? "Waiting for trades"
-      : "Disconnected";
+      ? "Market · Waiting"
+      : "Market disconnected";
   el("status").className = "end " + (fresh() ? "up" : "down");
   const stats = replay
     ? [

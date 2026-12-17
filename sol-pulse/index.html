@@ -279,10 +279,41 @@
     button {
       min-height: 38px;
     }
+    #watch article {
+      border-left: 3px solid #a88eed;
+    }
+    #watch h2 {
+      margin: 0;
+    }
+    #watch p {
+      margin: 8px 0 0;
+    }
+    #wsNumbers {
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+      margin-bottom: 0;
+    }
+    #wsNumbers:empty {
+      display: none;
+    }
+    #wsNumbers b {
+      display: block;
+      font-size: 18px;
+    }
+    #wsNumbers progress {
+      height: 8px;
+      margin-top: 5px;
+    }
+    #wsButton {
+      font-size: 13px;
+    }
+    #pairNote {
+      color: #e5c288;
+    }
   </style>
   <header>
-    <i></i><strong>SOL Pulse <small>2.0</small></strong
+    <i></i><strong>SOL Pulse <small>2.1</small></strong
     ><small>Kraken · SOL/USD</small><b id="status" class="end">Connecting</b
+    ><button id="wsButton">Workstation · Checking</button
     ><button id="exit">Workspaces ↗</button>
   </header>
   <nav></nav>
@@ -291,6 +322,18 @@
       <h1></h1>
       <small class="end">PAPER ONLY · USD</small>
     </div>
+    <section id="watch" hidden>
+      <article>
+        <div class="row">
+          <h2 id="wsTitle"></h2>
+          <small class="end" id="wsTime"></small
+          ><button id="wsRefresh">Check now</button
+          ><button id="wsManage">Connect</button>
+        </div>
+        <p id="wsInfo"></p>
+        <div id="wsNumbers" class="grid"></div>
+      </article>
+    </section>
     <div id="metrics" class="stats"></div>
     <div id="priority"></div>
     <section id="manual" hidden>
@@ -318,6 +361,7 @@
       </div>
     </section>
     <section id="pairing" hidden>
+      <p role="status" id="pairNote"></p>
       <article>
         <h2>Private workstation connection</h2>
         <p>
@@ -401,6 +445,6 @@
     <div id="content"></div>
     <footer id="foot"></footer>
   </main>
-  <script src="v2.js?v=20"></script>
-  <script src="pulse.js?v=20"></script>
+  <script src="v2.js?v=21"></script>
+  <script src="pulse.js?v=21"></script>
 </html>

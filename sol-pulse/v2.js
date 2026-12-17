@@ -35,12 +35,108 @@ const lab2 = (() => {
   };
   const esc = (x) =>
     String(x ?? "—").replace(/[&<>"']/g, (s) => "&#" + s.charCodeAt(0) + ";");
+  let state = "Checking",
+    checking = false;
+  function monitor(name) {
+    const seconds = Math.floor((now() - seen) / 1000);
+    const status =
+      state === "Received"
+        ? seconds < -10
+          ? "Clock mismatch"
+          : seconds >= 95
+            ? "Stale"
+            : "Reporting"
+        : state;
+    const fresh = status === "Reporting",
+      body = el("watch");
+    el("wsButton").textContent = "Workstation · " + status;
+    el("wsButton").className = fresh
+      ? "up"
+      : status === "Checking"
+        ? ""
+        : "down";
+    body.hidden = !["Overview", "System"].includes(name);
+    if (body.hidden) return;
+    el("wsRefresh").disabled = checking;
+    el("wsManage").hidden = name === "System";
+    el("wsManage").textContent = report ? "View system" : "Connect";
+    el("wsTitle").textContent = "Windows workstation · " + status;
+    el("wsTime").textContent = seen
+      ? "Last upload " +
+        new Date(seen).toLocaleString() +
+        " · " +
+        Math.max(0, seconds) +
+        "s ago"
+      : "No upload visible";
+    let info = {
+      Checking: "Checking HQ…",
+      "Not linked here":
+        "Market prices come directly from Kraken. To see PC activity, connect using the code from C:\\SOLPulse\\pairing.txt.",
+      "Awaiting first report":
+        "HQ saved the link. Allow one minute. If no report arrives, run C:\\SOLPulse\\Start.cmd and check data\\status.json on the PC.",
+      Reconnect:
+        "This read key no longer matches a station. Reconnect in System.",
+      "Check failed":
+        "HQ could not verify a report. Retrying every 30 seconds.",
+      "Clock mismatch":
+        "The report appears to be in the future. Check this device’s clock.",
+      Stale:
+        "No recent upload. Showing the last known counts. Check that Windows is awake and the engine is running.",
+    }[status];
+    if (fresh) {
+      const sampleAge = now() / 1000 - (report.signals?.t || 0);
+      info =
+        report.feeds?.Kraken !== "Connected"
+          ? "The PC is reporting. Waiting for the Kraken feed."
+          : sampleAge > 100
+            ? "Kraken connected. Waiting for a fresh paper trial."
+            : "Testing long and short outcomes across six entry delays. The PC reports about every 30 seconds.";
+    }
+    el("wsInfo").textContent = info || "";
+    const n = report?.independent || [],
+      total = (report?.results || []).reduce(
+        (a, r) => a + (Number(r[2]) || 0),
+        0,
+      );
+    el("wsNumbers").innerHTML = report
+      ? "<div><small>Open paper trials</small><b>" +
+        esc(report.active) +
+        "</b></div><div><small>Resolved · all delays</small><b>" +
+        total.toLocaleString() +
+        "</b></div>" +
+        [0, 1]
+          .map(
+            (i) =>
+              "<div><small>" +
+              (i ? "Short" : "Long") +
+              " · independent outcomes</small><b>" +
+              esc(n[i]) +
+              ' <small>/ 600 to begin evaluation</small></b><progress max="600" value="' +
+              (Number(n[i]) || 0) +
+              '"></progress></div>',
+          )
+          .join("")
+      : "";
+  }
   async function poll() {
+    if (checking) return;
+    checking = true;
     try {
       const k = localStorage.getItem("sp-read");
-      if (!k) return;
+      if (!k) {
+        state = "Not linked here";
+        report = null;
+        seen = 0;
+        return;
+      }
       const data = await rpc("view", { k });
+      if (localStorage.getItem("sp-read") !== k) return;
       report = data?.summary;
+      state = !data
+        ? "Reconnect"
+        : !data.seen || !report
+          ? "Awaiting first report"
+          : "Received";
       seen = Date.parse(data?.seen) || 0;
       message = data
         ? "Paired · " +
@@ -49,7 +145,11 @@ const lab2 = (() => {
             : "waiting for first upload")
         : "Pairing expired";
     } catch {
+      state = "Check failed";
       message = "Summary unavailable · retrying";
+    } finally {
+      checking = false;
+      monitor(page);
     }
   }
   const names = [
@@ -71,6 +171,21 @@ const lab2 = (() => {
   function setup() {
     if (loaded) return;
     loaded = true;
+    const manage = () => {
+      Array.from(document.querySelectorAll("nav button"))
+        .find((b) => b.textContent === "System")
+        .click();
+      el("watch").scrollIntoView({ block: "start" });
+    };
+    el("wsButton").onclick = manage;
+    el("wsManage").onclick = manage;
+    el("wsRefresh").onclick = poll;
+    window.addEventListener("storage", (e) => {
+      if (e.key === "sp-read") poll();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) poll();
+    });
     try {
       history = JSON.parse(localStorage.getItem("sp-trials") || "[]");
       mode = localStorage.getItem("sp-auto") !== "off";
@@ -105,6 +220,8 @@ const lab2 = (() => {
     el("forget").onclick = () => {
       localStorage.removeItem("sp-read");
       report = null;
+      seen = 0;
+      state = "Not linked here";
       message = "Disconnected on this device";
       render();
     };
@@ -253,7 +370,7 @@ const lab2 = (() => {
   }
   function station() {
     const age = (now() - seen) / 1000,
-      ok = report && age < 95 && age >= -10;
+      ok = state === "Received" && report && age < 95 && age >= -10;
     return card(
       "Workstation · " +
         (ok
@@ -646,6 +763,10 @@ const lab2 = (() => {
   }
   function view(name) {
     setup();
+    monitor(name);
+    el("pairNote").textContent =
+      message ||
+      "First connection requires HQ sign-in. You can also use Connect SOL Pulse workstation on the HQ workspace picker.";
     el("pairing").hidden = name !== "System";
     el("manual").hidden = name !== "1000× Live";
     el("autoBox").hidden = !["1000× Live", "Simulator"].includes(name);

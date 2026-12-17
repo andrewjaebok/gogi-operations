@@ -240,10 +240,49 @@
         margin: 12px auto;
       }
     }
+    [hidden] {
+      display: none !important;
+    }
+    nav button {
+      white-space: nowrap;
+    }
+    #priority article,
+    #content > article,
+    #manual article {
+      margin-block: 12px;
+    }
+    #priority strong {
+      font-size: clamp(21px, 2vw, 32px);
+    }
+    #priority progress {
+      height: 10px;
+      margin: 9px 0;
+    }
+    #stationKey {
+      max-width: 100%;
+    }
+    #manual button.up {
+      background: #133c34;
+    }
+    #manual button.down {
+      background: #442331;
+    }
+    nav {
+      scrollbar-width: thin;
+    }
+    #priority article {
+      background: linear-gradient(115deg, #162434, #111925);
+    }
+    #priority .grid {
+      margin: 0;
+    }
+    button {
+      min-height: 38px;
+    }
   </style>
   <header>
-    <i></i><strong>SOL Pulse</strong><small>Kraken · SOL/USD</small
-    ><b id="status" class="end">Connecting</b
+    <i></i><strong>SOL Pulse <small>2.0</small></strong
+    ><small>Kraken · SOL/USD</small><b id="status" class="end">Connecting</b
     ><button id="exit">Workspaces ↗</button>
   </header>
   <nav></nav>
@@ -253,6 +292,51 @@
       <small class="end">PAPER ONLY · USD</small>
     </div>
     <div id="metrics" class="stats"></div>
+    <div id="priority"></div>
+    <section id="manual" hidden>
+      <article>
+        <h2>Track a fill · paper record only</h2>
+        <p>
+          Enter prices from your confirmed position. Only subsequent Kraken
+          trades are checked. No orders are submitted.
+        </p>
+        <div class="row">
+          <label>Entry<input id="entry" type="number" step="any" /></label
+          ><label>Target<input id="target" type="number" step="any" /></label
+          ><label>Bust<input id="bust" type="number" step="any" /></label
+          ><button id="track1" class="up">Executed long</button
+          ><button id="track-1" class="down">Executed short</button
+          ><button id="stopTrack">End tracking</button>
+        </div>
+        <output id="manualError"></output>
+      </article>
+    </section>
+    <section id="autoBox" hidden>
+      <div class="tools">
+        <button id="toggleAuto"></button><small id="autoText"></small
+        ><small>Browser · paired long and short tests · Simulator rules</small>
+      </div>
+    </section>
+    <section id="pairing" hidden>
+      <article>
+        <h2>Private workstation connection</h2>
+        <p>
+          Enter the code from C:\SOLPulse\pairing.txt. Pairing a new station
+          replaces the current link for this HQ account. The browser saves a
+          read key only.
+        </p>
+        <div class="row">
+          <input
+            id="stationKey"
+            type="password"
+            autocomplete="off"
+            aria-label="Pairing code"
+            placeholder="Pairing code"
+          /><button id="pairButton">Connect workstation</button
+          ><button id="forget">Forget on this device</button>
+        </div>
+      </article>
+    </section>
     <section id="terminal">
       <div class="tools">
         <select id="layout" aria-label="Layout">
@@ -317,5 +401,6 @@
     <div id="content"></div>
     <footer id="foot"></footer>
   </main>
-  <script src="pulse.js?v=2"></script>
+  <script src="v2.js?v=20"></script>
+  <script src="pulse.js?v=20"></script>
 </html>

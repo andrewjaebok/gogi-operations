@@ -1,14 +1,17 @@
-# SOL Pulse
+# SOL Pulse 2.0
 
-Open HQ → SOL Pulse. The standalone page also works on an HTTP server. The browser connects directly to Kraken public SOL/USD WebSocket v2 trade and 10-level book channels. Minute through daily history uses Kraken public OHLC. The System view reports connection state and backfill count.
+Open HQ → SOL Pulse. Public market data only. No account access, orders or transfers.
 
-## Recording outside the browser
+## Browser
 
-On Windows, download this folder and run record.cmd with Python 3.11 or newer. This creates a local virtual environment and installs websockets from PyPI. Keep the window open. Ctrl+C stops recording. There is no startup task. Monitor disk usage and remove unwanted hourly files from recordings. In Replay, load one JSONL file at a time (under 30 MB). You can also load the tick JSON exported by System. Collector files contain trades only and never affect live grades.
+1000× Live tracks the first observed target or bust crossing. Mark an entry with its actual target and bust. Only subsequent Kraken prints count. The original Jupiter execution and settlement are not synchronized. Cancel tracking if the entered boundaries are wrong. Simulator creates delayed paper entries, with fees approximated via editable distances. A win or bust is modeled as one stake.
 
-## Interpretation
+Paired automatic trials begin after warmup on fresh trades, with one pair at a time. The next pair starts after both outcomes resolve and at least 10 seconds since the previous start. Automatic entries pause when hidden. Detected gaps invalidate open tests and closing discards pending work. One browser tab is recommended. The last 3,000 resolved automatic outcomes stay locally. Manual and simulator results are stored separately in IndexedDB.
 
-- Browser time buckets use local receipt timestamps. Millisecond labels describe bucket width, with no guarantee of exchange latency or trade frequency. Daily, hourly and minute backfills use exchange timestamps. The open bar may be partial. No ticks are interpolated.
-- The chart projects one observed-bar step. Forecast locks a price for each wall-clock horizon when a fresh trade is available. New forecasts pause in hidden tabs. Missing outcomes become gaps. Closing the page discards pending work. Browser data stays local to the site origin. Use a single tab. No cloud sync.
-- Accuracy counts hits and misses separately from flats and gaps. Overlapping horizons are correlated. The momentum rule has no demonstrated predictive edge. Replay cannot reproduce order books or fill priority.
-- The paper simulator checks sequential Kraken prints after the selected delay. Ten bp is the gross 1000× stake distance. A fixed haircut and win fee estimate the upside needed to net a stake. Quote overrides in bp take priority. No oracle verification, exact fee curve, payout queue, order routing or wallet. Open tests end unscored on a detected disconnect. Actual fills and results may differ materially.
+The paper signal compares previous matching outcomes by side, execution rules, 60-second range, 15-second trend and short momentum/flow. At least 100 matching outcomes are required for a historical win rate. A direction requires another 50 scored estimates, lower Brier loss than the contemporaneous side baseline and a Wilson lower bound above 50%. The opposing direction must fail this test. Otherwise WAIT. Dependence and selection bias can make this optimistic. No verified edge. Active price-band statistics pool prior paths touching the same tenth of the range and cannot verify actual payouts.
+
+Forecast uses the short EMA model. Shaded extensions use recent empirical 10th, 50th and 90th percentiles of observed bar changes, not calibrated future probabilities. 100 ms through daily refer to bucket widths, not guaranteed tick frequency. Historical minute to daily backfills use Kraken exchange timestamps. Live entries use receipt times.
+
+## Workstation
+
+System accepts the station pairing code. First pairing requires HQ tab sign-in. Browser reads aggregate reports every 30 seconds. Raw ticks, manual positions and credentials are never uploaded. The read capability stays on this browser until forgotten. Pairing a replacement invalidates the prior key. The Windows package includes setup, tests, model rules and retention instructions. Browser and workstation forecasts are separate studies. The workstation does not execute trades or drive the live paper recommendation.

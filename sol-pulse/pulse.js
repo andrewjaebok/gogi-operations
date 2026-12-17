@@ -23,9 +23,9 @@ const $ = (s) => document.querySelector(s),
     3600000, 86400000,
   ],
   pages =
-    "Overview Terminal Forecast Liquidity Intelligence Simulator Accuracy Replay Research System".split(
-      " ",
-    ),
+    "Overview 1000×_Live Terminal Forecast Liquidity Intelligence Patterns Models Positions Simulator Accuracy Learning Replay Research System"
+      .split(" ")
+      .map((x) => x.replace("_", " ")),
   fmt = (n, d = 3) => (Number.isFinite(n) ? n.toFixed(d) : "—"),
   time = (t) => new Date(t).toISOString().slice(5, 23).replace("T", " "),
   card = (title, v) => "<article><h2>" + title + "</h2>" + v + "</article>",
@@ -218,8 +218,10 @@ function trade(d) {
   queue.push(x);
   for (const f of pending.values()) if (t >= f.due) closeGrade(f, x);
   simulate(x);
+  lab2.tick(x);
 }
 function gap() {
+  lab2.gap();
   liveTick = bookAt = 0;
   bids.clear();
   asks.clear();
@@ -244,6 +246,7 @@ function connect() {
   };
   socket.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    if (lastMsg && now() - lastMsg > 8000) gap();
     lastMsg = now();
     if (m.error) {
       issue = "Subscription failed";
@@ -364,6 +367,8 @@ function build() {
   const replay = page === "Replay";
   el("terminal").hidden = ![
     "Overview",
+    "1000× Live",
+    "Positions",
     "Terminal",
     "Replay",
     "Forecast",
@@ -439,7 +444,7 @@ function draw() {
     ctx.font = "11px monospace";
     const plot = w - 68,
       start = Math.floor(end / step) * step - step * (size - 1),
-      unit = plot / (size + 6),
+      unit = (plot - 10) / (size + 10),
       X = (t) => 8 + ((t - start) / step) * unit,
       a = [],
       out = c.parentNode.querySelector("output");
@@ -486,6 +491,32 @@ function draw() {
       (replay || paused || fresh());
     let hi = Math.max(...v.map((b) => b.h), show ? m.target + m.sd : last.h),
       lo = Math.min(...v.map((b) => b.l), show ? m.target - m.sd : last.l);
+    const marks =
+      position?.fill && !replay && !paused
+        ? [
+            [position.fill, "#f7faff"],
+            [position.tp, "#51dfbd"],
+            [position.sl, "#ff8d9e"],
+          ]
+        : [];
+    for (const [p] of marks) {
+      hi = Math.max(p, hi);
+      lo = Math.min(p, lo);
+    }
+    const cone = [];
+    if (show) {
+      const closes = a.slice(-61).map((b) => b.c);
+      for (let h = 1; h <= 8; h++) {
+        const changes = closes
+          .slice(h)
+          .map((p, j) => p - closes[j])
+          .sort((x, y) => x - y);
+        const q = (r) => m.p + changes[Math.floor((changes.length - 1) * r)];
+        cone.push([q(0.1), q(0.5), q(0.9)]);
+        hi = Math.max(hi, q(0.9));
+        lo = Math.min(lo, q(0.1));
+      }
+    }
     if (hi === lo) {
       hi += 0.01;
       lo -= 0.01;
@@ -556,6 +587,20 @@ function draw() {
       line(x, Y(m.p), z, Y(m.target), "#c2a5ff", [3, 2]);
       ctx.fillStyle = "#c2a5ff";
       ctx.fillRect(z - 2, Y(m.target) - 2, 4, 4);
+    }
+    for (const [price, col] of marks)
+      line(0, Y(price), plot, Y(price), col, [5, 3]);
+    if (show) {
+      let px = X(last.t),
+        py = Y(last.c);
+      cone.forEach(([low, mid, high], j) => {
+        const x = X(last.t + (j + 1) * step);
+        ctx.fillStyle = "#b69aff30";
+        ctx.fillRect(x - unit / 2, Y(high), unit, Y(low) - Y(high));
+        line(px, py, x, Y(mid), "#bb9aff", [2, 2]);
+        px = x;
+        py = Y(mid);
+      });
     }
     const hit = cursor
       ? v.find((b) => b.t <= cursor && cursor < b.t + step)
@@ -890,40 +935,44 @@ function render() {
     .join("");
   const content = el("content"),
     scroll = [...content.querySelectorAll("article")].map((b) => b.scrollLeft);
-  content.innerHTML = {
-    Overview: () => grid(liquidity(o), tape()),
-    Terminal: () => "",
-    Forecast: forecast,
-    Liquidity: () => grid(liquidity(o), tape()),
-    Intelligence: () => signals() + grid(liquidity(o), tape()),
-    Simulator: simulator,
-    Accuracy: () => accuracy() + log(scores),
-    Replay: () =>
-      "<p>Replay uses recorded trades only. Projections are recomputed up to the cursor. Live grading continues separately.</p>",
-    Research: research,
-    System: () =>
-      grid(
-        card(
-          "Connection",
-          table("Metric|Reading", [
-            ["Trade feed", "Kraken WS v2"],
-            ["Reconnects", retries],
-            ["Last message", lastMsg ? time(lastMsg) : "—"],
-            ["Receipt − exchange", liveTick ? fmt(lag, 0) + " ms" : "—"],
-            ["Order book", o.ok ? "Recent" : "Unavailable / stale"],
-            ["OHLC", historyState],
-            ["Storage", db ? "IndexedDB" : "Memory only"],
-            ["Ticks buffered", ticks.length],
-            ["Grades loaded", scores.length],
-            ["Warning", issue || "None"],
-          ]),
+  const extra = lab2.view(page);
+  el("priority").innerHTML = page === "1000× Live" ? extra : "";
+  content.innerHTML =
+    (page === "1000× Live" ? "" : extra) +
+    ({
+      Overview: () => grid(liquidity(o), tape()),
+      Terminal: () => "",
+      Forecast: forecast,
+      Liquidity: () => grid(liquidity(o), tape()),
+      Intelligence: () => signals() + grid(liquidity(o), tape()),
+      Simulator: simulator,
+      Accuracy: () => accuracy() + log(scores),
+      Replay: () =>
+        "<p>Replay uses recorded trades only. Projections are recomputed up to the cursor. Live grading continues separately.</p>",
+      Research: research,
+      System: () =>
+        grid(
+          card(
+            "Connection",
+            table("Metric|Reading", [
+              ["Trade feed", "Kraken WS v2"],
+              ["Reconnects", retries],
+              ["Last message", lastMsg ? time(lastMsg) : "—"],
+              ["Receipt − exchange", liveTick ? fmt(lag, 0) + " ms" : "—"],
+              ["Order book", o.ok ? "Recent" : "Unavailable / stale"],
+              ["OHLC", historyState],
+              ["Storage", db ? "IndexedDB" : "Memory only"],
+              ["Ticks buffered", ticks.length],
+              ["Grades loaded", scores.length],
+              ["Warning", issue || "None"],
+            ]),
+          ),
+          card(
+            "Local research archive",
+            '<p>Exports include the loaded window only. Up to 100,000 ticks and 30,000 grades are restored. At startup, ticks older than 24 hours and results older than 30 days are pruned. Closing discards pending forecasts and open paper positions. Use one tab per browser.</p><button data-dl="ticks">Ticks</button> <button data-dl="grades">Grades</button> <button data-dl="paper">Paper</button><p>Times in UTC. Receipt lag includes local clock offset. Order book depth is indicative and not checksum verified.</p>',
+          ),
         ),
-        card(
-          "Local research archive",
-          '<p>Exports include the loaded window only. Up to 100,000 ticks and 30,000 grades are restored. At startup, ticks older than 24 hours and results older than 30 days are pruned. Closing discards pending forecasts and open paper positions. Use one tab per browser.</p><button data-dl="ticks">Ticks</button> <button data-dl="grades">Grades</button> <button data-dl="paper">Paper</button><p>Times in UTC. Receipt lag includes local clock offset. Order book depth is indicative and not checksum verified.</p>',
-        ),
-      ),
-  }[page]();
+    }[page]?.() || "");
   content
     .querySelectorAll("article")
     .forEach((b, i) => (b.scrollLeft = scroll[i] || 0));
@@ -940,6 +989,7 @@ for (const name of pages) {
   $("nav").append(b);
   b.onclick = () => {
     page = name;
+    b.scrollIntoView({ block: "nearest", inline: "nearest" });
     paused = cursor = 0;
     playing = false;
     el("play").textContent = "Play";
@@ -949,7 +999,9 @@ for (const name of pages) {
   };
 }
 el("exit").textContent = "← Workspaces";
-el("exit").onclick = () => { location.href = "../"; };
+el("exit").onclick = () => {
+  location.href = "../";
+};
 el("layout").onchange = build;
 el("more").onclick = () => {
   size = Math.max(20, Math.round(size / 1.4));
@@ -985,10 +1037,11 @@ for (const id of ["long", "short"])
         t: Math.max(t, (paper.at(-1)?.t || 0) + 1),
         start: t + a.delay,
         dir: id === "long" ? 1 : -1,
+        initial: lab2.initial(id === "long" ? 1 : -1),
       };
     render();
   };
-el("cancel").onclick = () => {
+el("stopTrack").onclick = el("cancel").onclick = () => {
   if (position) settle("Cancelled");
   render();
 };

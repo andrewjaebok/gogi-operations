@@ -1,6 +1,6 @@
 # SOL Pulse
 
-Open HQ → AQRE → Market lab → SOL Pulse. The standalone page also works on an HTTP server. The browser connects directly to Kraken public SOL/USD WebSocket v2 trade and 10-level book channels. Minute through daily history uses Kraken public OHLC. The System view reports connection state and backfill count.
+Open HQ → SOL Pulse. The standalone page also works on an HTTP server. The browser connects directly to Kraken public SOL/USD WebSocket v2 trade and 10-level book channels. Minute through daily history uses Kraken public OHLC. The System view reports connection state and backfill count.
 
 ## Recording outside the browser
 

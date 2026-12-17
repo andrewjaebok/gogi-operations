@@ -948,11 +948,8 @@ for (const name of pages) {
     build();
   };
 }
-el("exit").textContent = parent === window ? "Open HQ ↗" : "← Back to HQ";
-el("exit").onclick = () => {
-  if (parent === window) location.href = "../";
-  else parent.postMessage("sol-close", location.origin);
-};
+el("exit").textContent = "← Workspaces";
+el("exit").onclick = () => { location.href = "../"; };
 el("layout").onchange = build;
 el("more").onclick = () => {
   size = Math.max(20, Math.round(size / 1.4));

@@ -19,8 +19,8 @@ const AQREV30=(()=>{
  const active=()=>root?.classList.contains('aqre-active')&&!!session&&session.user?.id===owner;
  function snapshot(){
   if(!active())return null;
-  if(local&&(!cloud||Date.parse(local.generated_at)>Date.parse(cloud.report.generated_at)))return {report:local,mode:'manual',received:null};
-  return cloud?{...cloud,mode:'cloud'}:null;
+  if(local&&(!cloud||Date.parse(local.generated_at)>Date.parse(cloud.report.generated_at)))return {report:local,mode:'manual',received:null,queryError:!!error,checked};
+  return cloud?{...cloud,mode:'cloud',queryError:!!error,checked}:null;
  }
  async function load(force=false){
   if(!active()||busy||(!force&&document.hidden))return;busy=true;const gen=generation;
@@ -83,5 +83,6 @@ const AQREV30=(()=>{
   const age=sourceAge(d.operationAt||o.updated_at);
   return panel('Legacy campaign & workstation','V2.7 / V1.0 synchronized data · separate from V2.8.5 trials', '<div class="aq30-source">'+status(age===null?'No legacy status':age<=480?'Recent legacy status':'Legacy status stale',age!==null&&age<=480?'good':'warn')+'<span>'+E(date(d.operationAt||o.updated_at))+'</span></div><div class="aq30-kpis aq30-kpis-small">'+item('Legacy completed',N(c.completed),'Current legacy campaign')+item('Legacy queued / running',N(c.queued)+' / '+N(c.running),'Not V2.8.5 queue')+item('Legacy state',label(o.status),'Not global research state')+'</div><div class="aq30-footer-link">'+btn('Legacy research details','research')+btn('Compute monitor','compute')+btn('Legacy AI telemetry','ai')+'</div>');
  }
- return {start,stop,load,change,click,overview,legacy,snapshot};
+ function technical(){const s=snapshot(),r=s?.report;return panel('Supervisor report & controls','Read-only telemetry; local snapshot import is optional',caption(s)+(error?'<p class="aq30-error">'+E(error)+'</p>':'')+importBox()+(r?incidents(r):'') )+(r?'<div class="aq30-grid">'+panel('Scheduled workers','At supervisor observation',tasks(r))+panel('Development evidence','Reported data and productivity',details(r))+'</div>':'');}
+ return {start,stop,load,change,click,overview,legacy,snapshot,technical};
 })();

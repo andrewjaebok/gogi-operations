@@ -372,7 +372,7 @@ const AQREVisual=(()=>{
  function batches5(v){
   return panel('V5 batch history','Newest first · local time',table(['Saved','Direction','Assessed','Qwen focus'],v.history.slice().reverse().map(([t,l,c,f])=>[when(t),lane5(l),n(c),f?title(f):'—'])));
  }
- function overview(){const r=rep();return '<div class="aqviz-overview">'+home5()+(v5()?grid(dataPanel(r),efficiencyPanel(r))+'</div>':headline(r)+grid(batchCard(),pace())+grid(timePanel(),qwenNow(r))+grid(qwenCounts(r),candidateTrend(r))+grid(recoveryGraphic(r),panel('Research operating history','Most recent supervisor snapshots',stateStrip(r)))+recentWork(4)+grid(qualityPanel(r),dataPanel(r))+'</div>');}
+ function overview(resources=''){const r=rep();return '<div class="aqviz-overview">'+resources+home5()+(v5()?grid(dataPanel(r),efficiencyPanel(r))+'</div>':headline(r)+grid(batchCard(),pace())+grid(timePanel(),qwenNow(r))+grid(qwenCounts(r),candidateTrend(r))+grid(recoveryGraphic(r),panel('Research operating history','Most recent supervisor snapshots',stateStrip(r)))+recentWork(4)+grid(qualityPanel(r),dataPanel(r))+'</div>');}
 
  return {start,stop,load,click,change,overview,lab,insights,ai,memory,engineering,data,research};
 })();

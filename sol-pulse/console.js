@@ -388,7 +388,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 3.0.4",
+      "Station " + r.version + " · HQ 3.0.5",
       "Settings",
     ],
     [
@@ -1143,11 +1143,11 @@ function overlays(rows, h, enabled) {
 }
 
 // A chart interval is a bucket width, not the browser relay's delivery cadence.
-// On sub-second views, connect actual observed closes through ordinary relay
+// On one-second and faster views, connect actual observed closes through ordinary relay
 // delays; retain a break at the station's existing six-second stale threshold.
 // Standard intervals retain their existing missing-bucket rule.
 function priceGap(h, delta) {
-  return h > 0 && delta >= (h < 1 ? 6 : h * 1.5);
+  return h > 0 && delta >= (h <= 1 ? 6 : h * 1.5);
 }
 
 function plot(c, a, h, marks, ohlc = true, layer = null) {
@@ -1200,7 +1200,7 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
     }
     if(latest>view.latest) {
       const maxShift=h<1?Math.max(h*2,Math.min(2,(zoom-1)*h*.25)):h*2;
-      view.from=latest-view.latest<=maxShift&&!(h<1&&priceGap(h,latest-view.latest))&&!frozen&&!matchMedia("(prefers-reduced-motion: reduce)").matches?view.latest:latest;
+      view.from=latest-view.latest<=maxShift&&!(h<=1&&priceGap(h,latest-view.latest))&&!frozen&&!matchMedia("(prefers-reduced-motion: reduce)").matches?view.latest:latest;
       view.latest=latest;view.start=stamp;
     }
     const progress=Math.min(1,(stamp-view.start)/180);

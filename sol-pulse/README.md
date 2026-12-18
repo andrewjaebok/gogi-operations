@@ -22,3 +22,8 @@ The dashboard still reads the authenticated workstation relay, with one request 
 ## HQ 3.0.4 sub-second price line
 
 The 100 ms, 250 ms and 500 ms line charts connect observed closes across normal relay delays and retain breaks at gaps of six seconds or longer (the existing frame freshness threshold). No intermediate ticks or bars are fabricated. Longer intervals retain the previous 1.5-bucket gap rule; EMA, projections, paper trading and archived records are unchanged.
+
+
+## HQ 3.0.5 one-second price line
+
+Extend the six-second gap rule to the 1 s interval, as the one-second relay can skip one or more chart buckets. Lines join observed prices only; six-second or longer missing-data gaps remain broken. Intervals above one second, EMA calculation, forecasts and station/paper records are unchanged.

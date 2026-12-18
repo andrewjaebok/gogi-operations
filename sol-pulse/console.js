@@ -388,7 +388,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 3.0.3",
+      "Station " + r.version + " · HQ 3.0.4",
       "Settings",
     ],
     [
@@ -1142,6 +1142,14 @@ function overlays(rows, h, enabled) {
   return result;
 }
 
+// A chart interval is a bucket width, not the browser relay's delivery cadence.
+// On sub-second views, connect actual observed closes through ordinary relay
+// delays; retain a break at the station's existing six-second stale threshold.
+// Standard intervals retain their existing missing-bucket rule.
+function priceGap(h, delta) {
+  return h > 0 && delta >= (h < 1 ? 6 : h * 1.5);
+}
+
 function plot(c, a, h, marks, ohlc = true, layer = null) {
   const w = c.clientWidth,
     H = c.clientHeight,
@@ -1191,7 +1199,8 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
       view.hi=desiredHi;view.lo=desiredLo;view.resized=stamp;
     }
     if(latest>view.latest) {
-      view.from=latest-view.latest<=h*2&&!frozen&&!matchMedia("(prefers-reduced-motion: reduce)").matches?view.latest:latest;
+      const maxShift=h<1?Math.max(h*2,Math.min(2,(zoom-1)*h*.25)):h*2;
+      view.from=latest-view.latest<=maxShift&&!(h<1&&priceGap(h,latest-view.latest))&&!frozen&&!matchMedia("(prefers-reduced-motion: reduce)").matches?view.latest:latest;
       view.latest=latest;view.start=stamp;
     }
     const progress=Math.min(1,(stamp-view.start)/180);
@@ -1221,7 +1230,7 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
   if (!(candles && ohlc)) {
     z.beginPath();z.setLineDash([]);z.strokeStyle="#58deb9";z.lineWidth=1.5;
     a.forEach(([t,o,high,low,close],i)=>{
-      if(!i||(h&&t-a[i-1][0]>=h*1.5))z.moveTo(X(i),Y(close));
+      if(!i||priceGap(h,t-a[i-1][0]))z.moveTo(X(i),Y(close));
       else z.lineTo(X(i),Y(close));
     });z.stroke();z.lineWidth=1;
   }
@@ -1238,7 +1247,7 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
         Math.max(1, Math.abs(Y(o) - Y(close))),
       );
     } else {
-      if(!i||i===a.length-1||(h&&t-a[i-1][0]>=h*1.5)){
+      if(!i||i===a.length-1||priceGap(h,t-a[i-1][0])){
         z.fillStyle="#58deb9";z.beginPath();z.arc(x,Y(close),1.8,0,2*Math.PI);z.fill();
       }
     }

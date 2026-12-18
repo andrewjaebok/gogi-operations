@@ -17,3 +17,8 @@ Each paper account locks direction, simulated stake and execution rules, then de
 ## HQ 3.0.3 chart transport
 
 The dashboard still reads the authenticated workstation relay, with one request in flight and a target cadence of one second including transit, bounded outage backoff and inactive-tab idling. Observed bars are merged by timestamp between summaries; unchanged canvases are reused. A frame-scheduled viewport moves on arriving buckets, not invented prices. The local chart overlays are cached by input bars and settings; hovering updates only the inspection cursor. The workstation's decisions, paper fills, settlement and archived data are unchanged. The browser has no direct exchange feed.
+
+
+## HQ 3.0.4 sub-second price line
+
+The 100 ms, 250 ms and 500 ms line charts connect observed closes across normal relay delays and retain breaks at gaps of six seconds or longer (the existing frame freshness threshold). No intermediate ticks or bars are fabricated. Longer intervals retain the previous 1.5-bucket gap rule; EMA, projections, paper trading and archived records are unchanged.

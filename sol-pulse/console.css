@@ -444,3 +444,8 @@ td progress {
   display: block;
   min-height: 18px;
 }
+
+/* Persistent chart surface; inspection does not repaint market data. */
+.plot-stage { position:relative; min-width:0; overflow:hidden; }
+.chart-crosshair { position:absolute; top:0; bottom:24px; width:0; border-left:1px dashed #aab5cc; pointer-events:none; }
+.chart-crosshair[hidden] { display:none; }

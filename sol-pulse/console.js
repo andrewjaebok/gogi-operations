@@ -99,7 +99,22 @@ let page = location.hash === "#system" ? "Settings" : "Overview",
   lastSummary = 0,
   latency = null,
   streamError = "",
-  historyBars = {};
+  historyBars = {}, chartRequest = 0, nextRelayDelay = 1000;
+const panelCache = new WeakMap(), layerCache = new Map();
+function validBar(b) { return Array.isArray(b) && b.length >= 5 && b.slice(0,5).every(Number.isFinite); }
+function ingestBars(charts = {}, bars = {}) {
+  for (const h of new Set([...Object.keys(charts), ...Object.keys(bars)])) {
+    const map = new Map((historyBars[h] || []).map(b => [b[0],b]));
+    for (const b of charts[h] || []) if (validBar(b)) map.set(b[0],b);
+    if (validBar(bars[h])) map.set(bars[h][0],bars[h]);
+    historyBars[h] = [...map.values()].sort((a,b)=>a[0]-b[0]).slice(-160);
+  }
+}
+function acceptFrame(frame) {
+  if (!frame || !(frame.at > (f.at || 0))) return false;
+  f = frame; ingestBars({}, f.bars || {}); draw(); return true;
+}
+function setText(el,value) { if (el.textContent !== value) el.textContent=value; }
 const nav = document.querySelector("nav");
 nav.innerHTML = Object.entries(groups)
   .map(
@@ -373,7 +388,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 3.0.2",
+      "Station " + r.version + " · HQ 3.0.3",
       "Settings",
     ],
     [
@@ -1031,22 +1046,23 @@ function setupCharts() {
               "</option>",
           )
           .join("") +
-        "</select><output></output><canvas></canvas><small class=legend></small></div>",
+        "</select><output></output><div class=plot-stage><canvas></canvas><span class=chart-crosshair hidden></span></div><small class=legend></small></div>",
     )
     .join("");
   [...box.children].forEach((el, i) => {
     el.querySelector("select").onchange = (e) => {
       panels[i] = +e.target.value;
+      c.viewport = null; panelCache.delete(el);
       draw();
     };
     const c = el.querySelector("canvas");
     c.onpointermove = (e) => {
-      inspectAt = c.getTime?.(e.offsetX);
-      draw();
+      inspectAt = c.getTime?.(e.offsetX) ?? null;
+      inspectCharts();
     };
     c.onpointerleave = () => {
       inspectAt = null;
-      draw();
+      inspectCharts();
     };
   });
   draw();
@@ -1131,14 +1147,17 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
     H = c.clientHeight,
     d = devicePixelRatio;
   if (!w) return;
-  c.width = w * d;
-  c.height = H * d;
+  if (c.width !== Math.round(w*d) || c.height !== Math.round(H*d)) {
+    c.width = Math.round(w*d); c.height = Math.round(H*d);
+  }
   const z = c.getContext("2d");
-  z.scale(d, d);
+  z.setTransform(d,0,0,d,0,0); z.clearRect(0,0,w,H);
+  z.lineJoin = "round"; z.lineCap = "round";
   z.font = "11px monospace";
   z.fillStyle = "#aebdd3";
   if (!a.length) {
     z.fillText("No station samples in view", 8, 40);
+    c.getTime = c.inspect = c.viewport = null; c.animating=false;
     return;
   }
   let hi = Math.max(...a.map((x) => x[2]), ...marks.map((x) => x[0])),
@@ -1156,14 +1175,35 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
     }
   hi = Math.max(hi, ...extra);
   lo = Math.min(lo, ...extra);
-  const width = w - 72 - (layer?.cone ? Math.max(55, (w - 72) * 0.23) : 0);
-  const pad = Math.max((hi - lo) * 0.07, 0.0001);
-  hi += pad;
-  lo -= pad;
-  const span = Math.max(h || 0.001, a.at(-1)[0] - a[0][0]),
-    unit = width / (h ? span / h + 1 : Math.max(a.length, 2)),
-    X = (i) => 7 + unit * 0.5 + ((a[i][0] - a[0][0]) / span) * (width - unit),
-    Y = (p) => 14 + ((hi - p) / (hi - lo)) * (H - 44);
+  const reserve = !!layer && ($("projection").checked || $("band").checked);
+  const width = Math.max(20,w-72-(reserve?Math.max(40,(w-72)*.23):0));
+  const pad = Math.max((hi-lo)*.12,.0001), desiredHi=hi+pad, desiredLo=lo-pad;
+  const latest=a.at(-1)[0];
+  let anchor=latest, animating=false;
+  if (layer && h>0) {
+    const stamp=performance.now(), key=[h,zoom,w,H,reserve,!!frozen].join("|");
+    let view=c.viewport;
+    if (!view || view.key!==key || latest<view.latest)
+      view=c.viewport={key,hi:desiredHi,lo:desiredLo,latest,from:latest,start:stamp,resized:stamp};
+    if (hi>view.hi || lo<view.lo) {
+      view.hi=Math.max(view.hi,desiredHi); view.lo=Math.min(view.lo,desiredLo); view.resized=stamp;
+    } else if(stamp-view.resized>15000 && desiredHi-desiredLo<(view.hi-view.lo)*.65) {
+      view.hi=desiredHi;view.lo=desiredLo;view.resized=stamp;
+    }
+    if(latest>view.latest) {
+      view.from=latest-view.latest<=h*2&&!frozen&&!matchMedia("(prefers-reduced-motion: reduce)").matches?view.latest:latest;
+      view.latest=latest;view.start=stamp;
+    }
+    const progress=Math.min(1,(stamp-view.start)/180);
+    anchor=view.from+(view.latest-view.from)*(1-Math.pow(1-progress,3));
+    animating=progress<1&&view.from!==view.latest;
+    hi=view.hi;lo=view.lo;
+  } else {hi=desiredHi;lo=desiredLo;}
+  const span=Math.max(h||.001,latest-a[0][0],layer?(zoom-1)*h:0),
+    unit=width/(h?span/h+1:Math.max(a.length,2)),
+    X=(i)=>7+width-unit*.5+((a[i][0]-anchor)/span)*(width-unit),
+    Y=(p)=>14+((hi-p)/(hi-lo))*(H-44);
+  c.animating=animating;
   function line(x, y, x2, y2, col, dash = []) {
     z.strokeStyle = col;
     z.setLineDash(dash);
@@ -1175,9 +1215,16 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
   for (let j = 0; j <= 4; j++) {
     let v = lo + (j * (hi - lo)) / 4;
     line(7, Y(v), w - 62, Y(v), "#243143");
-    z.fillText(fmt(v, 4), w - 59, Y(v) + 3);
+    z.fillStyle="#aebdd3"; z.fillText(fmt(v, 4), w - 59, Y(v) + 3);
   }
   for (const [p, col] of marks) line(6, Y(p), w - 63, Y(p), col, [5, 4]);
+  if (!(candles && ohlc)) {
+    z.beginPath();z.setLineDash([]);z.strokeStyle="#58deb9";z.lineWidth=1.5;
+    a.forEach(([t,o,high,low,close],i)=>{
+      if(!i||(h&&t-a[i-1][0]>=h*1.5))z.moveTo(X(i),Y(close));
+      else z.lineTo(X(i),Y(close));
+    });z.stroke();z.lineWidth=1;
+  }
   a.forEach(([t, o, high, low, close], i) => {
     const col = close >= o ? "#57dfb6" : "#ff8c9f",
       x = X(i);
@@ -1191,10 +1238,9 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
         Math.max(1, Math.abs(Y(o) - Y(close))),
       );
     } else {
-      if (i && (h === 0 || t - a[i - 1][0] < h * 1.5))
-        line(X(i - 1), Y(a[i - 1][4]), x, Y(close), "#58deb9");
-      z.fillStyle = "#58deb9";
-      z.fillRect(x - 1, Y(close) - 1, 2, 2);
+      if(!i||i===a.length-1||(h&&t-a[i-1][0]>=h*1.5)){
+        z.fillStyle="#58deb9";z.beginPath();z.arc(x,Y(close),1.8,0,2*Math.PI);z.fill();
+      }
     }
     if (i === 0 || (i === a.length - 1 && i && width > 160)) {
       z.fillStyle = "#9cacc1";
@@ -1260,17 +1306,31 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
         0,
       )
     ][0];
-  const j =
-    inspectAt == null
-      ? a.length - 1
-      : a.findIndex((v) => v[0] <= inspectAt && v[0] + h > inspectAt);
-  if (inspectAt != null && j >= 0)
-    line(X(j), 0, X(j), H - 24, "#aab5cc", [2, 2]);
-  return a[j];
+  c.inspect = t => {
+    const j=t==null?a.length-1:a.findIndex(v=>v[0]<=t&&v[0]+h>t);
+    return j<0?null:{bar:a[j],x:X(j)};
+  };
+  return a.at(-1);
 }
 function draw() {
-  if ($("chart").hidden) return;
-  const charts = frozen?.charts || r.charts || {},
+  if(chartRequest||$("chart").hidden||document.hidden)return;
+  chartRequest=requestAnimationFrame(drawNow);
+}
+function inspectCharts() {
+  for(const el of $("panels").children){
+    const c=el.querySelector("canvas"),cross=el.querySelector(".chart-crosshair");
+    const point=c.inspect?.(inspectAt),v=point?.bar;
+    cross.hidden=inspectAt==null||!point;
+    if(!cross.hidden)cross.style.left=point.x+"px";
+    setText(el.querySelector("output"),v?utc(v[0])+" · "+price(v[4])+
+      (inspectAt!=null?" O "+fmt(v[1],4)+" H "+fmt(v[2],4)+" L "+fmt(v[3],4):""):"No matching bar");
+  }
+}
+function drawNow() {
+  chartRequest=0;
+  if($("chart").hidden||document.hidden)return;
+  let animate=false;
+  const charts = frozen?.charts || historyBars,
     pos = (frozen?.pos || f.positions || {})[chosen],
     marks = pos?.fill
       ? [
@@ -1287,19 +1347,19 @@ function draw() {
       if (!a.length || bar[0] > a.at(-1)[0]) a.push(bar);
       else if (bar[0] === a.at(-1)[0]) a[a.length - 1] = bar;
     }
-    const layer = overlays(
-      a,
-      h,
-      frozen ? frozen.enabled : connected && now() - f.last < 95,
-    );
-    const v = plot(
-      el.querySelector("canvas"),
-      a.slice(-zoom),
-      h,
-      marks,
-      true,
-      layer,
-    );
+    const enabled=frozen?frozen.enabled:connected&&now()-f.last<95;
+    const overlayKey=[JSON.stringify(a),enabled,live,!!frozen,...options.map(k=>$(k).checked)].join("|");
+    let cachedLayer=layerCache.get(h);
+    if(cachedLayer?.key!==overlayKey){
+      cachedLayer={key:overlayKey,value:overlays(a,h,enabled)};
+      layerCache.set(h,cachedLayer);
+    }
+    const layer=cachedLayer.value,c=el.querySelector("canvas");
+    const key=[overlayKey,JSON.stringify(marks),zoom,candles,c.clientWidth,c.clientHeight,devicePixelRatio].join("|");
+    if(panelCache.get(el)!==key||c.animating){
+      plot(c,a.slice(-zoom),h,marks,true,layer);panelCache.set(el,key);
+    }
+    animate ||= !!c.animating;
     const notes = [];
     if (layer.ema.length) notes.push("EMA " + price(layer.ema.at(-1)));
     if (layer.cone && $("projection").checked)
@@ -1312,7 +1372,7 @@ function draw() {
       const last = layer.prior.at(-1);
       const scored = layer.prior
         .map(([t, y, x]) => {
-          const base = a[a.findIndex((b) => b[0] === t) - 1][4];
+          const base = a[a.findIndex((b) => b[0] === t) - 1]?.[4];
           return Math.sign(y - base) * Math.sign(x - base);
         })
         .filter(Boolean);
@@ -1332,16 +1392,10 @@ function draw() {
           : "Waiting for completed bars",
       );
     }
-    el.querySelector(".legend").textContent = notes.join(" · ");
-    el.querySelector("output").textContent = v
-      ? utc(v[0]) +
-        " · " +
-        price(v[4]) +
-        (inspectAt != null
-          ? " O " + fmt(v[1], 4) + " H " + fmt(v[2], 4) + " L " + fmt(v[3], 4)
-          : "")
-      : "No matching bar";
+    setText(el.querySelector(".legend"),notes.join(" · "));
   });
+  inspectCharts();
+  if(animate)draw();
 }
 $("layout").onchange = setupCharts;
 $("style").onclick = () => {
@@ -1353,7 +1407,7 @@ $("pause").onclick = () => {
   frozen = frozen
     ? null
     : {
-        charts: r.charts || {},
+        charts: {...historyBars},
         pos: f.positions || {},
         bars: f.bars,
         enabled: connected && now() - f.last < 95,
@@ -1370,6 +1424,7 @@ $("less").onclick = () => {
   draw();
 };
 window.onresize = draw;
+let lastHighMarkup = "";
 function render() {
   if (!host) {
     $("offline").hidden = false;
@@ -1423,7 +1478,7 @@ function render() {
             : "");
   $("notice").className = warn ? "warn" : "";
   $("notice").textContent = warn;
-  $("high").innerHTML =
+  const highMarkup =
     stat(
       "Last SOL / USD",
       price(f.price ?? r.refs?.SOL?.[0]),
@@ -1444,6 +1499,7 @@ function render() {
       live && now() - f.signalAt < 12 ? esc(f.signal) : "WAIT",
       "No live orders",
     );
+  if(highMarkup!==lastHighMarkup)$("high").innerHTML=lastHighMarkup=highMarkup;
   nav
     .querySelectorAll("button")
     .forEach((b) => b.classList.toggle("active", b.dataset.tab === page));
@@ -1576,7 +1632,7 @@ async function refresh() {
       f = {};
       seen = 0;
       sessionBase = null;
-      comparisons.clear();
+      comparisons.clear(); layerCache.clear(); historyBars={};
       frozen = null;
       v3 = false;
     } else {
@@ -1592,7 +1648,8 @@ async function refresh() {
         r.results?.length
       )
         sessionBase = [total(), ...r.independent];
-      if (!v3 || !f.at || nr.frame?.at > f.at) f = r.frame || {};
+      if(!v3){f=r.frame||{};historyBars={};}
+      else {ingestBars(nr.charts||{},f.bars||{});acceptFrame(nr.frame);}
     }
     err = "";
   } catch {
@@ -1607,19 +1664,20 @@ async function stream() {
       message:
         "No confirmation received. Check Positions before submitting again.",
     });
+  const started=performance.now();
   if (v3 && (!document.hidden || waitId) && connected) {
     try {
       let start = performance.now(),
         s = await host.console("read", waitId ? { id: waitId } : {});
       latency = performance.now() - start;
-      if (s?.frame?.at > (f.at || 0)) f = s.frame;
+      acceptFrame(s?.frame);
       if (waitId && s?.reply?.id === waitId) reply(s.reply);
-      streamError = "";
+      streamError = ""; nextRelayDelay=1000;
     } catch {
-      streamError = "Relay unavailable.";
+      streamError = "Relay unavailable.";nextRelayDelay=Math.min(8000,nextRelayDelay*2);
     }
   }
-  setTimeout(stream, 900);
+  setTimeout(stream,document.hidden&&!waitId?2000:Math.max(150,nextRelayDelay-(performance.now()-started)));
 }
 function reply(x) {
   $(answerKind === "mark" ? "ack" : "archiveMsg").textContent = x.message;
@@ -1735,6 +1793,6 @@ if (host) {
     if (!document.hidden) render();
   }, 1000);
   document.onvisibilitychange = () => {
-    if (!document.hidden) refresh();
+    if (!document.hidden) {refresh();draw();}
   };
 }

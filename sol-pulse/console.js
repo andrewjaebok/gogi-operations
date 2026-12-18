@@ -197,7 +197,10 @@ function gate(d) {
   const a = f.forecasts?.[d] || {},
     n = r.independent?.[d === 1 ? 0 : 1] ?? 0;
   if (!v3) return "Requires station V3";
+  if (!connected) return "Last report";
+  if (r.independent?.[d === 1 ? 0 : 1] == null) return "Awaiting station count";
   if (n < 600) return "Collecting independent trials";
+  if (a.n == null) return "Awaiting market assessment";
   if ((a.n || 0) < 100) return "Collecting similar market states";
   if ((a.checks || 0) < 50) return "Recording forward checks";
   if (!(a.brier < a.reference)) return "Baseline still competitive";
@@ -226,6 +229,10 @@ function readiness() {
             : "") +
           "<small>Non-overlapping outcomes for model evaluation</small>" +
           meter(n, 600) +
+          p(
+            "V3 outcomes across all conditions · " +
+              esc(r.evidence?.[d === 1 ? 0 : 1]),
+          ) +
           p("V3 matching trials · " + (a.n ?? "—") + " / 100") +
           meter(a.n, 100) +
           p("Forward checks · " + (a.checks ?? "—") + " / 50") +
@@ -260,7 +267,193 @@ function status() {
       ),
   );
 }
+let sessionBase, topMarkup;
+function sessionProgress() {
+  if (!sessionBase || !connected) return "";
+  const counts = [total(), ...(r.independent || [])];
+  if (counts.length !== 3 || counts.some((v, i) => v < sessionBase[i]))
+    return "";
+  const diff = counts.map((x, i) => x - sessionBase[i]);
+  return (
+    "<small>Since opening HQ · +" +
+    diff[0] +
+    " resolved simulations · +" +
+    diff[1] +
+    " independent long · +" +
+    diff[2] +
+    " independent short</small>"
+  );
+}
+function progressRow(label, n, target) {
+  return (
+    '<div class="stepline"><span>' +
+    label +
+    "</span><strong>" +
+    esc(n) +
+    " / " +
+    target +
+    "</strong></div>" +
+    meter(n, target)
+  );
+}
+function qualification(d, i) {
+  const a = f.forecasts?.[d],
+    n = r.independent?.[i],
+    eta = r.etas?.[i];
+  const remaining =
+    n == null
+      ? "Awaiting count"
+      : n < 600
+        ? 600 -
+          n +
+          " more to evaluate models" +
+          (eta && connected
+            ? " · roughly " +
+              fmt(eta[0] / 3600, 1) +
+              "–" +
+              fmt(eta[1] / 3600, 1) +
+              " h"
+            : "")
+        : "Model sample target reached";
+  return card(
+    side(d) + " · " + gate(d),
+    progressRow("Independent outcomes", n, 600) +
+      "<small>" +
+      remaining +
+      "</small>" +
+      progressRow("Current matches", a?.n, 100) +
+      progressRow("Forward checks", a?.checks, 50) +
+      p("V3 outcomes across all conditions · " + esc(r.evidence?.[i])) +
+      tab(i ? "1000× Live" : "Learning"),
+  );
+}
+function explanation() {
+  return (
+    '<div class="pathnote">The six delay simulations overlap. Only independent outcomes count toward 600 per side. ' +
+    "V3 separately matches the current market regime and momentum, so matches can fall to zero when conditions change. " +
+    "After 100 matches, new forecasts can be scored. A paper signal also needs 50 scored checks, better accuracy than the baseline, an estimate and lower confidence bound above 50% and only one qualifying side.</div>"
+  );
+}
+function stages() {
+  const prices = r.trend || [],
+    start = prices[0],
+    end = prices.at(-1);
+  const pace =
+    start && end && end[0] > start[0] && end[4] >= start[4]
+      ? "+" + (end[4] - start[4]) + " SOL prints in " + sec(end[0] - start[0])
+      : "Awaiting trend";
+  const trained = Object.keys(r.training || {}).length;
+  const names = ["Aggressive", "Balanced", "Conservative"].filter(
+    (k) => r.portfolios?.[k],
+  );
+  const locked = names.filter((k) => f.positions?.[k]).length;
+  const rows = [
+    [
+      "A · Infrastructure",
+      connected
+        ? r.feeds?.Kraken === "Connected"
+          ? "Kraken connected"
+          : "Check Kraken"
+        : "Last report",
+      pace,
+      "Workstation",
+    ],
+    [
+      "B · Intelligence",
+      (r.models || []).length + " studies listed",
+      r.state || "Awaiting regime",
+      "Models",
+    ],
+    [
+      "C · Learning",
+      trained ? trained + " of 2 sides evaluated" : "Collecting",
+      r.throttle ? "Heavy jobs deferred" : r.studyStage,
+      "Learning",
+    ],
+    [
+      "D · HQ",
+      live ? "Live price" : connected ? "Waiting for price" : "Stale",
+      "Station " + r.version + " · HQ 3.0.1",
+      "Settings",
+    ],
+    [
+      "E · Paper trading",
+      names.length + " of 3 accounts",
+      locked +
+        " open · " +
+        names.reduce(
+          (sum, k) => sum + r.portfolios[k].wins + r.portfolios[k].losses,
+          0,
+        ) +
+        " scored",
+      "Paper Trading",
+    ],
+  ];
+  return (
+    '<div class="pathway">' +
+    rows
+      .map(
+        ([title, state, detail, page]) =>
+          '<button data-tab="' +
+          page +
+          '"><span>' +
+          title +
+          "</span>" +
+          esc(state) +
+          "<small>" +
+          esc(detail) +
+          "</small></button>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function accountSummary() {
+  return card(
+    "Autonomous paper accounts",
+    table(
+      "Account|Entry threshold|Balance|Position|Wins / scored|Win rate",
+      ["Aggressive", "Balanced", "Conservative"].map((name) => {
+        const x = r.portfolios?.[name],
+          pos = f.positions?.[name];
+        if (!x) return [name, "—", "—", "Awaiting report", "—", "—"];
+        const scored = x.wins + x.losses;
+        return [
+          name,
+          pc(x.threshold),
+          "$" + fmt(x.balance),
+          !f.positions
+            ? "—"
+            : pos
+              ? side(pos.side) + (pos.fill ? " · Locked" : " · Pending")
+              : "None",
+          esc(x.wins) + " / " + esc(scored),
+          scored ? pc(x.wins / scored) : "Unscored",
+        ];
+      }),
+    ) +
+      p(
+        "The frozen comparison tracks a fixed rule separately. Open positions settle automatically.",
+      ) +
+      tab("Paper Trading") +
+      tab("Positions"),
+  );
+}
+
 function overview() {
+  if (v3)
+    return (
+      accountSummary() +
+      grid(
+        status(),
+        card(
+          "Recent SOL prints · since launch " + esc(r.received),
+          spark((r.trend || []).map((x) => x[4])) +
+            p("Cumulative trade count · " + fmt(r.disk, 1) + " GiB free") +
+            tab("Workstation"),
+        ),
+      )
+    );
   return (
     grid(
       card(
@@ -303,7 +496,10 @@ function signals() {
       ...[1, -1].map((d) => {
         const a = f.forecasts?.[d] || {};
         return card(
-          side(d) + " · paper estimate",
+          side(d) +
+            (a.eligible && (r.independent?.[d === 1 ? 0 : 1] || 0) >= 600
+              ? " · paper estimate"
+              : " · research estimate"),
           big(
             live && now() - f.signalAt < 12 && a.prob != null
               ? pc(a.prob)
@@ -311,7 +507,15 @@ function signals() {
             d === 1 ? "up" : "down",
           ) +
             p(
-              (a.n ?? 0) + " matches · " + (a.checks ?? 0) + " forward checks",
+              (a.n ?? "—") +
+                " current matches · " +
+                (a.checks ?? "—") +
+                " forward checks",
+            ) +
+            p(
+              "All V3 conditions · " +
+                esc(r.evidence?.[d === 1 ? 0 : 1]) +
+                " outcomes",
             ) +
             p(gate(d)),
         );
@@ -323,7 +527,10 @@ function signals() {
           "violet",
         ) +
           p("Regime · " + esc(f.regime)) +
-          p("Last evaluation " + utc(f.signalAt) + " UTC"),
+          p("Last evaluation " + utc(f.signalAt) + " UTC") +
+          p(
+            "Only one side can qualify. Each account then applies its entry threshold.",
+          ),
       ),
     ) +
     p(
@@ -1039,9 +1246,9 @@ function render() {
       "Overlapping research",
     ) +
     stat(
-      "Resolved trials",
+      "Resolved simulations",
       seen ? total().toLocaleString() : "—",
-      "Across six delays",
+      "Six overlapping delays",
     ) +
     stat(
       "Paper decision",
@@ -1064,29 +1271,54 @@ function render() {
   $("playback").hidden = page !== "Replay" || !v3;
   $("send").disabled = !live || !!waitId || !!f.positions?.Manual;
   $("get").disabled = !connected || !!waitId;
-  $("top").innerHTML =
+  const nextTop =
     page === "1000× Live"
       ? signals()
       : page === "Positions"
         ? positions()
-        : page === "Overview"
-          ? grid(
-              card(
-                "Qualification · long",
-                p(gate(1) + " · " + (r.independent?.[0] ?? 0) + " / 600") +
-                  meter(r.independent?.[0], 600) +
-                  tab("Learning"),
-              ),
-              card(
-                "Qualification · short",
-                p(gate(-1) + " · " + (r.independent?.[1] ?? 0) + " / 600") +
-                  meter(r.independent?.[1], 600) +
-                  tab("Learning"),
-              ),
-            )
-          : "";
+        : page === "Overview" && v3
+          ? stages() +
+            sessionProgress() +
+            grid(qualification(1, 0), qualification(-1, 1)) +
+            explanation()
+          : page === "Overview"
+            ? grid(
+                card(
+                  "Qualification · long",
+                  p(gate(1) + " · " + (r.independent?.[0] ?? 0) + " / 600") +
+                    meter(r.independent?.[0], 600) +
+                    tab("Learning"),
+                ),
+                card(
+                  "Qualification · short",
+                  p(gate(-1) + " · " + (r.independent?.[1] ?? 0) + " / 600") +
+                    meter(r.independent?.[1], 600) +
+                    tab("Learning"),
+                ),
+              )
+            : "";
+  if (nextTop !== topMarkup) {
+    const focused =
+      $("top").contains(document.activeElement) &&
+      document.activeElement.dataset.tab;
+    $("top").innerHTML = topMarkup = nextTop;
+    if (focused)
+      [...$("top").querySelectorAll("button")]
+        .find((x) => x.dataset.tab === focused)
+        ?.focus({ preventScroll: true });
+  }
   const key = [
     page,
+    connected,
+    page === "Overview"
+      ? JSON.stringify(
+          Object.entries(f.positions || {}).map(([k, v]) => [
+            k,
+            v.side,
+            v.fill,
+          ]),
+        )
+      : "",
     seen,
     live,
     ["Positions", "Liquidity", "Paper Trading", "1000× Live"].includes(page)
@@ -1111,7 +1343,7 @@ function render() {
         : {
             Overview: overview,
             "Market Terminal": () => intelligence(),
-            "1000× Live": () => positions() + readiness(),
+            "1000× Live": () => explanation() + positions() + readiness(),
             "Paper Trading": accounts,
             Positions: log,
             Forecast: () => paths(),
@@ -1119,7 +1351,8 @@ function render() {
             Liquidity: liquidity,
             Intelligence: intelligence,
             Models: models,
-            Learning: () => readiness() + learning() + accuracy(),
+            Learning: () =>
+              readiness() + (v3 ? explanation() : "") + learning() + accuracy(),
             Simulator: study,
             Accuracy: accuracy,
             Research: research,
@@ -1153,12 +1386,21 @@ async function refresh() {
       r = {};
       f = {};
       seen = 0;
+      sessionBase = null;
       v3 = false;
     } else {
       const nr = s.summary || {};
       seen = Date.parse(s.seen) / 1000 || 0;
       r = nr;
       v3 = String(r.version).startsWith("3.");
+      if (!v3) sessionBase = null;
+      else if (
+        !sessionBase &&
+        Math.abs(now() - seen) < 95 &&
+        r.independent?.length === 2 &&
+        r.results?.length
+      )
+        sessionBase = [total(), ...r.independent];
       if (!v3 || !f.at || nr.frame?.at > f.at) f = r.frame || {};
     }
     err = "";

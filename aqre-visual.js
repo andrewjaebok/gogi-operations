@@ -285,7 +285,7 @@ const AQREVisual=(()=>{
   const e=r?.health.evidence;
   return panel('Reviewed candidate availability','Reported eligible inventory, not queued work',rangeBar()+timeline([{key:'candidates',label:'Eligible reviewed candidates'}])+note(e?.eligible_reviewed_candidates===0?'The reviewed library is exhausted at the latest observation. New hypotheses or eligible evidence are required.':'Candidate counts change with eligibility and research progress.'));
  }
- function research(){const r=rep();if(v5())return home5()+batches5(v5());return headline(r)+grid(pace(),batchCard())+timePanel()+grid(candidateTrend(r),panel('Research operating history','Latest supervisor observations',stateStrip(r)))+recentWork(8)+grid(familyPanel(),failurePanel());}
+ function research(){if(v55()){const v=v55();return summary55(v)+queues55(v)+pace55(v)+log55(v);}const r=rep();if(v5())return home5()+batches5(v5());return headline(r)+grid(pace(),batchCard())+timePanel()+grid(candidateTrend(r),panel('Research operating history','Latest supervisor observations',stateStrip(r)))+recentWork(8)+grid(familyPanel(),failurePanel());}
  const v4data=()=>currentDetail()?.report?.v4;
  function batchCard(full=false){
   const z=v4data(),d=currentDetail()?.report;
@@ -317,7 +317,7 @@ const AQREVisual=(()=>{
   const rows=d.trials,selected=rows.filter(t=>t.source==='model_selected').length,auto=rows.filter(t=>t.source==='reviewed_fallback').length;
   return panel('Who selected the trial?','Last '+n(rows.length)+' completed trials',bars([['Qwen selected',selected],['Automated fallback',auto,'blue'],['Source unavailable',rows.length-selected-auto,'warn']])+note('Older sync reports omit attribution. Exact rationale stays on the workstation.'));
  }
- function lab(){
+ function lab(){if(v55()){const v=v55();return outcomes55(v)+leaders55(v)+paper55(v)+(v5()?"<details><summary>Earlier V5.0 and V4 research</summary>"+home5()+batches5(v5())+batchCard(true)+"</details>":"");}
   const z=v4data(),names={breakout:'Breakout',failed_break:'Failed breakout',mean_reclaim:'Mean reclaim',trend_pullback:'Trend pullback',wick_rejection:'Wick rejection',acceleration:'Acceleration'};
   const rows=Object.entries(names).map(([key,name])=>[name,z?.families?.find(f=>f.name===key)]);
   const cap=Math.max(1,...rows.map(([,f])=>f?.count||0));
@@ -329,11 +329,54 @@ const AQREVisual=(()=>{
   const z=v4data();return panel('Method recovery','Latest synchronized recovery record',badge(z?.recovery==='verified'?'Recovery verified':z?.recovery==='awaiting_new_trial'?'Waiting for a new trial':'No recovery record',z?.recovery==='verified'?'good':'neutral')+note('A new primary trial with evidence is required. Model activity and separate screens do not clear an exhaustion incident.'));
  }
 
- function insights(){const r=rep();if(v5())return ranks5(v5())+home5();return grid(qualityPanel(r),efficiencyPanel(r))+detailResults()+grid(familyPanel(),failurePanel());}
- function ai(){const r=rep();if(v5())return q5(v5())+panel('Advice history','V5 · last eight requests',table(['Time','Result','Family'],v5().advice.map(([t,s,f])=>[when(t),title(s),f?title(f):'—'])))+batches5(v5());return grid(qwenNow(r,false),attribution())+grid(qwenCounts(r),panel('AI activity over time','Rolling 24-hour reported counts',rangeBar()+timeline([{key:'attempts',label:'Attempts'},{key:'accepted',label:'Accepted reviews'},{key:'transport_errors',label:'Transport errors'}])+note(historyError?'History query unavailable.':'Longer range observations are sampled.')))+recentWork(8)+tracePanel()+panel('Classified AI and research errors','Reported rolling 24-hour error categories',r?bars(Object.entries(r.productivity.error_categories_24h||{}).filter(([,v])=>F(v)&&v>0).map(([k,v])=>[title(k),v,'warn'])):empty('Awaiting telemetry.'));}
+ function insights(){if(v55()){const v=v55();return leaders55(v)+paper55(v)+outcomes55(v);}const r=rep();if(v5())return ranks5(v5())+home5();return grid(qualityPanel(r),efficiencyPanel(r))+detailResults()+grid(familyPanel(),failurePanel());}
+ function ai(){if(v55()){const v=v55();return advice55(v,true)+log55(v);}const r=rep();if(v5())return q5(v5())+panel('Advice history','V5 · last eight requests',table(['Time','Result','Family'],v5().advice.map(([t,s,f])=>[when(t),title(s),f?title(f):'—'])))+batches5(v5());return grid(qwenNow(r,false),attribution())+grid(qwenCounts(r),panel('AI activity over time','Rolling 24-hour reported counts',rangeBar()+timeline([{key:'attempts',label:'Attempts'},{key:'accepted',label:'Accepted reviews'},{key:'transport_errors',label:'Transport errors'}])+note(historyError?'History query unavailable.':'Longer range observations are sampled.')))+recentWork(8)+tracePanel()+panel('Classified AI and research errors','Reported rolling 24-hour error categories',r?bars(Object.entries(r.productivity.error_categories_24h||{}).filter(([,v])=>F(v)&&v>0).map(([k,v])=>[title(k),v,'warn'])):empty('Awaiting telemetry.'));}
  function memory(){const r=rep();const d=currentDetail()?.report;return memoryPanel(r)+panel('Evidence references over time','Reported historical references in research context',rangeBar()+timeline([{key:'history_refs',label:'Context references'}]))+(d?panel('Trial evidence links','Sanitized archive/reference identifiers from the recent detail sample',table(['Trial','Features','Historical / other references'],d.trials.map(t=>[t.id.slice(0,10),t.features.map(title).join(' + ')||t.data,t.refs.join(', ')||'—']))):panel('Trial evidence links','Individual trial references',detailCaption()))+familyPanel();}
- function engineering(){const r=rep();return (v5()?home5()+note('The following supervisor records cover earlier engines.'):'')+recovery4()+grid(recoveryGraphic(r,false),panel('Supervisor operating history','Research heartbeat and state',stateStrip(r)))+panel('Incident and repair trend','Open incidents and cumulative verified profile repairs',rangeBar()+timeline([{key:'open_incidents',label:'Open incidents'},{key:'repair_deployed',label:'Deployed repairs'},{key:'repair_verified',label:'Verified profile repairs'}]))+grid(eventTimeline(r),engineeringPanel(r));}
+ function engineering(){if(v55()){const v=v55();return summary55(v)+queues55(v)+paper55(v);}const r=rep();return (v5()?home5()+note('The following supervisor records cover earlier engines.'):'')+recovery4()+grid(recoveryGraphic(r,false),panel('Supervisor operating history','Research heartbeat and state',stateStrip(r)))+panel('Incident and repair trend','Open incidents and cumulative verified profile repairs',rangeBar()+timeline([{key:'open_incidents',label:'Open incidents'},{key:'repair_deployed',label:'Deployed repairs'},{key:'repair_verified',label:'Verified profile repairs'}]))+grid(eventTimeline(r),engineeringPanel(r));}
  function data(){const r=rep();return sourcePanel()+grid(dataPanel(r),efficiencyPanel(r))+panel('Workstation resources','CPU, RAM and disk telemetry','<div class="aqviz-links">'+link('compute','Open compute monitor')+'</div>')+panel('Live freshness trend','Streams fresh at each supervisor observation',rangeBar()+timeline([{key:'fresh_streams',label:'Fresh streams'}],{max:7,desc:'Seven monitored streams; missing periods are not estimated.'}));}
+ const v55=()=>currentDetail()?.report?.v55;
+ const sum55=a=>a.reduce((x,y)=>x+y,0);
+ function summary55(v){
+  const h=v.history,r=h[0],delayed=Date.now()-Date.parse(v.updated)>16*60000;
+  const stuck=r&&Date.now()-Date.parse(r[0])>20*60000,limit=v.state==='refill_limited';
+  const problem=v.state==='error'||v.state==='deferred';
+  const state=delayed?'Sync delayed':problem?title(v.state):stuck?'No recent cycle':limit?'Partial refill':v.state==='screened'?'Cycle saved':title(v.state);
+  const header=badge(state,delayed||stuck||problem||limit?'warn':'good')+' '+badge('SOL · Paper research');
+  const msg=delayed?'Check the HQ detail sync and local V5.5 report.':problem?(v.reason?title(v.reason):'Run Status_V55.ps1 for the local error.'):stuck?'Check the scheduled worker. Its last saved cycle is over 20 minutes old.':limit?'The latest cycle had fewer than 2,500 usable rules. Refill resumes automatically.':'';
+  if(!r)return panel('V5.5 Continuous','Workstation update '+when(v.updated),header+note(msg||'Waiting for the first completed cycle.'));
+  const recent=h.filter(x=>Date.now()-Date.parse(x[0])<=3600000);
+  return panel('V5.5 Continuous','Cycle '+n(r[1])+' saved '+when(r[0])+' · HQ received '+when(currentDetail()?.received),header+(msg?note(msg):'')+
+    kpis(kpi('Assessed',n(r[3]),n(r[2])+' in last cycle'),kpi('Ready',n(sum55(v.ready)),v.ready.filter(x=>x>0).length+' of 6 queues populated'),kpi('Last hour',delayed?'—':n(sum55(recent.map(x=>x[2]))),delayed?'Awaiting sync':'Through latest sync'),kpi('Candidates',n(v.counts[6]),'Development only'))+
+    note('Last cycle · Long and short · '+r[6]+' min · '+n(r[4])+' worker slots · '+n(r[5],1)+' s · '+n(v.mib,1)+' MiB ledger'));
+ }
+ function queues55(v){
+  const h=v.history,r=h[0];
+  return grid(panel('Proposal reserve','Ready after screening · target 1,250 per queue',bars(v.ready.map((count,i)=>[(i%2?'Short':'Long')+' · '+[15,30,60][i>>1]+' min',count,i%2?'blue':'good']),{max:Math.max(1250,...v.ready)})+note('The worker rotates through three holding periods. Both directions refill before screening.')),
+   panel('Latest refill',r?'Cycle '+r[1]+' · '+r[6]+' minute rules':'No completed cycle',r?bars([['Drawn',r[8],'blue'],['Too few trades',r[9],'warn'],['Repeated entries',r[10],'warn'],['Added to queue',r[11]],['Assessed',r[2],'blue']])+note('Assessments draw on the reserve as well as newly added rules.')+link('research','Inspect cycles'):empty('Waiting for V5.5.')));
+ }
+ function pace55(v){
+  const h=v.history.slice(0,24).reverse(),max=Math.max(2500,...h.flatMap(r=>[r[2],r[11]]));
+  return panel('Research throughput','Last '+h.length+' completed cycles · oldest first',h.length?'<div style="display:flex;gap:4px;height:104px;align-items:end;border-bottom:1px solid var(--aq-border)">'+h.map(r=>'<span style="display:flex;flex:1;height:100%;align-items:end;gap:1px;max-width:44px" title="'+E(when(r[0])+' · '+n(r[2])+' assessed · '+n(r[11])+' added')+'"><i style="width:55%;background:var(--aq-mint);height:'+100*r[2]/max+'%"></i><i style="width:40%;background:var(--aq-blue);height:'+Math.min(100,100*r[11]/max)+'%"></i></span>').join('')+'</div>'+note('Green · assessed   /   Blue · added   ·   Scale 0–'+n(max)+' per cycle'):empty('No completed cycles.'));
+ }
+ function advice55(v,full=false){
+  const a=v.advice[0],focus=v.history[0]?.[7];
+  return panel('Qwen · V5.5','Local research adviser',badge(v.disabled?'Disabled':a?title(a[1]):'No recorded advice',!v.disabled&&a?.[1]==='accepted'?'good':'neutral')+
+    note('Latest suggestion · '+(a?.[2]?title(a[2]):'None')+' · '+when(a?.[0]))+
+    note('Last cycle focus · '+(focus?title(focus):'Independent generation')+'. The worker can screen without Qwen.')+
+    (full?table(['Requested','Result','Family'],v.advice.map(a=>[when(a[0]),title(a[1]),a[2]?title(a[2]):'—'])):link('ai','Inspect advice')));
+ }
+ function outcomes55(v){
+  const labels=['Nonpositive at 25 and 160 bps','Cost or target sensitive','Below two trades per day','Payoff below 2','Profit factor below 1.3','Unstable or incomplete','Development candidate'];
+  return grid(panel('Screening outcomes','All cycles · first failed check',bars(v.counts.map((c,i)=>[labels[i],c,i===6?'good':'warn']).filter(x=>x[1]))+link('strategy-insights','Review leaders')),
+   panel('Research methods','Assessed rules by method',bars(v.methods.map((c,i)=>[['Alternative triggers','Signal agreement','Sequential setup','Historical context'][i],c,'blue']))+note('Volume measures activity. No strategy is approved for live trading.')));
+ }
+ function paper55(v){
+  return panel('Forward observations','Frozen six-hour blocks · 160 bps scenario', (v.forward_error?badge('Forward check blocked','warn'):'')+
+   table(['Type','Frozen','Processed','Skipped','Trades','Sum bps'],v.paper.map(([f,p,s,t,b],i)=>[i?'Candidate':'Control',n(f),n(p),n(s),n(t),t?n(b,1):'—']))+
+   note('Controls can be losing rules. Blocks may overlap across rules. Summed basis points are not portfolio returns.'));
+ }
+ function log55(v){return panel('Cycle history','Up to 288 saved cycles · most recent first',table(['Cycle','Saved','Minutes','Workers','Seconds','Drawn','Sparse','Duplicate','Added','Assessed','Focus'],v.history.map(r=>[n(r[1]),when(r[0]),r[6],n(r[4]),n(r[5],1),...r.slice(8).map(x=>n(x)),n(r[2]),r[7]?title(r[7]):'—'])));}
+ function leaders55(v){return panel('V5.5 research leaders','Top retained examples by weakest third · Q1 2026 · 160 bps scenario',table(['Direction','Trades','Mean bps','Realized R/R','Profit factor','Win rate','Trades/day','Screen'],v.top.map(([l,t,m,r,p,w,a,s])=>[lane5(l),n(t),n(m,2),n(r,2),n(p,2),pct(w),n(a,2),title(s)]))+note('These historical results can be negative. They are selected from reused development data.'));}
  const v5=()=>currentDetail()?.report?.v5;
  const lane5=l=>l?(l.startsWith('-')?'Short':'Long')+' · '+l.split('/')[1]+' min':'—';
  function q5(v){
@@ -372,7 +415,7 @@ const AQREVisual=(()=>{
  function batches5(v){
   return panel('V5 batch history','Newest first · local time',table(['Saved','Direction','Assessed','Qwen focus'],v.history.slice().reverse().map(([t,l,c,f])=>[when(t),lane5(l),n(c),f?title(f):'—'])));
  }
- function overview(resources=''){const r=rep();return '<div class="aqviz-overview">'+resources+home5()+(v5()?grid(dataPanel(r),efficiencyPanel(r))+'</div>':headline(r)+grid(batchCard(),pace())+grid(timePanel(),qwenNow(r))+grid(qwenCounts(r),candidateTrend(r))+grid(recoveryGraphic(r),panel('Research operating history','Most recent supervisor snapshots',stateStrip(r)))+recentWork(4)+grid(qualityPanel(r),dataPanel(r))+'</div>');}
+ function overview(resources=''){if(v55()){const v=v55();return '<div class="aqviz-overview">'+summary55(v)+resources+queues55(v)+grid(pace55(v),advice55(v))+outcomes55(v)+paper55(v)+'</div>';}const r=rep();return '<div class="aqviz-overview">'+resources+note('V5.5 feed pending. Install HQ55 sync on the workstation. Earlier V5.0 results follow.')+home5()+(v5()?grid(dataPanel(r),efficiencyPanel(r))+'</div>':headline(r)+grid(batchCard(),pace())+grid(timePanel(),qwenNow(r))+grid(qwenCounts(r),candidateTrend(r))+grid(recoveryGraphic(r),panel('Research operating history','Most recent supervisor snapshots',stateStrip(r)))+recentWork(4)+grid(qualityPanel(r),dataPanel(r))+'</div>');}
 
  return {start,stop,load,click,change,overview,lab,insights,ai,memory,engineering,data,research};
 })();

@@ -1,7 +1,7 @@
 'use strict';
 const AQPulse=(()=>{
  let host,owner,box,timer,gen=0,loading=false,fast=[],slow=[],lastSlow=0,failed=false,span=900,focus=0,pin=0,hover=0,source='',frozen=null;
- const labels=['System CPU','Memory','Disk I/O','Rules assessed'],groups=['V5 Discovery','Collection','Supervisor','Other AQRE','Ollama'];
+ const labels=['System CPU','Memory','Disk I/O','V5.0 rules'],groups=['V5.0 Discovery','Collection','Supervisor','Other AQRE incl. 5.5','Ollama'];
  const $=s=>box.querySelector(s),F=Number.isFinite,fmt=x=>F(x)?x.toLocaleString(undefined,{maximumFractionDigits:1}):'—',pc=x=>F(x)?fmt(x)+'%':'—',clock=t=>new Date(t).toLocaleTimeString(),age=t=>Math.max(0,Math.round((Date.now()-t)/1000));
  function active(){return owner&&session?.user?.id===owner&&host?.classList.contains('aqre-active')&&box?.isConnected&&!document.hidden}
  async function poll(){
@@ -100,7 +100,7 @@ const AQPulse=(()=>{
   };
   if(focus<2){ctx.globalAlpha=.42;line(1-focus);ctx.globalAlpha=1}line(focus);
   if(r[0]>=start&&r[0]<=end){ctx.fillStyle=colors[focus];ctx.fillRect(X(r[0]),0,1,h)}
-  $('.ap-caption').textContent=clock(r[0])+' · '+(labels[focus]||groups[focus-4])+' '+metric(r,focus)+(focus<2?' · Blue CPU / Purple RAM':focus>=4?' · Share of system CPU':focus===2?' · Read '+fmt(r[8])+' / Write '+fmt(r[9]):' · Cumulative V5 screens');
+  $('.ap-caption').textContent=clock(r[0])+' · '+(labels[focus]||groups[focus-4])+' '+metric(r,focus)+(focus<2?' · Blue CPU / Purple RAM':focus>=4?' · Share of system CPU':focus===2?' · Read '+fmt(r[8])+' / Write '+fmt(r[9]):' · Cumulative V5.0 screens');
   if(pts.length){ctx.fillStyle=getComputedStyle(box).color;ctx.font='11px sans-serif';ctx.fillText(fmt(max)+(focus<2||focus>=4?'%':''),4,16);ctx.fillText(fmt(max/2),4,h/2-4)}
   if(!pts.length){ctx.fillStyle=getComputedStyle(box).color;ctx.font='13px sans-serif';ctx.fillText(hi?'No measurements in this window':'Requires HQ Pulse',10,h/2)}
   $('.ap-axis').textContent=clock(start)+'   —   '+clock(end)+'   ·   Scale 0–'+fmt(max)+(focus<2||focus>=4?'%':'')+'   ·   Select a point to inspect';
@@ -120,18 +120,18 @@ const AQPulse=(()=>{
    if(proc.dataset)proc.dataset.mode='slow';
    proc.innerHTML='<p>'+fmt(r[11])+' reported workers · '+pc(r[10])+' worker CPU</p><small>Install HQ Pulse for grouped process readings and disk rates.</small>';
   }
-  const batches=r[5];$('.ap-progress i').style.width=(F(batches)?Math.min(100,batches/1.2):0)+'%';
+  const batches=r[5];$('.ap-progress').hidden=focus!==3;$('.ap-progress i').style.width=(F(batches)?Math.min(100,batches/1.2):0)+'%';
   const delta=focus===3&&pts.length>1?' · '+fmt(pts.at(-1)[6]-pts[0][6])+' assessed in view':'';
   const notes=[];
-  if(hi&&['error','deferred'].includes(r[7]))notes.push('Check V5 status for the blocker');
+  if(focus===3&&hi&&['error','deferred'].includes(r[7]))notes.push('Check V5.0 status for the blocker');
   if(stale)notes.push('Check workstation sync');
   if(F(r[1])&&r[1]>=90)notes.push('High system CPU');
   if(F(r[2])&&r[2]>=90)notes.push('High memory usage');
-  if(hi&&F(batches)&&batches<120){
+  if(focus===3&&hi&&F(batches)&&batches<120){
    const past=rows.filter(x=>x[0]<=r[0]&&x[0]>=r[0]-1200000);
-   if(past.length>540&&past.every(x=>x[5]===batches))notes.push('No batch change across recent samples (~20 min)');
+   if(past.length>540&&past.every(x=>x[5]===batches))notes.push('V5.0 unchanged across recent samples (~20 min)');
   }
-  $('.ap-note').textContent=notes.join(' · ')+(notes.length?' · ':'')+(hi?'V5 last report · '+(r[7]||'unknown').replaceAll('_',' ')+' · '+fmt(batches)+'/120 batches'+delta+' · Process CPU needs two samples.':'V5 batch progress appears below. Click a chart to pause.');
+  $('.ap-note').textContent=notes.join(' · ')+(notes.length?' · ':'')+(hi&&focus===3?'V5.0 only · '+(r[7]||'unknown').replaceAll('_',' ')+' · '+fmt(batches)+'/120 batches'+delta+' · Process CPU needs two samples.':'Click a chart to inspect it. Process CPU needs two samples.');
  }
  function stop(){clearInterval(timer);gen++;host=owner=box=null;frozen=null;fast=[];slow=[];pin=hover=lastSlow=focus=0;loading=failed=false}
  function start(el){stop();host=el;owner=session?.user?.id;build();mount();poll();let next=Date.now()+5000;timer=setInterval(()=>{if(!active())return;paint();if(Date.now()>=next){next=Date.now()+(fast.length?5000:15000);poll()}},1000)}

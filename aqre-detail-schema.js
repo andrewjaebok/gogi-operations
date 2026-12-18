@@ -6,6 +6,24 @@
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  const costKeys=['25','80','160','200'],features=['return','volatility','efficiency','range_pressure','imbalance','depletion','spread'];
  const ref=x=>typeof x==='string'&&/^(?:H\d{1,8}|[a-f0-9]{12,64}|EXT-T[1-5]-\d{1,5})$/i.test(x)?x:null;
+ function continuous(raw,now){
+  const x=obj(raw);if(x.version!==55)return null;
+  const check=(v,set)=>set.split(' ').includes(v)?v:null,at=t=>stamp(t)&&Date.parse(t)<=now+120000?stamp(t):null;
+  const family=f=>check(f,'impulse efficiency acceleration range_position breakout body wick expansion shock persistence mean_distance');
+  const valid=a=>Array.isArray(a)&&a.every(i=>int(i)!==null);
+  const list=(v,max)=>Array.isArray(v)?v.slice(0,max).filter(Array.isArray):[];
+  if(!at(x.updated)||!valid(x.ready)||x.ready.length!==6||!valid(x.counts)||x.counts.length!==7||!valid(x.methods)||x.methods.length!==4)return null;
+  const history=list(x.history,288).map(r=>[at(r[0]),int(r[1]),int(r[2]),int(r[3]),int(r[4]),number(r[5]),int(r[6]),family(r[7]),int(r[8]),int(r[9]),int(r[10]),int(r[11])]);
+  if(history.some(r=>!r[0]||![15,30,60].includes(r[6])||!valid(r.slice(1,5))||!valid(r.slice(8))||r[8]!==r[9]+r[10]+r[11]))return null;
+  if(x.counts.reduce((a,b)=>a+b,0)!==(history[0]?.[3]??0))return null;
+  return {version:55,updated:at(x.updated),history,ready:x.ready,counts:x.counts,methods:x.methods,mib:number(x.mib),
+   state:check(x.state,'refill_limited loading refilling screened advisory_after_commit deferred error'),
+   reason:check(x.reason,'resource_reserve operator_stop profile_disallows_work legacy_queue_active legacy_director_active_or_unknown Q1_changed_review_required insufficient_Q1_coverage'),
+   disabled:x.disabled===true,forward_error:x.forward_error===true,
+   paper:list(x.paper,2).map(a=>[int(a[0]),int(a[1]),int(a[2]),int(a[3]),number(a[4],-1e12)]),
+   advice:list(x.advice,12).map(a=>[at(a[0]),check(a[1],'accepted attempted invalid busy unavailable'),family(a[2])]),
+   top:list(x.top,8).map(a=>[check(a[0],'1/15 -1/15 1/30 -1/30 1/60 -1/60'),int(a[1]),number(a[2],-1e9),number(a[3]),number(a[4]),number(a[5],0,1),number(a[6]),check(a[7],'negative_at_low_cost cost_or_target_sensitive too_infrequent payoff profit_factor unstable_or_incomplete development_candidate')])};
+ }
  function five(raw,now=Date.now()){
   const v=obj(raw), ok=t=>stamp(t)&&Date.parse(t)<=now+120000?stamp(t):null;
   if(v.version!==5||!ok(v.updated)||!Array.isArray(v.history)||v.history.length>120)return null;
@@ -46,7 +64,7 @@
     state:pick(z.state,['completed','deferred','no eligible candle window','snapshot changed','waiting for a new eligible closed day']),
     recovery:pick(z.recovery,['verified','awaiting_new_trial']),
     families:Array.isArray(z.families)?names.flatMap(name=>{const f=z.families.find(y=>y?.name===name);return f&&int(f.count)!=null&&int(f.positive)!=null&&f.positive<=f.count?[{name,count:f.count,positive:f.positive,last:valid(f.last)}]:[]}):null}:null;
-  return {v5:five(x.v5,now),v4,schema:'aqre-hq-detail-1',engine:'2.8.5',paper_only:true,live_trading:false,generated_at:at,ledger_completed:int(x.ledger_completed),sample_limit:100,trials,inference};
+  return {v55:continuous(x.v55,now),v5:five(x.v5,now),v4,schema:'aqre-hq-detail-1',engine:'2.8.5',paper_only:true,live_trading:false,generated_at:at,ledger_completed:int(x.ledger_completed),sample_limit:100,trials,inference};
  }
  const api={normalize,costKeys,five};root.AQREDetailSchema=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

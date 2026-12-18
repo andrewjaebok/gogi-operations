@@ -16,3 +16,8 @@
 #aq6 .sixTrack{background:var(--line);min-width:76px;height:7px;border-radius:6px;overflow:hidden}
 #aq6 .sixTrack div{background:var(--six);height:100%}
 @media(max-width:720px){#aq6 .sixStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#aq6 .labRow{display:grid;grid-template-columns:minmax(105px,1fr) 2fr minmax(62px,auto);align-items:center;gap:10px;padding:6px 0;font-size:13px}
+#aq6 .labRow b{text-align:right}
+#aq6 .labRow .sixTrack{min-width:0}
+#aq6 h3{color:inherit;font-size:15px;margin:14px 0 8px}
+#aq6 .sixTable td:nth-child(2){white-space:normal;min-width:78px}

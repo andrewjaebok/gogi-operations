@@ -408,3 +408,39 @@ td progress {
     grid-column: 1/-1;
   }
 }
+.overlays {
+  margin: 12px 0 0;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+.overlays label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lav);
+  cursor: pointer;
+}
+.overlays label:first-child {
+  color: #edbe6a;
+}
+.overlays label:last-child {
+  color: #81cfff;
+}
+.overlays input {
+  width: 15px;
+  height: 15px;
+  accent-color: currentColor;
+  margin: 0;
+}
+#chart summary {
+  cursor: pointer;
+  color: var(--lav);
+  font-size: 13px;
+}
+#chart details {
+  margin-bottom: 7px;
+}
+.legend {
+  display: block;
+  min-height: 18px;
+}

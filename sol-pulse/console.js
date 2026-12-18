@@ -373,7 +373,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 3.0.1",
+      "Station " + r.version + " · HQ 3.0.2",
       "Settings",
     ],
     [
@@ -1031,7 +1031,7 @@ function setupCharts() {
               "</option>",
           )
           .join("") +
-        "</select><output></output><canvas></canvas></div>",
+        "</select><output></output><canvas></canvas><small class=legend></small></div>",
     )
     .join("");
   [...box.children].forEach((el, i) => {
@@ -1051,7 +1051,82 @@ function setupCharts() {
   });
   draw();
 }
-function plot(c, a, h, marks, ohlc = true) {
+const options = ["ema", "projection", "band", "prior"];
+for (const key of options) {
+  const input = $(key);
+  try {
+    input.checked =
+      (localStorage.getItem("pulse.overlay." + key) ??
+        String(input.checked)) === "true";
+  } catch {}
+  input.onchange = () => {
+    try {
+      localStorage.setItem("pulse.overlay." + key, String(input.checked));
+    } catch {}
+    draw();
+  };
+}
+const comparisons = new Map();
+function overlays(rows, h, enabled) {
+  const prices = rows.map((v) => v[4]),
+    p = prices.at(-1);
+  let e = prices[0];
+  const ema = prices.map((v) => (e += ((v - e) * 2) / 13));
+  const result = { ema: $("ema").checked ? ema : [], prior: [], message: "" };
+  if (!rows.length) return result;
+  const t = rows.at(-1)[0];
+  let state = comparisons.get(h);
+  if (!state) {
+    state = { history: [] };
+    comparisons.set(h, state);
+  }
+  // Only grade a forecast recorded before the following bar, once its close is in a station summary.
+  if (!frozen && live && state.pending && t > state.pending.t) {
+    state.history.push(state.pending);
+    state.history = state.history.slice(-56);
+    state.pending = null;
+  }
+  if ($("prior").checked) {
+    for (const record of state.history) {
+      const i = rows.findIndex((v) => v[0] === record.t);
+      if (i >= 0 && i + 2 < rows.length && rows[i + 1][0] > record.issued)
+        result.prior.push([rows[i + 1][0], record.target, rows[i + 1][4]]);
+    }
+  }
+  if (!$("projection").checked && !$("band").checked) return result;
+  if (!enabled || rows.length < 13) {
+    result.message = enabled
+      ? "Projection needs 13 bars"
+      : "Projection withheld · stale report";
+    return result;
+  }
+  const w = prices.slice(-31);
+  let mean = w[0],
+    v = 0;
+  for (let i = 1; i < w.length; i++) {
+    mean += ((w[i] - mean) * 2) / 13;
+    v += (w[i] - w[i - 1]) ** 2;
+  }
+  const sd = Math.sqrt(v / (w.length - 1)),
+    target = p + Math.tanh((p - mean) / (sd || 1)) * 0.45 * sd;
+  if (!frozen && live && !state.pending && f.at < t + h && f.at >= t)
+    state.pending = { t, target, issued: f.at };
+  const cone = [[p, p, p]];
+  for (let k = 1; k <= 8; k++) {
+    const moves = prices
+      .slice(k)
+      .map((x, j) => x - prices[j])
+      .sort((a, b) => a - b);
+    cone.push(
+      [0.1, 0.5, 0.9].map((q) => p + moves[Math.floor((moves.length - 1) * q)]),
+    );
+  }
+  result.cone = cone;
+  result.target = target;
+  return result;
+}
+
+function plot(c, a, h, marks, ohlc = true, layer = null) {
   const w = c.clientWidth,
     H = c.clientHeight,
     d = devicePixelRatio;
@@ -1068,12 +1143,26 @@ function plot(c, a, h, marks, ohlc = true) {
   }
   let hi = Math.max(...a.map((x) => x[2]), ...marks.map((x) => x[0])),
     lo = Math.min(...a.map((x) => x[3]), ...marks.map((x) => x[0]));
+  const extra = layer
+    ? [
+        ...layer.ema.slice(-a.length),
+        ...layer.prior.filter((x) => x[0] >= a[0][0]).map((x) => x[1]),
+      ]
+    : [];
+  if (layer?.cone)
+    for (const row of layer.cone) {
+      if ($("band").checked) extra.push(row[0], row[2]);
+      if ($("projection").checked) extra.push(row[1], layer.target);
+    }
+  hi = Math.max(hi, ...extra);
+  lo = Math.min(lo, ...extra);
+  const width = w - 72 - (layer?.cone ? Math.max(55, (w - 72) * 0.23) : 0);
   const pad = Math.max((hi - lo) * 0.07, 0.0001);
   hi += pad;
   lo -= pad;
   const span = Math.max(h || 0.001, a.at(-1)[0] - a[0][0]),
-    unit = (w - 72) / (h ? span / h + 1 : Math.max(a.length, 2)),
-    X = (i) => 7 + unit * 0.5 + ((a[i][0] - a[0][0]) / span) * (w - 72 - unit),
+    unit = width / (h ? span / h + 1 : Math.max(a.length, 2)),
+    X = (i) => 7 + unit * 0.5 + ((a[i][0] - a[0][0]) / span) * (width - unit),
     Y = (p) => 14 + ((hi - p) / (hi - lo)) * (H - 44);
   function line(x, y, x2, y2, col, dash = []) {
     z.strokeStyle = col;
@@ -1107,15 +1196,63 @@ function plot(c, a, h, marks, ohlc = true) {
       z.fillStyle = "#58deb9";
       z.fillRect(x - 1, Y(close) - 1, 2, 2);
     }
-    if (i === 0 || (i === a.length - 1 && i)) {
+    if (i === 0 || (i === a.length - 1 && i && width > 160)) {
       z.fillStyle = "#9cacc1";
       z.fillText(
         utc(t).slice(h >= 3600 ? 0 : 6, h >= 3600 ? 11 : 14),
-        i ? w - 142 : 6,
+        i ? Math.max(6, width - 76) : 6,
         H - 8,
       );
     }
   });
+  if (layer) {
+    const start = a.length - layer.ema.length;
+    if (layer.ema.length)
+      for (let i = 1; i < a.length; i++) {
+        line(
+          X(i - 1),
+          Y(layer.ema[i - 1 - start]),
+          X(i),
+          Y(layer.ema[i - start]),
+          "#edbe6a",
+          a[i][0] - a[i - 1][0] > h * 1.5 ? [2, 3] : [],
+        );
+      }
+    for (const [t, value] of layer.prior) {
+      const i = a.findIndex((b) => b[0] === t);
+      if (i < 0) continue;
+      z.fillStyle = "#81cfff";
+      z.fillRect(X(i) - 2, Y(value) - 2, 4, 4);
+    }
+    if (layer.cone) {
+      const edge = X(a.length - 1),
+        right = w - 66,
+        F = (j) => edge + ((right - edge) * j) / 8;
+      line(edge, 5, edge, H - 24, "#706093", [3, 4]);
+      z.fillStyle = "#c7b6ff";
+      z.fillText("+8 bars", right - 46, H - 8);
+      if ($("band").checked) {
+        z.beginPath();
+        layer.cone.forEach((row, i) => z.lineTo(F(i), Y(row[2])));
+        for (let i = 8; i >= 0; i--) z.lineTo(F(i), Y(layer.cone[i][0]));
+        z.closePath();
+        z.fillStyle = "#ad87ff40";
+        z.fill();
+      }
+      if ($("projection").checked) {
+        z.lineWidth = 1.7;
+        z.setLineDash([4, 3]);
+        z.strokeStyle = "#c2a5ff";
+        z.beginPath();
+        layer.cone.forEach((row, i) => z.lineTo(F(i), Y(row[1])));
+        z.stroke();
+        line(edge, Y(a.at(-1)[4]), F(1), Y(layer.target), "#e1cdff");
+        z.fillStyle = "#e1cdff";
+        z.fillRect(F(1) - 2.5, Y(layer.target) - 2.5, 5, 5);
+        z.lineWidth = 1;
+      }
+    }
+  }
   c.getTime = (x) =>
     a[
       a.reduce(
@@ -1144,13 +1281,58 @@ function draw() {
       : [];
   [...$("panels").children].forEach((el, i) => {
     const h = panels[i],
-      a = (charts[h] || []).slice(-zoom),
-      bar = frozen ? null : f.bars?.[h];
+      a = (charts[h] || []).slice(),
+      bar = (frozen ? frozen.bars : f.bars)?.[h];
     if (bar) {
       if (!a.length || bar[0] > a.at(-1)[0]) a.push(bar);
       else if (bar[0] === a.at(-1)[0]) a[a.length - 1] = bar;
     }
-    const v = plot(el.querySelector("canvas"), a, h, marks);
+    const layer = overlays(
+      a,
+      h,
+      frozen ? frozen.enabled : connected && now() - f.last < 95,
+    );
+    const v = plot(
+      el.querySelector("canvas"),
+      a.slice(-zoom),
+      h,
+      marks,
+      true,
+      layer,
+    );
+    const notes = [];
+    if (layer.ema.length) notes.push("EMA " + price(layer.ema.at(-1)));
+    if (layer.cone && $("projection").checked)
+      notes.push("Next " + price(layer.target));
+    if (layer.message) notes.push(layer.message);
+    if (frozen) notes.push("Paused");
+    else if (layer.cone && !live)
+      notes.push("Last print · " + sec(now() - f.last) + " ago");
+    if ($("prior").checked) {
+      const last = layer.prior.at(-1);
+      const scored = layer.prior
+        .map(([t, y, x]) => {
+          const base = a[a.findIndex((b) => b[0] === t) - 1][4];
+          return Math.sign(y - base) * Math.sign(x - base);
+        })
+        .filter(Boolean);
+      notes.push(
+        last
+          ? "Last estimate " +
+              price(last[1]) +
+              " vs " +
+              price(last[2]) +
+              " · " +
+              scored.length +
+              " scored · " +
+              (scored.length
+                ? pc(scored.filter((x) => x > 0).length / scored.length)
+                : "—") +
+              " hit"
+          : "Waiting for completed bars",
+      );
+    }
+    el.querySelector(".legend").textContent = notes.join(" · ");
     el.querySelector("output").textContent = v
       ? utc(v[0]) +
         " · " +
@@ -1168,7 +1350,14 @@ $("style").onclick = () => {
   draw();
 };
 $("pause").onclick = () => {
-  frozen = frozen ? null : { charts: r.charts || {}, pos: f.positions || {} };
+  frozen = frozen
+    ? null
+    : {
+        charts: r.charts || {},
+        pos: f.positions || {},
+        bars: f.bars,
+        enabled: connected && now() - f.last < 95,
+      };
   $("pause").textContent = frozen ? "Resume" : "Pause view";
   draw();
 };
@@ -1387,6 +1576,8 @@ async function refresh() {
       f = {};
       seen = 0;
       sessionBase = null;
+      comparisons.clear();
+      frozen = null;
       v3 = false;
     } else {
       const nr = s.summary || {};

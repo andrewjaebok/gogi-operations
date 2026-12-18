@@ -6,11 +6,11 @@
     <meta name="robots" content="noindex" />
     <meta name="referrer" content="no-referrer" />
     <title>SOL Pulse • Research station</title>
-    <link rel="stylesheet" href="console.css?v=301" />
+    <link rel="stylesheet" href="console.css?v=302" />
   </head>
   <body>
     <header>
-      <div class="brand"><i></i>SOL Pulse <small>HQ 3.0.1</small></div>
+      <div class="brand"><i></i>SOL Pulse <small>HQ 3.0.2</small></div>
       <button id="state">Checking HQ</button><span class="end" id="fresh"></span
       ><button id="home">Workspaces</button>
     </header>
@@ -61,7 +61,33 @@
           ><button id="pause">Pause view</button><button id="less">−</button
           ><button id="more">+</button>
         </div>
+        <div class="row overlays">
+          <label><input type="checkbox" id="ema" checked />EMA 12</label>
+          <label
+            ><input type="checkbox" id="projection" checked />Projection</label
+          >
+          <label><input type="checkbox" id="band" checked />10–90% range</label>
+          <label><input type="checkbox" id="prior" />Past estimates</label>
+        </div>
         <div id="panels"></div>
+        <details>
+          <summary>Reading the overlays</summary>
+          <p>
+            Gold follows the 12-period exponential moving average. Dotted gold
+            bridges gaps. The purple square estimates the next close from recent
+            momentum. The dashed line shows the median historical move and
+            shading shows the middle 80% of moves over the next eight observed
+            bars. Empty intervals are skipped. The projection area has its own
+            scale.
+          </p>
+          <p>
+            Blue dots compare this session’s first recorded estimates with later
+            closes. Only observed, completed bars count. Hit rate measures
+            correct direction among non-flat moves and estimates. These chart
+            scenarios use workstation prices and are separate from the 1000×
+            decision and its validation.
+          </p>
+        </details>
         <small
           >Station bars · Hover or tap to inspect UTC prices. Breaks indicate
           missing buckets. White entry / green target / pink bust for selected
@@ -152,6 +178,6 @@
         settlement unverified
       </footer>
     </main>
-    <script src="console.js?v=301"></script>
+    <script src="console.js?v=302"></script>
   </body>
 </html>

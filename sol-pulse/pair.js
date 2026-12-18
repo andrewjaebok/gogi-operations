@@ -55,6 +55,15 @@
   window.solPulseHost = Object.freeze({
     account,
     connectStation,
+    console: async (action = "read", payload = {}) => {
+      if (!session || pick.hidden) throw Error("Sign into HQ");
+      return request(
+        "/rest/v1/rpc/solpulse_console3",
+        "POST",
+        { action, payload },
+        await token(),
+      );
+    },
     close: () => panel.close(),
   });
   const card = pick.querySelector(".choice-sol");
@@ -63,7 +72,7 @@
     const frame = document.createElement("iframe");
     frame.title = "SOL Pulse";
     frame.style.cssText = "width:100%;height:100%;display:block;border:0";
-    frame.src = "sol-pulse/?v=22" + (system ? "#system" : "");
+    frame.src = "sol-pulse/?v=30" + (system ? "#system" : "");
     panel.replaceChildren(frame);
     panel.showModal();
   }
@@ -87,10 +96,11 @@
     }
     if (document.hidden || panel.open || !session) return;
     const url = new URL(location.href);
-    if (url.searchParams.get("sol") === "pair") {
+    if (["pair", "open"].includes(url.searchParams.get("sol"))) {
+      const isPair = url.searchParams.get("sol") === "pair";
       url.searchParams.delete("sol");
       history.replaceState(null, "", url);
-      launch(true);
+      launch(isPair);
       return;
     }
     try {

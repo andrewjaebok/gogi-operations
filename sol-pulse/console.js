@@ -1,0 +1,1307 @@
+"use strict";
+const $ = (id) => document.getElementById(id),
+  host = (() => {
+    try {
+      return window.parent.solPulseHost;
+    } catch {
+      return null;
+    }
+  })(),
+  now = () => Date.now() / 1000,
+  fmt = (x, n = 2) => (Number.isFinite(x) ? x.toFixed(n) : "—"),
+  pc = (x) => (Number.isFinite(x) ? fmt(x * 100, 1) + "%" : "—"),
+  esc = (x) =>
+    String(x ?? "—").replace(/[<>&"']/g, (c) => "&#" + c.charCodeAt(0) + ";"),
+  utc = (t) =>
+    Number.isFinite(t) && Math.abs(t) < 8e12
+      ? new Date(t * 1000).toISOString().slice(5, 23).replace("T", " ")
+      : "—",
+  side = (x) => (x === 1 ? "Long" : "Short"),
+  sec = (t) => (Number.isFinite(t) ? fmt(Math.max(0, t), 0) + "s" : "—"),
+  price = (p) => (Number.isFinite(p) ? "$" + fmt(p, 4) : "—"),
+  card = (title, html) =>
+    "<article><h2>" + title + "</h2>" + html + "</article>",
+  grid = (...v) => '<div class="grid">' + v.join("") + "</div>",
+  p = (x) => "<p>" + x + "</p>",
+  big = (x, cls = "") => '<b class="' + cls + '">' + x + "</b>",
+  meter = (n, m) =>
+    '<progress max="' +
+    m +
+    '" value="' +
+    Math.max(0, Number(n) || 0) +
+    '"></progress>',
+  stat = (t, v, l = "") =>
+    "<article><h3>" +
+    t +
+    "</h3>" +
+    big(v) +
+    "<small>" +
+    l +
+    "</small></article>",
+  tab = (n) => '<button class="tab" data-tab="' + n + '">' + n + " →</button>",
+  table = (h, rows) =>
+    "<table><thead><tr>" +
+    h
+      .split("|")
+      .map((v) => "<th>" + v + "</th>")
+      .join("") +
+    "</tr></thead><tbody>" +
+    rows
+      .map(
+        (r) => "<tr>" + r.map((c) => "<td>" + c + "</td>").join("") + "</tr>",
+      )
+      .join("") +
+    "</tbody></table>" +
+    (rows.length ? "" : p("No observations yet.")),
+  groups = {
+    STATION: ["Overview", "1000× Live", "Paper Trading", "Positions"],
+    MARKET: [
+      "Market Terminal",
+      "Forecast",
+      "Liquidity",
+      "Patterns",
+      "Intelligence",
+    ],
+    VALIDATION: [
+      "Models",
+      "Simulator",
+      "Accuracy",
+      "Learning",
+      "Research",
+      "Failures",
+      "Replay",
+    ],
+    OPERATIONS: ["Workstation", "Settings"],
+  };
+let page = location.hash === "#system" ? "Settings" : "Overview",
+  r = {},
+  f = {},
+  seen = 0,
+  err = "",
+  checking = true,
+  v3 = false,
+  connected = false,
+  live = false,
+  waitId = "",
+  answerKind = "",
+  sentAt = 0,
+  zoom = 50,
+  panels = [1, 5, 60, 300, 900, 3600],
+  candles = false,
+  frozen = null,
+  inspectAt = null,
+  archive = [],
+  snapshots = [],
+  play = false,
+  at = 0,
+  renderKey = "",
+  chosen = "Aggressive",
+  lastSummary = 0,
+  latency = null,
+  streamError = "",
+  historyBars = {};
+const nav = document.querySelector("nav");
+nav.innerHTML = Object.entries(groups)
+  .map(
+    ([h, items]) =>
+      "<small>" +
+      h +
+      "</small>" +
+      items
+        .map((x) => '<button data-tab="' + x + '">' + x + "</button>")
+        .join(""),
+  )
+  .join("");
+function go(n) {
+  page = n;
+  play = false;
+  $("play").textContent = "Play";
+  renderKey = "";
+  render();
+  nav
+    .querySelector(".active")
+    ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", (e) => {
+  const n = e.target.closest("[data-tab]")?.dataset.tab;
+  if (n) go(n);
+  let a = e.target.closest("[data-account]")?.dataset.account;
+  if (a) {
+    chosen = a;
+    go("Positions");
+  }
+});
+$("home").onclick = () => (host ? host.close() : location.assign("../"));
+$("state").onclick = () => go("Settings");
+const hash = async (s) =>
+  Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
+    ),
+    (x) => x.toString(16).padStart(2, "0"),
+  ).join("");
+$("pair").onsubmit = async (e) => {
+  e.preventDefault();
+  let code = $("secret").value.trim();
+  $("secret").value = "";
+  if (!/^[0-9a-f]{64}$/.test(code))
+    return ($("paired").textContent =
+      "Use all 64 characters from pairing.txt.");
+  try {
+    let k = await hash("read:" + code);
+    await host.connectStation(await hash(code), await hash(k), k);
+    $("paired").textContent = "Pairing confirmed. Waiting for a fresh report.";
+    await refresh();
+  } catch (e) {
+    $("paired").textContent = e.message;
+  }
+};
+function spark(points, col = "#58dfbe", lo, hi) {
+  const a = points.filter(Number.isFinite);
+  if (a.length < 2) return p("Collecting a time series…");
+  const max = hi ?? Math.max(...a),
+    min = lo ?? Math.min(...a),
+    coords = a.map((y, i) => [
+      (i * 600) / (a.length - 1),
+      5 + 70 * (1 - (y - min) / (max - min || 1)),
+    ]);
+  return (
+    '<svg class="spark" viewBox="0 0 600 82" preserveAspectRatio="none"><path d="M0 82 L' +
+    coords.join(" L") +
+    ' L600 82Z" fill="' +
+    col +
+    '18"/><polyline points="' +
+    coords.join(" ") +
+    '" fill="none" stroke="' +
+    col +
+    '" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+    coords
+      .map(
+        ([x, y], i) =>
+          '<circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="4" fill="transparent"><title>' +
+          fmt(a[i]) +
+          "</title></circle>",
+      )
+      .join("") +
+    "</svg>" +
+    p("Low " + fmt(Math.min(...a)) + " · High " + fmt(Math.max(...a)))
+  );
+}
+const total = () => (r.results || []).reduce((s, x) => s + Number(x[2]), 0);
+function gate(d) {
+  const a = f.forecasts?.[d] || {},
+    n = r.independent?.[d === 1 ? 0 : 1] ?? 0;
+  if (!v3) return "Requires station V3";
+  if (n < 600) return "Collecting independent trials";
+  if ((a.n || 0) < 100) return "Collecting similar market states";
+  if ((a.checks || 0) < 50) return "Recording forward checks";
+  if (!(a.brier < a.reference)) return "Baseline still competitive";
+  if (!(a.low > 0.5)) return "Confidence bound too low";
+  return a.eligible ? "Passed paper gate" : "Insufficient probability";
+}
+function readiness() {
+  return grid(
+    ...[1, -1].map((d) => {
+      const a = f.forecasts?.[d] || {},
+        n = r.independent?.[d === 1 ? 0 : 1] ?? 0;
+      const eta = r.etas?.[d === 1 ? 0 : 1];
+      return card(
+        side(d) + " · " + gate(d),
+        big(n + " / 600") +
+          (n < 600
+            ? p(
+                eta
+                  ? "Estimated " +
+                      fmt(eta[0] / 3600, 1) +
+                      "–" +
+                      fmt(eta[1] / 3600, 1) +
+                      " hours at recent rates"
+                  : "ETA available after 30 trials",
+              )
+            : "") +
+          "<small>Non-overlapping outcomes for model evaluation</small>" +
+          meter(n, 600) +
+          p("V3 matching trials · " + (a.n ?? "—") + " / 100") +
+          meter(a.n, 100) +
+          p("Forward checks · " + (a.checks ?? "—") + " / 50") +
+          meter(a.checks, 50) +
+          p(
+            "Brier " +
+              fmt(a.brier, 4) +
+              " · Baseline " +
+              fmt(a.reference, 4) +
+              " · Lower bound " +
+              pc(a.low),
+          ),
+      );
+    }),
+  );
+}
+function status() {
+  return card(
+    "Data connections",
+    table(
+      "Feed|Station status",
+      Object.entries(r.feeds || {}).map(([k, v]) => [esc(k), esc(v)]),
+    ) +
+      p(
+        "Last summary " +
+          utc(seen) +
+          " UTC · " +
+          esc(r.gaps) +
+          " feed gaps · " +
+          esc(r.invalid) +
+          " invalid research trials",
+      ),
+  );
+}
+function overview() {
+  return (
+    grid(
+      card(
+        "Current work",
+        big(esc(r.state), "violet") +
+          p(esc(r.studyStage || r.decision)) +
+          p(
+            "Current station version " +
+              esc(r.version) +
+              " · " +
+              fmt(r.disk, 1) +
+              " GiB available",
+          ) +
+          tab("Learning") +
+          tab("Research"),
+      ),
+      card(
+        "Market activity · recent SOL trades",
+        spark((f.ticks || []).map((x) => x[1])) + tab("Market Terminal"),
+      ),
+    ) +
+    readiness() +
+    grid(
+      status(),
+      card(
+        "Recording pace · cumulative SOL prints",
+        spark(
+          (r.trend || []).map((x) => x[4]),
+          "#baa7ff",
+        ) +
+          p("Since launch · " + esc(r.received) + " observations") +
+          tab("Workstation"),
+      ),
+    )
+  );
+}
+function signals() {
+  return (
+    grid(
+      ...[1, -1].map((d) => {
+        const a = f.forecasts?.[d] || {};
+        return card(
+          side(d) + " · paper estimate",
+          big(
+            live && now() - f.signalAt < 12 && a.prob != null
+              ? pc(a.prob)
+              : "Withheld",
+            d === 1 ? "up" : "down",
+          ) +
+            p(
+              (a.n ?? 0) + " matches · " + (a.checks ?? 0) + " forward checks",
+            ) +
+            p(gate(d)),
+        );
+      }),
+      card(
+        "Station decision",
+        big(
+          live && now() - f.signalAt < 12 ? esc(f.signal) : "WAIT",
+          "violet",
+        ) +
+          p("Regime · " + esc(f.regime)) +
+          p("Last evaluation " + utc(f.signalAt) + " UTC"),
+      ),
+    ) +
+    p(
+      "Estimates use settled Kraken paper trials. Both sides can lose. A direction requires passing all validation gates and no competing eligible side.",
+    )
+  );
+}
+function positions() {
+  const rows = Object.entries(f.positions || {}).map(([n, x]) => [
+    '<button class="tab" data-account="' + esc(n) + '">' + esc(n) + "</button>",
+    side(x.side),
+    x.fill ? "Locked" : "Awaiting fill",
+    price(x.fill),
+    price(x.tp),
+    price(x.sl),
+    pc(x.prob),
+    sec(now() - x.t),
+    x.fill ? meter(((f.price - x.sl) / (x.tp - x.sl)) * 100, 100) : "—",
+  ]);
+  return card(
+    "Open positions · no discretionary exits",
+    table(
+      "Account|Side|Status|Fill|Target|Bust|At entry|Elapsed|Bust → target",
+      rows,
+    ) +
+      p(
+        "First crossing on a subsequent station print resolves a filled position. Missing paths and 24h expiries are unscored. Select a position to show its boundaries on the chart.",
+      ),
+  );
+}
+function log() {
+  return card(
+    "Latest paper records · UTC",
+    table(
+      "Locked|Account|Side|Estimate|Entry|Exit|Elapsed|Result|Net $|Model|Failure pattern",
+      (r.closed || []).map((x) => [
+        utc(x.t),
+        esc(x.account),
+        side(x.side),
+        pc(x.prob),
+        price(x.fill),
+        price(x.exit),
+        sec(x.end - x.t),
+        esc(x.state),
+        fmt(x.net),
+        esc(x.model),
+        esc(x.failure),
+      ]),
+    ),
+  );
+}
+function accounts() {
+  return (
+    grid(
+      ...Object.entries(r.portfolios || {}).map(([n, x]) =>
+        card(
+          esc(n) + " · " + pc(x.threshold) + " gate",
+          big(
+            "$" + fmt(x.balance),
+            x.balance > 1000 ? "up" : x.balance < 1000 ? "down" : "",
+          ) +
+            p("Equity · $1,000 start · $10 fixed stake") +
+            spark(x.equity) +
+            p(
+              x.wins +
+                " wins · " +
+                x.losses +
+                " busts · " +
+                x.unscored +
+                " unscored · Best win streak " +
+                esc(x.best),
+            ) +
+            p("Rolling win rate") +
+            spark(x.rolling, "#b9a5ff", 0, 1) +
+            table("Return|Drawdown|Loss streak|Wins", [
+              [
+                pc(x.balance / 1000 - 1),
+                "$" + fmt(x.drawdown),
+                esc(x.streak),
+                pc(x.wins / (x.wins + x.losses)),
+              ],
+            ]) +
+            p(
+              "Daily net USD · " +
+                (x.daily || [])
+                  .map((y) => esc(y[0]) + " " + fmt(y[1]))
+                  .join(" / "),
+            ),
+        ),
+      ),
+    ) +
+    card(
+      "Frozen verification cohort",
+      p(
+        r.frozen
+          ? "The first eligible side, market state, estimated probability and rules are locked until " +
+              utc(r.frozen.until) +
+              " UTC."
+          : "Waiting for the first qualifying 65% decision. Its cohort rule stays fixed for 30 days. No retraining affects the locked cohort.",
+      ),
+    ) +
+    positions() +
+    card(
+      "Account breakdown · combined paper accounts",
+      table(
+        "Segment|Cases|Wins|Win rate|Net $",
+        Object.entries(r.segments || {})
+          .sort()
+          .map(([k, v]) => [esc(k), v[0], v[1], pc(v[1] / v[0]), fmt(v[2])]),
+      ),
+    ) +
+    log()
+  );
+}
+function liquidity() {
+  return (
+    grid(
+      ...[0, 1].map((i) => {
+        let a = f.book?.[i] || [],
+          m = Math.max(1, ...a.map((x) => x[1]));
+        return card(
+          (i ? "Asks" : "Bids") + " · " + utc(f.bookAt),
+          table(
+            "Price|SOL|Size",
+            a.map((x) => [price(x[0]), fmt(x[1], 3), meter(x[1], m)]),
+          ),
+        );
+      }),
+    ) +
+    p(
+      "Last observed top ten levels. The feed is indicative and checksum verification is unavailable.",
+    )
+  );
+}
+function intelligence() {
+  return (
+    grid(
+      card(
+        "Reference markets",
+        table(
+          "Source|Price|Age at report",
+          Object.entries(r.refs || {})
+            .filter(([k]) => k !== "Liquidations")
+            .map(([k, v]) => [esc(k), price(v[0]), sec(v[1])]),
+        ),
+      ),
+      card(
+        "SOL price movement",
+        table(
+          "Window|Basis points",
+          ["5s", "15s", "30s", "1m", "5m", "15m", "1h"].map((label, i) => [
+            label,
+            fmt(r.signals?.windows?.[i]),
+          ]),
+        ),
+      ),
+    ) + status()
+  );
+}
+function models() {
+  const info = (d, i) => {
+    const a = r.grades?.[d]?.detail?.[i];
+    return a ? [esc(a[0]), pc(a[1]), fmt(a[2], 4)] : ["—", "—", "—"];
+  };
+  return (
+    card(
+      "Conditional studies and ensemble",
+      table(
+        "Input|Bucket|Long N|Rate|Edge|Short N|Rate|Edge",
+        (r.models || []).map((n, i) =>
+          i === 23
+            ? [
+                esc(n),
+                "Combined",
+                ...[1, -1].flatMap((d) => {
+                  let a = r.grades?.[d];
+                  return [
+                    esc(a?.n),
+                    pc(a?.prob),
+                    a?.brier != null ? fmt(a.reference - a.brier, 4) : "—",
+                  ];
+                }),
+              ]
+            : [esc(n), esc(r.context?.x?.[i]), ...info(1, i), ...info(-1, i)],
+        ),
+      ) +
+        p(
+          "Edge is the reduction in forward Brier error against the side baseline. Higher is better. Missing inputs have no vote. Studies are correlated.",
+        ),
+    ) + learning()
+  );
+}
+function learning() {
+  return card(
+    "Walk-forward model selection",
+    table(
+      "Direction|Independent|Candidate|Holdout|Base error|Selected",
+      [1, -1].map((d, i) => {
+        const a = r.training?.[d];
+        return [
+          side(d),
+          esc(r.independent?.[i]),
+          esc(a?.challenger),
+          fmt(a?.heldout, 4),
+          fmt(a?.baseline, 4),
+          esc(a?.selected || "Collecting"),
+        ];
+      }),
+    ) +
+      p(
+        "Logistic regression, LightGBM and XGBoost compete on 100 validation observations, followed by 200 later outcomes. Lower Brier error is better. Model evaluation starts at 600 independent cases per direction.",
+      ) +
+      p(esc(r.decision)),
+  );
+}
+function study() {
+  return (
+    card(
+      "Forward simulations · six extra waits",
+      table(
+        "Delay|Side|Resolved|Wins|Win rate|Mean time",
+        (r.results || []).map(([w, d, n, k, s]) => [
+          sec(w),
+          side(d),
+          esc(n),
+          esc(k),
+          pc(k / n),
+          sec(s),
+        ]),
+      ) +
+        p(
+          "Overlapping timing variants do not count as independent validation.",
+        ),
+    ) +
+    card(
+      "Retrospective delay sweep",
+      table(
+        "Extra wait|Side|Wins|Busts|Unscored|Rate",
+        (r.delays?.out || []).map(([w, d, k, l, u]) => [
+          fmt(w, 2) + "s",
+          side(d),
+          esc(k),
+          esc(l),
+          esc(u),
+          pc(k / (k + l)),
+        ]),
+      ) +
+        p(
+          "Uses stored prints with a ten-minute observation limit. Unresolved paths are excluded. Research only.",
+        ),
+    )
+  );
+}
+function accuracy() {
+  return (
+    card(
+      "V3 forward calibration",
+      table(
+        "Estimated|Cases|Wins|Observed",
+        (r.bins || []).map(([i, n, w]) => [
+          i * 10 + "–" + (i + 1) * 10 + "%",
+          esc(n),
+          esc(w),
+          pc(w / n),
+        ]),
+      ) +
+        p(
+          "Each estimate was recorded before its outcome. Includes shadow forecasts that never triggered a paper account.",
+        ),
+    ) + readiness()
+  );
+}
+function failures() {
+  return (
+    card(
+      "Recent adverse paths · shadow trials",
+      table(
+        "Time|Side|State|Prediction|Best bp|Worst bp|Duration",
+        (r.misses || []).map(([t, d, k, q, b, w, u]) => [
+          utc(t),
+          side(d),
+          esc(k),
+          pc(q),
+          fmt(b),
+          fmt(w),
+          sec(u),
+        ]),
+      ),
+    ) +
+    card(
+      "Bust frequency by market state",
+      table(
+        "Regime and momentum sign|Bust count",
+        (r.failures || []).map((x) => x.map(esc)),
+      ) +
+        p(
+          "Counts include research trials. They describe conditions at entry and do not establish why a trade failed.",
+        ),
+    ) +
+    log()
+  );
+}
+function research() {
+  return (
+    card(
+      "Entry rules · historical comparison",
+      table(
+        "Rule|Direction|Wins|Busts|Missed or unresolved|Rate",
+        (r.delays?.methods || []).map(([method, d, k, l, u]) => [
+          esc(method),
+          side(d),
+          esc(k),
+          esc(l),
+          esc(u),
+          pc(k / (k + l)),
+        ]),
+      ) +
+        p(
+          "Historical experiments only. Last run " +
+            utc(r.delays?.at) +
+            " UTC · " +
+            esc(r.delays?.rows) +
+            " prints · " +
+            fmt(r.delays?.seconds) +
+            "s",
+        ),
+    ) +
+    learning() +
+    card(
+      "Historical coverage · closed candles",
+      table(
+        "Period|Bars|From UTC|Through UTC",
+        Object.entries(r.archive || {}).map(([k, v]) => [
+          esc(k) + "m",
+          esc(v[0]),
+          utc(v[1]),
+          utc(v[2]),
+        ]),
+      ) +
+        p(
+          "Backfill is limited to data returned by Kraken. Raw trades come from locally recorded Parquet files. Historical results are excluded from forward counts.",
+        ),
+    ) +
+    study()
+  );
+}
+function hardware() {
+  const s = r.system || {},
+    trend = r.trend || [];
+  return (
+    grid(
+      ...[
+        ["CPU %", s.cpu, 1],
+        ["RAM %", s.ram, 2],
+        ["Process memory · MiB", s.rss, 3],
+        ["SOL prints", r.received, 4],
+      ].map(([n, v, i]) =>
+        card(n, big(fmt(v, 1)) + spark(trend.map((x) => x[i]))),
+      ),
+    ) +
+    grid(
+      card(
+        "Workload",
+        table("Metric|Measured", [
+          ["Logical cores", esc(s.cores?.length)],
+          ["GPU utilization", pc(s.gpu == null ? NaN : s.gpu / 100)],
+          ["GPU temperature °C", fmt(s.temp, 0)],
+          ["Disk KiB/s", fmt(s.ioRate, 1)],
+          ["Network KiB/s", fmt(s.netRate, 1)],
+          ["Research files MiB", fmt(r.storage, 1)],
+          ["Process uptime", sec(s.up)],
+          ["Heavy jobs", r.throttle ? "Deferred under load" : "Available"],
+          ["HQ round trip", latency == null ? "—" : fmt(latency, 0) + " ms"],
+        ]),
+      ),
+      status(),
+    ) +
+    card(
+      "Logical processors",
+      grid(
+        ...(s.cores || []).map(
+          (x, i) =>
+            "<div>CPU " +
+            i +
+            " · " +
+            fmt(x, 0) +
+            "%" +
+            meter(x, 100) +
+            "</div>",
+        ),
+      ),
+    )
+  );
+}
+function paths(pattern = false) {
+  let a = r.paths || {};
+  if (!a.past)
+    return card(
+      "Price paths",
+      p("Waiting for 60 recorded SOL trades and a new station report."),
+    );
+  const lines = pattern
+    ? (a.near || []).map((x) => x[2])
+    : [0, 1, 2].map((k) => a.past.concat(a.cone.map((row) => row[k])));
+  lines.push(a.past);
+  const min = Math.min(...lines.flat()),
+    max = Math.max(...lines.flat()),
+    n = Math.max(...lines.map((x) => x.length));
+  const svg =
+    '<svg viewBox="0 0 600 180">' +
+    lines
+      .map(
+        (l, i) =>
+          '<polyline points="' +
+          l
+            .map((v, j) =>
+              [
+                (j * 600) / (n - 1),
+                170 - (160 * (v - min)) / (max - min || 1),
+              ].join(","),
+            )
+            .join(" ") +
+          '" stroke="' +
+          (i === lines.length - 1
+            ? "#54ebbf"
+            : ["#ef8f9e", "#b9a5ff", "#7dbbff", "#ffbd72", "#c1e89f"][i]) +
+          '" stroke-width="' +
+          (i === lines.length - 1 ? 3 : 1.5) +
+          '" fill="none"/>',
+      )
+      .join("") +
+    "</svg>";
+  return card(
+    pattern ? "Closest recorded paths" : "2,000 resampled paths",
+    svg +
+      p(
+        pattern
+          ? "Mint shows the most recent 20 trades. Historical matches are shifted to the same ending price and extended ten trades."
+          : "Mint shows observed trades. The next 30 trades show 10th, median and 90th percentile price paths. These are uncalibrated scenarios, not time-based forecasts.",
+      ) +
+      (pattern
+        ? table(
+            "UTC|Distance $|Following 10 trades $",
+            a.near.map(([t, d, v]) => [
+              utc(t),
+              fmt(d, 5),
+              fmt(v[29] - v[19], 5),
+            ]),
+          )
+        : table(
+            "Ahead|10th|Median|90th",
+            [1, 5, 10, 15, 30].map((i) => [
+              i + " prints",
+              ...a.cone[i - 1].map(price),
+            ]),
+          )),
+  );
+}
+const periods = {
+  ".1": "100 ms",
+  ".25": "250 ms",
+  ".5": "500 ms",
+  1: "1s",
+  3: "3s",
+  5: "5s",
+  10: "10s",
+  15: "15s",
+  30: "30s",
+  60: "1m",
+  300: "5m",
+  900: "15m",
+  3600: "1h",
+  14400: "4h",
+  86400: "1d",
+};
+function setupCharts() {
+  const n = +$("layout").value,
+    box = $("panels");
+  box.className = n === 1 ? "single" : "";
+  box.style.setProperty("--cols", n === 6 ? 3 : Math.min(n, 2));
+  box.innerHTML = panels
+    .slice(0, n)
+    .map(
+      (h, i) =>
+        '<div><select aria-label="Interval ' +
+        (i + 1) +
+        '">' +
+        Object.keys(periods)
+          .sort((a, b) => a - b)
+          .map(
+            (k) =>
+              '<option value="' +
+              k +
+              '" ' +
+              (+k === h ? "selected" : "") +
+              ">" +
+              periods[k] +
+              "</option>",
+          )
+          .join("") +
+        "</select><output></output><canvas></canvas></div>",
+    )
+    .join("");
+  [...box.children].forEach((el, i) => {
+    el.querySelector("select").onchange = (e) => {
+      panels[i] = +e.target.value;
+      draw();
+    };
+    const c = el.querySelector("canvas");
+    c.onpointermove = (e) => {
+      inspectAt = c.getTime?.(e.offsetX);
+      draw();
+    };
+    c.onpointerleave = () => {
+      inspectAt = null;
+      draw();
+    };
+  });
+  draw();
+}
+function plot(c, a, h, marks, ohlc = true) {
+  const w = c.clientWidth,
+    H = c.clientHeight,
+    d = devicePixelRatio;
+  if (!w) return;
+  c.width = w * d;
+  c.height = H * d;
+  const z = c.getContext("2d");
+  z.scale(d, d);
+  z.font = "11px monospace";
+  z.fillStyle = "#aebdd3";
+  if (!a.length) {
+    z.fillText("No station samples in view", 8, 40);
+    return;
+  }
+  let hi = Math.max(...a.map((x) => x[2]), ...marks.map((x) => x[0])),
+    lo = Math.min(...a.map((x) => x[3]), ...marks.map((x) => x[0]));
+  const pad = Math.max((hi - lo) * 0.07, 0.0001);
+  hi += pad;
+  lo -= pad;
+  const span = Math.max(h || 0.001, a.at(-1)[0] - a[0][0]),
+    unit = (w - 72) / (h ? span / h + 1 : Math.max(a.length, 2)),
+    X = (i) => 7 + unit * 0.5 + ((a[i][0] - a[0][0]) / span) * (w - 72 - unit),
+    Y = (p) => 14 + ((hi - p) / (hi - lo)) * (H - 44);
+  function line(x, y, x2, y2, col, dash = []) {
+    z.strokeStyle = col;
+    z.setLineDash(dash);
+    z.beginPath();
+    z.moveTo(x, y);
+    z.lineTo(x2, y2);
+    z.stroke();
+  }
+  for (let j = 0; j <= 4; j++) {
+    let v = lo + (j * (hi - lo)) / 4;
+    line(7, Y(v), w - 62, Y(v), "#243143");
+    z.fillText(fmt(v, 4), w - 59, Y(v) + 3);
+  }
+  for (const [p, col] of marks) line(6, Y(p), w - 63, Y(p), col, [5, 4]);
+  a.forEach(([t, o, high, low, close], i) => {
+    const col = close >= o ? "#57dfb6" : "#ff8c9f",
+      x = X(i);
+    if (candles && ohlc) {
+      line(x, Y(low), x, Y(high), col);
+      z.fillStyle = col;
+      z.fillRect(
+        x - unit * 0.33,
+        Math.min(Y(o), Y(close)),
+        Math.max(1, unit * 0.66),
+        Math.max(1, Math.abs(Y(o) - Y(close))),
+      );
+    } else {
+      if (i && (h === 0 || t - a[i - 1][0] < h * 1.5))
+        line(X(i - 1), Y(a[i - 1][4]), x, Y(close), "#58deb9");
+      z.fillStyle = "#58deb9";
+      z.fillRect(x - 1, Y(close) - 1, 2, 2);
+    }
+    if (i === 0 || (i === a.length - 1 && i)) {
+      z.fillStyle = "#9cacc1";
+      z.fillText(
+        utc(t).slice(h >= 3600 ? 0 : 6, h >= 3600 ? 11 : 14),
+        i ? w - 142 : 6,
+        H - 8,
+      );
+    }
+  });
+  c.getTime = (x) =>
+    a[
+      a.reduce(
+        (best, b, i) => (Math.abs(x - X(i)) < Math.abs(x - X(best)) ? i : best),
+        0,
+      )
+    ][0];
+  const j =
+    inspectAt == null
+      ? a.length - 1
+      : a.findIndex((v) => v[0] <= inspectAt && v[0] + h > inspectAt);
+  if (inspectAt != null && j >= 0)
+    line(X(j), 0, X(j), H - 24, "#aab5cc", [2, 2]);
+  return a[j];
+}
+function draw() {
+  if ($("chart").hidden) return;
+  const charts = frozen?.charts || r.charts || {},
+    pos = (frozen?.pos || f.positions || {})[chosen],
+    marks = pos?.fill
+      ? [
+          [pos.fill, "white"],
+          [pos.tp, "#58deb9"],
+          [pos.sl, "#ff8c9f"],
+        ]
+      : [];
+  [...$("panels").children].forEach((el, i) => {
+    const h = panels[i],
+      a = (charts[h] || []).slice(-zoom),
+      bar = frozen ? null : f.bars?.[h];
+    if (bar) {
+      if (!a.length || bar[0] > a.at(-1)[0]) a.push(bar);
+      else if (bar[0] === a.at(-1)[0]) a[a.length - 1] = bar;
+    }
+    const v = plot(el.querySelector("canvas"), a, h, marks);
+    el.querySelector("output").textContent = v
+      ? utc(v[0]) +
+        " · " +
+        price(v[4]) +
+        (inspectAt != null
+          ? " O " + fmt(v[1], 4) + " H " + fmt(v[2], 4) + " L " + fmt(v[3], 4)
+          : "")
+      : "No matching bar";
+  });
+}
+$("layout").onchange = setupCharts;
+$("style").onclick = () => {
+  candles = !candles;
+  $("style").textContent = candles ? "Line" : "Candles";
+  draw();
+};
+$("pause").onclick = () => {
+  frozen = frozen ? null : { charts: r.charts || {}, pos: f.positions || {} };
+  $("pause").textContent = frozen ? "Resume" : "Pause view";
+  draw();
+};
+$("more").onclick = () => {
+  zoom = Math.max(10, zoom - 10);
+  draw();
+};
+$("less").onclick = () => {
+  zoom = Math.min(55, zoom + 10);
+  draw();
+};
+window.onresize = draw;
+function render() {
+  if (!host) {
+    $("offline").hidden = false;
+    $("connection").hidden = true;
+    $("state").textContent = "Sign in through HQ";
+    return;
+  }
+  const age = now() - seen;
+  connected = !!seen && age >= -10 && age < 95 && !err;
+  live =
+    connected &&
+    v3 &&
+    f.live &&
+    now() - f.last < 6 &&
+    now() - f.at < 6 &&
+    now() - f.at >= -2;
+  $("title").textContent = page;
+  $("fresh").textContent = seen
+    ? "Report " +
+      sec(age) +
+      " ago" +
+      (v3 ? " · Frame " + sec(now() - f.at) + " ago" : "")
+    : "";
+  $("state").textContent = checking
+    ? "Checking HQ"
+    : err
+      ? "Check failed"
+      : !seen
+        ? "Set up station"
+        : !connected
+          ? "Stale report"
+          : v3
+            ? live
+              ? "● Streaming"
+              : "Reporting · price stale"
+            : "● V2 reporting";
+  $("state").className = connected ? "up" : "down";
+  const warn =
+    err ||
+    (!seen
+      ? checking
+        ? "Checking the signed-in account…"
+        : "Open Settings to connect your Windows workstation."
+      : !connected
+        ? "Station stale. Last observations only. Paper signal suspended."
+        : !v3
+          ? "V2 is still recording. Install the V3 workstation package to activate charts and paper accounts. Counts below come from your PC."
+          : !live
+            ? "Waiting for fresh station trades. Signals are withheld. " +
+              streamError
+            : "");
+  $("notice").className = warn ? "warn" : "";
+  $("notice").textContent = warn;
+  $("high").innerHTML =
+    stat(
+      "Last SOL / USD",
+      price(f.price ?? r.refs?.SOL?.[0]),
+      v3 ? "Station print" : "V2 reference",
+    ) +
+    stat(
+      "Open simulations",
+      esc(f.active ?? r.active),
+      "Overlapping research",
+    ) +
+    stat(
+      "Resolved trials",
+      seen ? total().toLocaleString() : "—",
+      "Across six delays",
+    ) +
+    stat(
+      "Paper decision",
+      live && now() - f.signalAt < 12 ? esc(f.signal) : "WAIT",
+      "No live orders",
+    );
+  nav
+    .querySelectorAll("button")
+    .forEach((b) => b.classList.toggle("active", b.dataset.tab === page));
+  $("connection").hidden = page !== "Settings";
+  $("mark").hidden = !["Positions", "1000× Live"].includes(page) || !v3;
+  $("chart").hidden =
+    ![
+      "Market Terminal",
+      "Overview",
+      "1000× Live",
+      "Positions",
+      "Forecast",
+    ].includes(page) || !v3;
+  $("playback").hidden = page !== "Replay" || !v3;
+  $("send").disabled = !live || !!waitId || !!f.positions?.Manual;
+  $("get").disabled = !connected || !!waitId;
+  $("top").innerHTML =
+    page === "1000× Live"
+      ? signals()
+      : page === "Positions"
+        ? positions()
+        : page === "Overview"
+          ? grid(
+              card(
+                "Qualification · long",
+                p(gate(1) + " · " + (r.independent?.[0] ?? 0) + " / 600") +
+                  meter(r.independent?.[0], 600) +
+                  tab("Learning"),
+              ),
+              card(
+                "Qualification · short",
+                p(gate(-1) + " · " + (r.independent?.[1] ?? 0) + " / 600") +
+                  meter(r.independent?.[1], 600) +
+                  tab("Learning"),
+              ),
+            )
+          : "";
+  const key = [
+    page,
+    seen,
+    live,
+    ["Positions", "Liquidity", "Paper Trading", "1000× Live"].includes(page)
+      ? f.at
+      : "",
+  ].join("|");
+  if (renderKey !== key) {
+    const body = $("body"),
+      scroll = [...body.querySelectorAll("article")].map((x) => x.scrollLeft);
+    body.innerHTML =
+      !v3 &&
+      ![
+        "Overview",
+        "Settings",
+        "Research",
+        "Simulator",
+        "Intelligence",
+        "Learning",
+        "Workstation",
+      ].includes(page)
+        ? card("Awaiting V3", p("This view requires the Windows V3 engine."))
+        : {
+            Overview: overview,
+            "Market Terminal": () => intelligence(),
+            "1000× Live": () => positions() + readiness(),
+            "Paper Trading": accounts,
+            Positions: log,
+            Forecast: () => paths(),
+            Patterns: () => paths(true),
+            Liquidity: liquidity,
+            Intelligence: intelligence,
+            Models: models,
+            Learning: () => readiness() + learning() + accuracy(),
+            Simulator: study,
+            Accuracy: accuracy,
+            Research: research,
+            Failures: failures,
+            Workstation: hardware,
+            Replay: () => "",
+            Settings: () =>
+              status() +
+              card(
+                "Station rules",
+                table(
+                  "Setting|Value",
+                  Object.entries(r.rules || {}).map((v) => v.map(esc)),
+                ) +
+                  p(
+                    "Rules are configured on the PC. No remote order execution, cancellation or balance editing.",
+                  ),
+              ),
+          }[page]();
+    body
+      .querySelectorAll("article")
+      .forEach((x, i) => (x.scrollLeft = scroll[i] || 0));
+    renderKey = key;
+  }
+  draw();
+}
+async function refresh() {
+  try {
+    let s = await host.account();
+    if (!s) {
+      r = {};
+      f = {};
+      seen = 0;
+      v3 = false;
+    } else {
+      const nr = s.summary || {};
+      seen = Date.parse(s.seen) / 1000 || 0;
+      r = nr;
+      v3 = String(r.version).startsWith("3.");
+      if (!v3 || !f.at || nr.frame?.at > f.at) f = r.frame || {};
+    }
+    err = "";
+  } catch {
+    err = "Unable to check HQ. Last known report only.";
+  }
+  checking = false;
+  render();
+}
+async function stream() {
+  if (waitId && now() - sentAt > 65)
+    reply({
+      message:
+        "No confirmation received. Check Positions before submitting again.",
+    });
+  if (v3 && (!document.hidden || waitId) && connected) {
+    try {
+      let start = performance.now(),
+        s = await host.console("read", waitId ? { id: waitId } : {});
+      latency = performance.now() - start;
+      if (s?.frame?.at > (f.at || 0)) f = s.frame;
+      if (waitId && s?.reply?.id === waitId) reply(s.reply);
+      streamError = "";
+    } catch {
+      streamError = "Relay unavailable.";
+    }
+  }
+  setTimeout(stream, 900);
+}
+function reply(x) {
+  $(answerKind === "mark" ? "ack" : "archiveMsg").textContent = x.message;
+  if (answerKind === "replay" && x.trades) {
+    archive = x.trades;
+    snapshots = x.signals || [];
+    play = false;
+    at = archive[0]?.[0] || 0;
+    $("seek").max = Math.max(0, archive.length - 1);
+    showReplay();
+  }
+  waitId = "";
+  render();
+}
+async function send(kind, args) {
+  if (waitId) return;
+  answerKind = kind;
+  waitId = crypto.randomUUID();
+  sentAt = now();
+  $(kind === "mark" ? "ack" : "archiveMsg").textContent =
+    "Awaiting station acknowledgement…";
+  render();
+  try {
+    await host.console(kind, { id: waitId, ...args });
+  } catch (e) {
+    reply({ message: e.message + " · Check station status." });
+  }
+}
+$("manual").onsubmit = (e) => {
+  e.preventDefault();
+  if (!live || f.positions?.Manual) return;
+  const a = Object.fromEntries(
+    ["side", "entry", "tp", "sl"].map((k) => [k, +$(k).value]),
+  );
+  if ((a.tp - a.entry) * a.side <= 0 || (a.entry - a.sl) * a.side <= 0)
+    return ($("ack").textContent = "Check the target and bust direction.");
+  if (confirm("Lock this simulated position until resolution?"))
+    send("mark", a);
+};
+$("load").onsubmit = (e) => {
+  e.preventDefault();
+  send("replay", {
+    start: new Date($("start").value).getTime() / 1000,
+    seconds: +$("span").value,
+  });
+};
+$("start").value = new Date(
+  Date.now() - 600000 - new Date().getTimezoneOffset() * 60000,
+)
+  .toISOString()
+  .slice(0, 16);
+function showReplay() {
+  if (!archive.length) {
+    $("inspect").textContent = "No trades";
+    plot($("record"), [], 0, []);
+    return;
+  }
+  let j = Math.max(
+    0,
+    archive.findLastIndex((x) => x[0] <= at),
+  );
+  $("seek").value = j;
+  const a = archive
+    .slice(Math.max(0, j - 180), j + 1)
+    .map(([t, p]) => [t, p, p, p, p]);
+  plot($("record"), a, 0, [], false);
+  const s = snapshots.findLast((x) => x[0] <= at);
+  $("inspect").textContent =
+    utc(archive[j][0]) +
+    " · " +
+    price(archive[j][1]) +
+    (s
+      ? " · Previous station decision " +
+        s[1][1] +
+        " · " +
+        s[1][2] +
+        " · " +
+        utc(s[0])
+      : " · No earlier decision in this window");
+}
+$("seek").oninput = () => {
+  at = archive[+$("seek").value]?.[0] || 0;
+  showReplay();
+};
+$("play").onclick = () => {
+  if (!archive.length) return;
+  if (at >= archive.at(-1)[0]) at = archive[0][0];
+  play = !play;
+  $("play").textContent = play ? "Pause" : "Play";
+};
+let previous = performance.now();
+setInterval(() => {
+  let t = performance.now();
+  if (play) {
+    at += (+$("speed").value * (t - previous)) / 1000;
+    if (at >= archive.at(-1)[0]) {
+      play = false;
+      $("play").textContent = "Play";
+    }
+    showReplay();
+  }
+  previous = t;
+}, 50);
+setupCharts();
+render();
+if (host) {
+  refresh();
+  stream();
+  setInterval(() => {
+    if (!document.hidden) refresh();
+  }, 15000);
+  setInterval(() => {
+    if (!document.hidden) render();
+  }, 1000);
+  document.onvisibilitychange = () => {
+    if (!document.hidden) refresh();
+  };
+}

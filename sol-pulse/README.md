@@ -1,17 +1,15 @@
-# SOL Pulse 2.0
+# SOL Pulse 3.0
 
-Open HQ → SOL Pulse. Public market data only. No account access, orders or transfers.
+Sign in via HQ and open SOL Pulse. The dashboard consumes the owner's workstation reports. It never opens an exchange feed, generates recommendations or manages positions locally. V2 summaries stay visible during migration. V3 views require the V3 Windows installation.
 
-## Browser
+## Source and freshness
 
-1000× Live tracks the first observed target or bust crossing. Mark an entry with its actual target and bust. Only subsequent Kraken prints count. The original Jupiter execution and settlement are not synchronized. Cancel tracking if the entered boundaries are wrong. Simulator creates delayed paper entries, with fees approximated via editable distances. A win or bust is modeled as one stake.
+The engine publishes a summary about every 15 seconds. Viewing the site requests an on-demand frame through the authenticated relay. Refresh intervals include network transit. The frame is designed for approximately one-second viewing, not exchange-rate execution. Inactive viewing sessions allow streaming to idle. Stale information remains labelled. A manual mark requires an active feed, is confirmed by the workstation and can be refused if late. No order, cancellation, funding or wallet integration exists.
 
-Paired automatic trials begin after warmup on fresh trades, with one pair at a time. The next pair starts after both outcomes resolve and at least 10 seconds since the previous start. Automatic entries pause when hidden. Detected gaps invalidate open tests and closing discards pending work. One browser tab is recommended. The last 3,000 resolved automatic outcomes stay locally. Manual and simulator results are stored separately in IndexedDB.
+The station keeps full-resolution records locally. The authenticated report includes a short tick window, summaries, account metrics, prices, order book levels and machine statistics. Requested replay samples cross the relay. Replay is limited to recorded trades and sampled model decisions. Older V2 captures have no V3 predictions. Charts show recorded buckets, and historical closed candles may include different time conventions from local observations. The first-passage simulation is a Kraken proxy. It cannot establish a Jupiter outcome.
 
-The paper signal compares previous matching outcomes by side, execution rules, 60-second range, 15-second trend and short momentum/flow. At least 100 matching outcomes are required for a historical win rate. A direction requires another 50 scored estimates, lower Brier loss than the contemporaneous side baseline and a Wilson lower bound above 50%. The opposing direction must fail this test. Otherwise WAIT. Dependence and selection bias can make this optimistic. No verified edge. Active price-band statistics pool prior paths touching the same tenth of the range and cannot verify actual payouts.
+## Evaluation
 
-Forecast uses the short EMA model. Shaded extensions use recent empirical 10th, 50th and 90th percentiles of observed bar changes, not calibrated future probabilities. 100 ms through daily refer to bucket widths, not guaranteed tick frequency. Historical minute to daily backfills use Kraken exchange timestamps. Live entries use receipt times.
+Only resolved observations count. The matching cohort combines market regime and five-second momentum sign, separately by direction and configured execution rules. The 23 inputs are conditional studies, plus a pooled ensemble. They are correlated. A historical delay experiment or chart resemblance never counts as a live forward test. The estimated win rate is withheld until 100 matching trials. Another 50 scored forward cases, a Brier loss below baseline, a lower Wilson bound above 0.5 and 600 independent research samples for the side are required. If both sides qualify the engine waits. Probabilities are experimental and selection effects can overstate reliability.
 
-## Workstation
-
-System accepts the station pairing code. First pairing requires HQ tab sign-in. Browser reads aggregate reports every 30 seconds. Raw ticks, manual positions and credentials are never uploaded. The read capability stays on this browser until forgotten. Pairing a replacement invalidates the prior key. The Windows package includes setup, tests, model rules and retention instructions. Browser and workstation forecasts are separate studies. The workstation does not execute trades or drive the live paper recommendation.
+Each paper account locks direction, simulated stake and execution rules, then determines final boundaries at the first observed print at or after the delay. The reference is Kraken, not an on-chain settlement oracle. A gap, late fill or expiry may be unscored. The four accounts are separate shadow portfolios, so the same opportunity can appear in multiple accounts.

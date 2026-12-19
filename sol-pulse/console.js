@@ -458,7 +458,7 @@ function accountSummary() {
 function overview() {
   if (v3)
     return (
-      accountSummary() +
+      selectivePanel(false) + accountSummary() +
       grid(
         status(),
         card(
@@ -597,8 +597,36 @@ function log() {
     ),
   );
 }
+function selectivePanel(full) {
+  const x = r.selective;
+  if (!x) return "";
+  const a = x.recent?.[0], e = a?.evidence;
+  const tier = row => row.qualified ? "Qualified" : row.filtered ? "Aligned" : "Research";
+  const direction = row => row.side === 1 ? "Long" : "Short";
+  const clock = t => new Date(t * 1000).toISOString().slice(11,19);
+  let html = big(now()-seen>95 ? "Report stale" : esc(x.status),"violet");
+  if (a && !a.result) html += p([tier(a),direction(a),esc(a.regime),a.price == null ? "Awaiting tick" : price(a.price),clock(a.decision)+" UTC"].join(" · "));
+  html += table("Sample|Wins|Losses|Gaps|Win rate",["Research","Aligned","Qualified"].map(label=>{
+    const [w,l,g] = x.stats?.[label] || [0,0,0];
+    return [label,+w,+l,+g,w+l ? pc(w/(w+l)) : "—"];
+  })) + p("Paper only · Workstation ticks, 2s delay, +15.32 / −9.8 bp. Gaps are unscored. Nested samples overlap. Jupiter settlement is unverified.");
+  if (!full) return card("Selective entry · Research",html+tab("Paper Trading"));
+  if (e) {
+    const modelOK = e.eligible && e.checks>=50 && e.prob>=.55 && e.brier!=null && e.reference!=null && e.brier<e.reference;
+    html += table("Last decision|Evidence at signal|Gate",[
+      ["Momentum + book", esc(e.move)+" bp · "+pc(e.pressure)+" imbalance",a.filtered?"Aligned":"Research only"],
+      ["Same direction + regime",(+e.wins)+" wins / "+(+e.matches)+" aligned",e.matches>=50 && e.wins/e.matches>=.55?"Passed":"Need 50 scored and 55% wins"],
+      [esc(e.model||"Model"),pc(e.prob)+" · "+(+e.checks||0)+" checks",modelOK?"Passed":"Waiting for model approval"]
+    ]);
+  }
+  return card("Selective Entry Intelligence Engine · V4",html +
+    p("Research follows recent momentum. Aligned requires a 1–12 bp move with at least 10% supporting book imbalance in Range, Trend or Fast markets. Qualified also requires historical support and an eligible V3 forecast at 55% or higher with 50 checks and better Brier score than baseline.") +
+    table("Signal UTC|Sample|Side|Fill|Exit|Result",(x.recent||[]).map(z=>[clock(z.decision),tier(z),direction(z),price(z.price),price(z.exit_price),esc(z.result || (z.price==null?"Pending":"Locked"))])) +
+    p("One research position at a time. These observations do not affect the account balances below."));
+}
+
 function accounts() {
-  return (
+  return (selectivePanel(true) +
     grid(
       ...Object.entries(r.portfolios || {}).map(([n, x]) =>
         card(

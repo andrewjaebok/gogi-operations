@@ -54,7 +54,7 @@ const $ = (id) => document.getElementById(id),
     "</tbody></table>" +
     (rows.length ? "" : p("No observations yet.")),
   groups = {
-    STATION: ["Overview", "1000× Live", "Paper Trading", "Positions"],
+    STATION: ["Overview", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
     MARKET: [
       "Market Terminal",
       "Forecast",
@@ -425,7 +425,7 @@ function stages() {
 }
 function accountSummary() {
   return card(
-    "Autonomous paper accounts",
+    "V3 paper accounts · original rules",
     table(
       "Account|Entry threshold|Balance|Position|Wins / scored|Win rate",
       ["Aggressive", "Balanced", "Conservative"].map((name) => {
@@ -458,7 +458,7 @@ function accountSummary() {
 function overview() {
   if (v3)
     return (
-      selectivePanel(false) + accountSummary() +
+      labPanel() + accountSummary() +
       grid(
         status(),
         card(
@@ -597,6 +597,59 @@ function log() {
     ),
   );
 }
+function labPanel(full = false) {
+  const x = r.lab5;
+  if (!x?.scores || x.scores.length !== 63)
+    return card("Strategy Lab · V5",p(esc(x?.status || "Waiting for a workstation report")));
+  const open = x.open || {}, sc = x.scores, base = sc[0];
+  const n = s => s[0]+s[1], rate = s => n(s) ? pc(s[0]/n(s)) : "—";
+  const seconds = v => Number.isFinite(v) ? fmt(v,2)+"s" : "—";
+  const unscored = s => s[2]+s[3]+s[4];
+  const locked = Object.keys(open).filter(k => +k>0);
+  const delay = [0,1,2,3,5,10];
+  const labels = [
+    ["Momentum",["5s","15s","30s","60s","5m"]],
+    ["Mean reversion",["0","1","2","3","4"].map(t=>t+" bp")],
+    ["Book imbalance"],["Absorption proxy"],["Coinbase basis"],
+    ["Cross-market",["BTC","ETH","Combined","Agreement","SOL confirms"]],
+    ["Expansion"],["Breakout"],["Entry timing"],["Forecast + flow"]
+  ];
+  const label = i => {
+    const j=(i-1)%5, g=Math.floor((i-1)/5), [title, rules]=labels[g];
+    return title+" · "+(rules?.[j] ?? [null,null,10*(j+1)+"%",15*(j+1)+"%",(j+1)/2+" bp",null,"≥ "+(j+1),j+" bp","+"+delay[j+1]+"s",(j+1)+" pp"][g]);
+  };
+  const state = i => open[i] ? side(open[i][0])+(open[i][1]==null?" pending":" locked") :
+    i>=21 && i<=25 && !x.coinbase ? "No fresh quote" : "Waiting";
+  const summary = card("V5 · Parallel paper research",
+    big(now()-seen>95?"Stale report":esc(x.status),"violet") +
+    p(locked.length+" / 50 strategies pending or locked · "+sc.slice(1,51).filter(n).length+" with scored outcomes")+
+    p("V4.1 baseline · "+state(0)+" · "+base[0]+" wins · "+base[1]+" losses · "+rate(base)+" · "+unscored(base)+" unscored")+
+    p((x.extended?"Extended ticks":"Standard ticks")+" · "+x.ticks+" new prints"+(x.gap?" · Continuity unavailable":"")+" · Kraken proxy only")+
+    (full?"":tab("Strategy Lab")));
+  if(!full) return summary;
+  const rules = card("V4.1 · Double or Nothing approximation",
+    p("The baseline follows the recent move, using book pressure on a tie. Each strategy can lock one position. New comparisons start at most once a minute on fresh data.")+
+    p("First observed price after the extra wait + 2s. Orders expire after 20s from simulated submission. Bust at −7 bp from fill. Target about +15.1 bp, eligible after 5s. A gap, expiry or 24h timeout receives no win/loss credit.")+
+    p("Baseline · "+seconds(base[6])+" mean fill delay · "+seconds(base[7])+" mean scored duration · "+base[5]+" early target touches · "+base[2]+" gaps · "+base[3]+" expired · "+base[4]+" timed out")+
+    p("Oracle execution and payouts remain unverified. Strategies share price paths. The same outcome can appear in multiple rows. No-trade returns zero units."));
+  const ids=Array.from({length:50},(_,j)=>j+1);
+  const rows = ids.map(i=>{
+    const s=sc[i];
+    return [i,label(i),state(i),s[0]+" / "+s[1],rate(s),s[2]+" / "+s[3]+" / "+s[4],n(s)?fmt((s[0]-s[1])/n(s),3):"—",s[8],s[9],seconds(s[7])];
+  });
+  const ranked=ids.filter(i=>n(sc[i])>=50).sort((i,j)=>sc[j][0]/n(sc[j])-sc[i][0]/n(sc[i])||n(sc[j])-n(sc[i])).slice(0,5);
+  return summary+rules+card("Research leaders · 50 scored minimum",
+    (ranked.length?table("Rule|Scored|Win rate|Unscored",ranked.map(i=>[label(i),n(sc[i]),rate(sc[i]),unscored(sc[i])])):p("No rule has 50 scored trades yet."))+
+    p("Exploratory ranking only. No automatic promotion to the three original accounts."))+
+    card("Long vs short · latest comparison "+(x.round?utc(x.round)+" UTC":""),
+    table("Wait|Side|Fill|Total delay|Early touch|Outcome|Exit|All W / L|Win rate|Unscored",(x.latest||[]).map(([c,d,w,px,lag,early,result,exit])=>{
+      const s=sc[50+c];return [w+"s",side(d),price(px),seconds(lag),early?"Yes":"—",esc(result||(px?"Locked":"Pending")),price(exit),s[0]+" / "+s[1],rate(s),unscored(s)];
+    })) + p("Extra wait is added before submission. Total delay includes that wait and time to the observed fill. Opposite directions and waits overlap."))+
+    card("50 strategies · fixed rule order",
+    p("W / L counts scored trades. G / E / T counts gaps, expired orders and timeouts. EV and maximum drawdown use ±1 unit per scored trade before external costs. PP means percentage points.")+
+    table("#|Rule|Position|W / L|Rate|G / E / T|EV|Max drawdown|Worst streak|Mean hold",rows));
+}
+
 function selectivePanel(full) {
   const x = r.selective;
   if (!x) return "";
@@ -619,14 +672,14 @@ function selectivePanel(full) {
       [esc(e.model||"Model"),pc(e.prob)+" · "+(+e.checks||0)+" checks",modelOK?"Passed":"Waiting for model approval"]
     ]);
   }
-  return card("Selective Entry Intelligence Engine · V4",html +
+  return card("Legacy V4 · original simulation",html +
     p("Research follows recent momentum. Aligned requires a 1–12 bp move with at least 10% supporting book imbalance in Range, Trend or Fast markets. Qualified also requires historical support and an eligible V3 forecast at 55% or higher with 50 checks and better Brier score than baseline.") +
     table("Signal UTC|Sample|Side|Fill|Exit|Result",(x.recent||[]).map(z=>[clock(z.decision),tier(z),direction(z),price(z.price),price(z.exit_price),esc(z.result || (z.price==null?"Pending":"Locked"))])) +
     p("One research position at a time. These observations do not affect the account balances below."));
 }
 
 function accounts() {
-  return (selectivePanel(true) +
+  return (labPanel() + selectivePanel(true) +
     grid(
       ...Object.entries(r.portfolios || {}).map(([n, x]) =>
         card(
@@ -792,7 +845,7 @@ function learning() {
 function study() {
   return (
     card(
-      "Forward simulations · six extra waits",
+      "Legacy V3 · six extra waits",
       table(
         "Delay|Side|Resolved|Wins|Win rate|Mean time",
         (r.results || []).map(([w, d, n, k, s]) => [
@@ -1627,6 +1680,7 @@ function render() {
             "Market Terminal": () => intelligence(),
             "1000× Live": () => explanation() + positions() + readiness(),
             "Paper Trading": accounts,
+            "Strategy Lab": () => labPanel(true),
             Positions: log,
             Forecast: () => paths(),
             Patterns: () => paths(true),

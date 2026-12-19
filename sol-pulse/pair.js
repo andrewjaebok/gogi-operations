@@ -54,27 +54,9 @@
   }
   window.solPulseHost = Object.freeze({
     account,
-    reverse652: async () => {
+    classic: async () => {
       if (!session || pick.hidden || !panel.open) throw Error("HQ inactive");
-      return request("/rest/v1/rpc/solpulse_read652","POST",{},await token());
-    },
-    read65: async () => {
-      if (!session || pick.hidden || !panel.open) throw Error("HQ inactive");
-      return request("/rest/v1/rpc/solpulse_read65","POST",{},await token());
-    },
-    shadow57: async () => {
-      if (!session || pick.hidden || !panel.open) throw Error("HQ inactive");
-      return request("/rest/v1/rpc/solpulse_shadow57","POST",{},await token());
-    },
-    connectStation,
-    console: async (action = "read", payload = {}) => {
-      if (!session || pick.hidden) throw Error("Sign into HQ");
-      return request(
-        "/rest/v1/rpc/solpulse_console3",
-        "POST",
-        { action, payload },
-        await token(),
-      );
+      return request("/rest/v1/rpc/solpulse_read70","POST",{},await token());
     },
     close: () => panel.close(),
   });
@@ -84,7 +66,7 @@
     const frame = document.createElement("iframe");
     frame.title = "SOL Pulse";
     frame.style.cssText = "width:100%;height:100%;display:block;border:0";
-    frame.src = "sol-pulse/?v=652" + (system ? "#system" : "");
+    frame.src = "sol-pulse/?v=700" + (system ? "#system" : "");
     panel.replaceChildren(frame);
     panel.showModal();
   }
@@ -112,22 +94,22 @@
       const isPair = url.searchParams.get("sol") === "pair";
       url.searchParams.delete("sol");
       history.replaceState(null, "", url);
-      launch(isPair);
+      if(isPair) open.click(); else launch();
       return;
     }
     try {
-      const data = await account();
+      const data = await request("/rest/v1/rpc/solpulse_read70","POST",{},await token());
       const age = Math.round((Date.now() - Date.parse(data?.seen)) / 1000);
       label.textContent =
         "Workstation · " +
         (!data
           ? "Not paired"
           : !data.seen
-            ? "Awaiting first report"
+            ? "Awaiting Classic install"
             : age < -10
               ? "Check clock"
               : age < 95
-                ? "Reporting · " + Math.max(0, age) + "s ago"
+                ? "Classic · " + Math.max(0, age) + "s ago"
                 : "Stale · " + new Date(data.seen).toLocaleString());
     } catch {
       label.textContent = "Workstation · Check failed";
@@ -166,4 +148,5 @@
   check();
   setInterval(check, 30000);
 })();
+
 

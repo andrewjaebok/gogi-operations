@@ -101,6 +101,92 @@ let page = location.hash === "#system" ? "Settings" : "Overview",
   streamError = "",
   historyBars = {}, chartRequest = 0, nextRelayDelay = 1000;
 const panelCache = new WeakMap(), layerCache = new Map();
+// Public market display only. Never feed browser prices back to the workstation.
+const motion=matchMedia("(prefers-reduced-motion: reduce)");
+let wire=null, retryAt=0, backoff=1500, wireSeen=0, lastTradeId=-1;
+let direct=[], relayTape=[], tapeRevision=0, lastStationTick=0, lastStamp=0;
+const clockOrigin=Date.now()/1000-performance.now()/1000;
+function screenTime(){return clockOrigin+performance.now()/1000;}
+function stopTape(){
+  const old=wire;wire=null;
+  if(old){old.onclose=old.onmessage=old.onopen=old.onerror=null;old.close();}
+}
+function resetTape(){
+  stopTape();direct=[];relayTape=[];lastTradeId=-1;lastStationTick=0;lastStamp=0;tapeRevision++;
+}
+function receiveStation(frame){
+  if(!Array.isArray(frame.ticks))return;
+  for(const pair of frame.ticks){
+    const [t,p]=pair;
+    if(t<=lastStationTick||!Number.isFinite(t)||!Number.isFinite(p)||p<=0)continue;
+    relayTape.push([t,p]);
+  }
+  if(relayTape.length)lastStationTick=relayTape.at(-1)[0];
+  relayTape=relayTape.slice(-2400);
+  lastStamp=screenTime();tapeRevision++;
+}
+function manageTape(){
+  const need=v3&&connected&&!document.hidden&&!$("chart").hidden;
+  if(!need){stopTape();return;}
+  const ms=performance.now();
+  if(wire && ms-wireSeen>12000){stopTape();retryAt=ms+backoff;}
+  if(wire||ms<retryAt)return;
+  const retry=()=>{retryAt=performance.now()+backoff;backoff=Math.min(30000,backoff*2);};
+  let sock;
+  try{sock=new WebSocket("wss://ws.kraken.com/v2");}catch{retry();return;}
+  wire=sock;wireSeen=ms;
+  sock.onopen=()=>{if(sock===wire)sock.send(JSON.stringify({method:"subscribe",params:{channel:"trade",symbol:["SOL/USD"],snapshot:true}}));};
+  sock.onerror=()=>{if(sock===wire){stopTape();retry();}};
+  sock.onclose=()=>{if(sock===wire){wire=null;retry();}};
+  sock.onmessage=e=>{
+    if(sock!==wire)return;
+    let msg;try{msg=JSON.parse(e.data);}catch{return;}
+    wireSeen=performance.now();
+    if(msg.success===false){stopTape();retry();return;}
+    if(msg.channel!=="trade"||!Array.isArray(msg.data))return;
+    const tnow=screenTime();
+    let changed=false;
+    for(const tick of msg.data.slice().sort((a,b)=>a.trade_id-b.trade_id)){
+      const t=Date.parse(tick.timestamp)/1000,p=tick.price,id=tick.trade_id;
+      if(tick.symbol!=="SOL/USD"||!Number.isFinite(t)||t>tnow+2||tnow-t>300||
+         !Number.isFinite(p)||p<=0||!Number.isSafeInteger(id)||id<=lastTradeId||t<(direct.at(-1)?.[0]||0))continue;
+      lastTradeId=id;direct.push([t,p]);changed=true;
+    }
+    if(changed){direct=direct.slice(-2400);backoff=1500;tapeRevision++;draw();}
+  };
+}
+function displayFeed(){
+  const t=screenTime(),last=direct.at(-1);
+  if(wire&&last&&t-last[0]<6)return {tape:direct,name:"Kraken live",time:Math.max(t,last[0])};
+  const stationTime=(f.at||0)+(t-lastStamp);
+  return {tape:relayTape,name:"Station relay",time:stationTime};
+}
+// Retain real trade times for the short line charts. Never manufacture empty bars.
+function displaySeries(rows,h,tape) {
+  if(!tape.length||!h)return rows;
+  const first=Math.floor(tape[0][0]*1000/Math.round(h*1000))*Math.round(h*1000)/1000;
+  const merged=rows.filter(b=>b[0]<first-.0001);
+  const prev=rows.find(b=>Math.abs(b[0]-first)<.0001);
+  if(prev)merged.push(prev.slice(0,5));
+  for(const [t,p] of tape){
+    const k=Math.floor(t*1000/Math.round(h*1000))*Math.round(h*1000)/1000;
+    const last=merged.at(-1);
+    if(!last||last[0]<k-.0001)merged.push([k,p,p,p,p,t]);
+    else if(Math.abs(last[0]-k)<.0001){
+      last[2]=Math.max(p,last[2]);last[3]=Math.min(p,last[3]);last[4]=p;last[5]=t;
+    }
+  }
+  return merged.slice(-160);
+}
+function liveLabel(feed){
+  const el=$("tape-status");if(!el)return;
+  const last=feed.tape.at(-1),age=last?Math.max(0,feed.time-last[0]):Infinity;
+  setText(el,frozen?"Paused":!connected||age>=6?"Waiting for trades":feed.name+" · "+price(last[1]));
+  el.style.color=(!frozen&&connected&&age<6)?"var(--mint)":"var(--mut)";
+}
+window.addEventListener("pagehide",stopTape);
+motion.addEventListener?.("change",()=>{tapeRevision++;draw();});
+
 function validBar(b) { return Array.isArray(b) && b.length >= 5 && b.slice(0,5).every(Number.isFinite); }
 function ingestBars(charts = {}, bars = {}) {
   for (const h of new Set([...Object.keys(charts), ...Object.keys(bars)])) {
@@ -112,7 +198,7 @@ function ingestBars(charts = {}, bars = {}) {
 }
 function acceptFrame(frame) {
   if (!frame || !(frame.at > (f.at || 0))) return false;
-  f = frame; ingestBars({}, f.bars || {}); draw(); return true;
+  receiveStation(frame); f = frame; ingestBars({}, f.bars || {}); draw(); return true;
 }
 function setText(el,value) { if (el.textContent !== value) el.textContent=value; }
 const nav = document.querySelector("nav");
@@ -1277,7 +1363,7 @@ function priceGap(h, delta) {
   return h > 0 && delta >= (h <= 1 ? 6 : h * 1.5);
 }
 
-function plot(c, a, h, marks, ohlc = true, layer = null) {
+function plot(c, a, h, marks, ohlc = true, layer = null, cursor = null) {
   const w = c.clientWidth,
     H = c.clientHeight,
     d = devicePixelRatio;
@@ -1313,31 +1399,48 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
   const reserve = !!layer && ($("projection").checked || $("band").checked);
   const width = Math.max(20,w-72-(reserve?Math.max(40,(w-72)*.23):0));
   const pad = Math.max((hi-lo)*.12,.0001), desiredHi=hi+pad, desiredLo=lo-pad;
-  const latest=a.at(-1)[0];
-  let anchor=latest, animating=false;
-  if (layer && h>0) {
-    const stamp=performance.now(), key=[h,zoom,w,H,reserve,!!frozen].join("|");
+  const latest=a.at(-1)[0],timed=!!layer&&h>0,stamp=performance.now();
+  const rolling=timed&&h<=5&&!frozen&&!motion.matches&&connected&&Number.isFinite(cursor);
+  const ts=i=>timed&&!candles&&h<=5?(a[i][5]??a[i][0]):a[i][0];
+  const tail=ts(a.length-1),endPrice=a.at(-1)[4];
+  const span=timed?Math.max(h,h*(zoom-1)):Math.max(h||.001,latest-a[0][0]);
+  let anchor=tail,animating=false,tip=endPrice;
+  if(timed){
+    const key=[h,zoom,w,H,reserve,!!frozen,candles,motion.matches].join("|");
     let view=c.viewport;
-    if (!view || view.key!==key || latest<view.latest)
-      view=c.viewport={key,hi:desiredHi,lo:desiredLo,latest,from:latest,start:stamp,resized:stamp};
-    if (hi>view.hi || lo<view.lo) {
-      view.hi=Math.max(view.hi,desiredHi); view.lo=Math.min(view.lo,desiredLo); view.resized=stamp;
-    } else if(stamp-view.resized>15000 && desiredHi-desiredLo<(view.hi-view.lo)*.65) {
-      view.hi=desiredHi;view.lo=desiredLo;view.resized=stamp;
+    if(!view||view.key!==key||tail<view.tail||tail-view.tail>Math.max(6,h*2))
+      view=c.viewport={key,hi:desiredHi,lo:desiredLo,tail,stamp,tip:endPrice,anchor:tail,shrink:stamp};
+    const dt=Math.min(80,Math.max(0,stamp-view.stamp));
+    view.stamp=stamp;view.tail=tail;
+    const smooth=timed&&!frozen&&!motion.matches?1-Math.exp(-dt/55):1;
+    if(timed && !frozen && !motion.matches && !candles && Math.abs(endPrice-view.tip)>.00001){
+      tip=view.tip+(endPrice-view.tip)*smooth;animating=true;
     }
-    if(latest>view.latest) {
-      const maxShift=h<1?Math.max(h*2,Math.min(2,(zoom-1)*h*.25)):h*2;
-      view.from=latest-view.latest<=maxShift&&!(h<=1&&priceGap(h,latest-view.latest))&&!frozen&&!matchMedia("(prefers-reduced-motion: reduce)").matches?view.latest:latest;
-      view.latest=latest;view.start=stamp;
+    view.tip=tip;
+    // The clock advances independently of the relay. Freeze at stale data.
+    const desired=rolling?Math.max(tail,Math.min(cursor,tail+Math.min(6,span*.65))):tail;
+    if(frozen && h<=5&&Number.isFinite(cursor))anchor=Math.max(tail,Math.min(cursor,tail+Math.min(6,span*.65)));
+    if(rolling){
+      const lag=desired-view.anchor;
+      anchor=lag>Math.max(6,span*.6)||lag<-.5?desired:
+        Math.min(desired,view.anchor+dt/1000+Math.max(0,lag-dt/1000)*(1-Math.exp(-dt/125)));
+      animating ||= desired<tail+Math.min(6,span*.65)||desired-anchor>.001;
     }
-    const progress=Math.min(1,(stamp-view.start)/180);
-    anchor=view.from+(view.latest-view.from)*(1-Math.pow(1-progress,3));
-    animating=progress<1&&view.from!==view.latest;
-    hi=view.hi;lo=view.lo;
+    anchor=Math.max(tail,anchor);view.anchor=anchor;
+    if(hi>view.hi||lo<view.lo){
+      view.hi=Math.max(hi,view.hi);view.lo=Math.min(lo,view.lo);view.shrink=stamp;
+    }
+    if(frozen||motion.matches){view.hi=desiredHi;view.lo=desiredLo;}
+    else {
+      const contract=stamp-view.shrink>10000;
+      const k=1-Math.exp(-dt/(contract?550:130));
+      if(desiredHi>view.hi||contract)view.hi+=(desiredHi-view.hi)*k;
+      if(desiredLo<view.lo||contract)view.lo+=(desiredLo-view.lo)*k;
+    }
+    hi=Math.max(view.hi,tip+.00001);lo=Math.min(view.lo,tip-.00001);
   } else {hi=desiredHi;lo=desiredLo;}
-  const span=Math.max(h||.001,latest-a[0][0],layer?(zoom-1)*h:0),
-    unit=width/(h?span/h+1:Math.max(a.length,2)),
-    X=(i)=>7+width-unit*.5+((a[i][0]-anchor)/span)*(width-unit),
+  const unit=width/(h?span/h+1:Math.max(a.length,2)),
+    X=(i)=>7+width-unit*.5+((ts(i)-anchor)/span)*(width-unit),
     Y=(p)=>14+((hi-p)/(hi-lo))*(H-44);
   c.animating=animating;
   function line(x, y, x2, y2, col, dash = []) {
@@ -1357,7 +1460,8 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
   if (!(candles && ohlc)) {
     z.beginPath();z.setLineDash([]);z.strokeStyle="#58deb9";z.lineWidth=1.5;
     a.forEach(([t,o,high,low,close],i)=>{
-      if(!i||priceGap(h,t-a[i-1][0]))z.moveTo(X(i),Y(close));
+      if(i===a.length-1)close=tip;
+      if(!i||priceGap(h,h<=1?ts(i)-ts(i-1):t-a[i-1][0]))z.moveTo(X(i),Y(close));
       else z.lineTo(X(i),Y(close));
     });z.stroke();z.lineWidth=1;
   }
@@ -1374,11 +1478,12 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
         Math.max(1, Math.abs(Y(o) - Y(close))),
       );
     } else {
-      if(!i||i===a.length-1||priceGap(h,t-a[i-1][0])){
+      if(i===a.length-1)close=tip;
+      if(!i||i===a.length-1||priceGap(h,h<=1?ts(i)-ts(i-1):t-a[i-1][0])){
         z.fillStyle="#58deb9";z.beginPath();z.arc(x,Y(close),1.8,0,2*Math.PI);z.fill();
       }
     }
-    if (i === 0 || (i === a.length - 1 && i && width > 160)) {
+    if ((i === 0 && x>=0) || (i === a.length - 1 && i && width > 160)) {
       z.fillStyle = "#9cacc1";
       z.fillText(
         utc(t).slice(h >= 3600 ? 0 : 6, h >= 3600 ? 11 : 14),
@@ -1388,6 +1493,7 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
     }
   });
   if (layer) {
+    if(!candles && (rolling||frozen) && anchor>tail && cursor-tail<6)line(X(a.length-1),Y(tip),7+width-unit*.5,Y(tip),"#58deb988",[2,4]);
     const start = a.length - layer.ema.length;
     if (layer.ema.length)
       for (let i = 1; i < a.length; i++) {
@@ -1407,7 +1513,7 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
       z.fillRect(X(i) - 2, Y(value) - 2, 4, 4);
     }
     if (layer.cone) {
-      const edge = X(a.length - 1),
+      const edge = timed ? 7+width-unit*.5 : X(a.length - 1),
         right = w - 66,
         F = (j) => edge + ((right - edge) * j) / 8;
       line(edge, 5, edge, H - 24, "#706093", [3, 4]);
@@ -1428,7 +1534,7 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
         z.beginPath();
         layer.cone.forEach((row, i) => z.lineTo(F(i), Y(row[1])));
         z.stroke();
-        line(edge, Y(a.at(-1)[4]), F(1), Y(layer.target), "#e1cdff");
+        line(edge, Y(tip), F(1), Y(layer.target), "#e1cdff");
         z.fillStyle = "#e1cdff";
         z.fillRect(F(1) - 2.5, Y(layer.target) - 2.5, 5, 5);
         z.lineWidth = 1;
@@ -1448,7 +1554,9 @@ function plot(c, a, h, marks, ohlc = true, layer = null) {
   };
   return a.at(-1);
 }
-function draw() {
+let refreshCanvas=true;
+function draw(refresh=true) {
+  if(refresh!==false)refreshCanvas=true;
   if(chartRequest||$("chart").hidden||document.hidden)return;
   chartRequest=requestAnimationFrame(drawNow);
 }
@@ -1466,6 +1574,8 @@ function drawNow() {
   chartRequest=0;
   if($("chart").hidden||document.hidden)return;
   let animate=false;
+  const feed=frozen?.feed||displayFeed();liveLabel(feed);
+  const fast=!refreshCanvas&&!frozen;refreshCanvas=false;
   const charts = frozen?.charts || historyBars,
     pos = (frozen?.pos || f.positions || {})[chosen],
     marks = pos?.fill
@@ -1476,6 +1586,15 @@ function drawNow() {
         ]
       : [];
   [...$("panels").children].forEach((el, i) => {
+    const canvas=el.querySelector("canvas");
+    if(fast&&canvas.plan&&canvas.plan.feed===feed.name){
+      if(canvas.animating){
+        const plan=canvas.plan;
+        plot(canvas,plan.rows,plan.h,plan.marks,true,plan.layer,feed.time);
+        animate ||= canvas.animating;
+      }
+      return;
+    }
     const h = panels[i],
       a = (charts[h] || []).slice(),
       bar = (frozen ? frozen.bars : f.bars)?.[h];
@@ -1490,10 +1609,18 @@ function drawNow() {
       cachedLayer={key:overlayKey,value:overlays(a,h,enabled)};
       layerCache.set(h,cachedLayer);
     }
-    const layer=cachedLayer.value,c=el.querySelector("canvas");
-    const key=[overlayKey,JSON.stringify(marks),zoom,candles,c.clientWidth,c.clientHeight,devicePixelRatio].join("|");
+    const c=el.querySelector("canvas");
+    const seriesKey=[overlayKey,frozen?"paused":tapeRevision,feed.name].join("|");
+    if(c.seriesKey!==seriesKey){
+      const rows=displaySeries(a,h,feed.tape);
+      let e=rows[0]?.[4];
+      const ema=$("ema").checked?rows.map(v=>e+=(v[4]-e)*2/13):[];
+      c.series={rows,layer:{...cachedLayer.value,ema}}; c.seriesKey=seriesKey;
+    }
+    const {rows,layer}=c.series;
+    const key=[seriesKey,connected,JSON.stringify(marks),zoom,candles,c.clientWidth,c.clientHeight,devicePixelRatio].join("|");
     if(panelCache.get(el)!==key||c.animating){
-      plot(c,a.slice(-zoom),h,marks,true,layer);panelCache.set(el,key);
+      c.plan={rows:rows.slice(-zoom),h,marks,layer,feed:feed.name};plot(c,c.plan.rows,h,marks,true,layer,feed.time);panelCache.set(el,key);
     }
     animate ||= !!c.animating;
     const notes = [];
@@ -1531,7 +1658,7 @@ function drawNow() {
     setText(el.querySelector(".legend"),notes.join(" · "));
   });
   inspectCharts();
-  if(animate)draw();
+  if(animate)draw(false);
 }
 $("layout").onchange = setupCharts;
 $("style").onclick = () => {
@@ -1543,7 +1670,7 @@ $("pause").onclick = () => {
   frozen = frozen
     ? null
     : {
-        charts: {...historyBars},
+        charts: {...historyBars},feed:(feed=>({...feed,tape:feed.tape.slice()}))(displayFeed()),
         pos: f.positions || {},
         bars: f.bars,
         enabled: connected && now() - f.last < 95,
@@ -1652,6 +1779,7 @@ function render() {
   $("playback").hidden = page !== "Replay" || !v3;
   $("send").disabled = !live || !!waitId || !!f.positions?.Manual;
   $("get").disabled = !connected || !!waitId;
+  manageTape();
   const nextTop =
     page === "1000× Live"
       ? signals()
@@ -1770,7 +1898,7 @@ async function refresh() {
       f = {};
       seen = 0;
       sessionBase = null;
-      comparisons.clear(); layerCache.clear(); historyBars={};
+      comparisons.clear(); layerCache.clear(); historyBars={};resetTape();
       frozen = null;
       v3 = false;
     } else {
@@ -1931,6 +2059,6 @@ if (host) {
     if (!document.hidden) render();
   }, 1000);
   document.onvisibilitychange = () => {
-    if (!document.hidden) {refresh();draw();}
+    if (!document.hidden) {refresh();draw();} else {stopTape();if(chartRequest)cancelAnimationFrame(chartRequest);chartRequest=0;}
   };
 }

@@ -10,7 +10,7 @@
   </head>
   <body>
     <header>
-      <div class="brand"><i></i>SOL Pulse <small>HQ 5.5 · Intelligence Lab</small></div>
+      <div class="brand"><i></i>SOL Pulse <small>HQ 5.5.1 · Intelligence Lab</small></div>
       <button id="state">Checking HQ</button><span class="end" id="fresh"></span
       ><button id="home">Workspaces</button>
     </header>
@@ -51,7 +51,7 @@
       <div id="top"></div>
       <section id="chart" hidden>
         <div class="row">
-          <h2>Kraken spot</h2>
+          <h2>Kraken spot</h2><span id="tape-status" style="font-variant-numeric:tabular-nums;min-width:21ch;font-size:13px">Connecting…</span>
           <select id="layout" aria-label="Chart layout">
             <option value="1">Focus</option>
             <option value="2">Split</option>
@@ -88,7 +88,7 @@
           </p>
         </details>
         <small
-          >Station bars · Live updates follow the authenticated workstation relay. Hover or tap to inspect UTC prices. On one-second and sub-second charts, observed prices are connected across ordinary relay gaps; breaks mark gaps of 6 seconds or more. Other intervals break at missing buckets. The line does not reconstruct unobserved prices. White entry / green target / pink bust for selected
+          >Live charts use public Kraken SOL/USD trades with the workstation relay as backup. The dotted teal extension marks the last observed price while waiting for the next print. Hover or tap for UTC bars. In the fastest views, breaks mark gaps of six seconds or longer. The workstation remains the source for predictions, paper fills and settlement. White entry / green target / pink bust for selected
           position.</small
         >
       </section>
@@ -176,6 +176,6 @@
         settlement unverified
       </footer>
     </main>
-    <script src="console.js?v=550"></script>
+    <script src="console.js?v=551"></script>
   </body>
 </html>

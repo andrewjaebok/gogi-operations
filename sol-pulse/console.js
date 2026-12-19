@@ -474,7 +474,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 3.0.5",
+      "Station " + r.version + " · HQ 5.7",
       "Settings",
     ],
     [
@@ -591,13 +591,45 @@ function overview() {
     )
   );
 }
+function bridgePanel(){
+  const title="5.7 · Shadow comparison";
+  try{
+    if(typeof shadow57==="undefined"||!host?.shadow57)return card(title,p("Comparison unavailable. Refresh HQ to retry. V3 controls paper accounts."));
+    const a=r.learn55||{},c=r.lab5?.coverage,j=r.journal56;
+    if(connected&&!document.hidden)shadow57.refresh(host.shadow57,a.signal,1797713047);
+    const {data,failed}=shadow57.state;
+    if(!data||failed)return card(title,p(failed?"Comparison offline · V3 unchanged":"Waiting for paired snapshots · V3 controls paper accounts"));
+    const {latest,sides}=data;
+    const age=now()-latest;
+    const clear=latest>=1797713047&&live&&connected&&age>=-2&&age<12&&latest===a.signal&&c?.verified&&!c.current&&j&&!j.waiting&&!j.fault&&!j.outstanding;
+    const label=i=>i?"Short":"Long";
+    const pick=(a.board||[]).find(b=>b[5]);
+    const timing=pick?(pick[0]%2?"Long":"Short")+" +"+[0,1,2,3,5,10][Math.floor((pick[0]-1)/2)]+"s · "+(pick[6]?"qualified for review":"below gate"):"No timing selected";
+    const row=(s,i)=>{
+      const [, , ,v3,eligible,v5,n,safe,cut,accepted]=s.last;
+      const pass=clear&&sides[1-i].last[4]===false&&s.mix&&eligible===true&&accepted===true&&safe>=.8&&Number.isFinite(cut)&&s.mix.p>=cut;
+      return [label(i),pc(v3),n>=50?pc(v5):"Collecting",pc(safe),pc(s.mix?.p),pc(s.mix?.w),!clear?"Snapshot":!s.mix?"Withheld":pass?"Shadow only":"Wait"];
+    };
+    const score=(s,i)=>[label(i),s.n,...s.losses.map(x=>s.n?fmt(x/s.n,4):"—"),s.wins+" / "+s.entries,s.entries?pc(s.wins/s.entries):"—"];
+    const leader=s=>s.same<50?s.same+" / 50 paired":["V3","V5","Blend"][s.reg.indexOf(Math.min(...s.reg))]+" · "+s.same+" paired";
+    return card(title,
+      p("V3 controls paper accounts · Automatic promotion off")+
+      p((clear?"Fresh comparison":"Last snapshot · signals withheld")+" · "+utc(latest)+" UTC · "+esc(sides[0].last[2]))+
+      table("At +0s|V3|V5|V5 survival 5s|Blend|V3 weight|Review",sides.map(row))+
+      p("V5 timing at snapshot · "+(a.signal===latest?timing:"Awaiting update")+". Delayed entries stay separate.")+
+      p("The blend needs both estimates and 50 V5 outcomes. V3 starts at 25% weight. After 50 checks its recorded error versus baseline sets a 15–65% weight. Shadow entries require both gates and the V5 cutoff.")+
+      table("Side|Paired|V3 error|V5 error|Blend error|Shadow wins / entries|Win rate",sides.map(score))+
+      p("Current regime · Long "+leader(sides[0])+" · Short "+leader(sides[1]))+
+      p("Lower Brier error is better. Up to 512 recent snapshots since 5.7 launch, non-overlapping per side. Gaps and expiries excluded. Kraken simulation only. No Jupiter orders."));
+  }catch{return card(title,p("Comparison unavailable · V3 unchanged"))}
+}
 function signals() {
   return (
     grid(
       ...[1, -1].map((d) => {
         const a = f.forecasts?.[d] || {};
         return card(
-          side(d) +
+          "V3 · "+side(d) +
             (a.eligible && (r.independent?.[d === 1 ? 0 : 1] || 0) >= 600
               ? " · paper estimate"
               : " · research estimate"),
@@ -622,7 +654,7 @@ function signals() {
         );
       }),
       card(
-        "Station decision",
+        "V3 station decision",
         big(
           live && now() - f.signalAt < 12 ? esc(f.signal) : "WAIT",
           "violet",
@@ -1784,7 +1816,7 @@ function render() {
       "Six overlapping delays",
     ) +
     stat(
-      "Paper decision",
+      "V3 paper decision",
       live && now() - f.signalAt < 12 ? esc(f.signal) : "WAIT",
       "No live orders",
     );
@@ -1808,11 +1840,11 @@ function render() {
   manageTape();
   const nextTop =
     page === "1000× Live"
-      ? signals()
+      ? signals()+bridgePanel()
       : page === "Positions"
         ? positions()
         : page === "Overview" && v3
-          ? intelligence55() + stages() +
+          ? intelligence55() + tab("1000× Live") + stages() +
             sessionProgress() +
             grid(qualification(1, 0), qualification(-1, 1)) +
             explanation()
@@ -1921,6 +1953,7 @@ async function refresh() {
   try {
     let s = await host.account();
     if (!s) {
+      if(typeof shadow57!=="undefined")shadow57.reset();
       r = {};
       f = {};
       seen = 0;
@@ -2089,3 +2122,4 @@ if (host) {
     if (!document.hidden) {refresh();draw();} else {stopTape();if(chartRequest)cancelAnimationFrame(chartRequest);chartRequest=0;}
   };
 }
+

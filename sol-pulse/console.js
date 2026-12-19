@@ -54,7 +54,7 @@ const $ = (id) => document.getElementById(id),
     "</tbody></table>" +
     (rows.length ? "" : p("No observations yet.")),
   groups = {
-    STATION: ["Overview", "Research 6.5", "Intelligence Lab", "Data Quality", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
+    STATION: ["Overview", "Research 6.5", "Reverse Test", "Intelligence Lab", "Data Quality", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
     MARKET: [
       "Market Terminal",
       "Forecast",
@@ -474,7 +474,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 6.5.1",
+      "Station " + r.version + " · HQ 6.5.2",
       "Settings",
     ],
     [
@@ -1879,7 +1879,7 @@ function render() {
   }
   const key = [
     page,
-    page==="Research 6.5"?Math.floor(now()/3):0,
+    ["Research 6.5","Reverse Test"].includes(page)?Math.floor(now()/3):0,
     connected,
     page === "Overview"
       ? JSON.stringify(
@@ -1913,7 +1913,8 @@ function render() {
         ? card("Awaiting V3", p("This view requires the Windows V3 engine."))
         : {
             Overview: overview,
-            "Research 6.5": () => lab65(true),
+            "Research 6.5": () => tab("Reverse Test")+lab65(true),
+            "Reverse Test": () => typeof reverse652==="undefined"?p("Refresh HQ to load the comparison."):reverse652.panel(),
             "Market Terminal": () => intelligence(),
             "1000× Live": () => explanation() + positions() + readiness(),
             "Paper Trading": accounts,
@@ -1960,6 +1961,7 @@ async function refresh() {
     if (!s) {
       if(typeof shadow57!=="undefined")shadow57.reset();
       if(typeof research65!=="undefined")research65.reset();
+      if(typeof reverse652!=="undefined")reverse652.reset();
       r = {};
       f = {};
       seen = 0;

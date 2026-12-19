@@ -54,7 +54,7 @@ const $ = (id) => document.getElementById(id),
     "</tbody></table>" +
     (rows.length ? "" : p("No observations yet.")),
   groups = {
-    STATION: ["Overview", "Intelligence Lab", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
+    STATION: ["Overview", "Intelligence Lab", "Data Quality", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
     MARKET: [
       "Market Terminal",
       "Forecast",
@@ -544,7 +544,7 @@ function accountSummary() {
 function overview() {
   if (v3)
     return (
-      labPanel() + accountSummary() +
+      quality56() + labPanel() + accountSummary() +
       grid(
         status(),
         card(
@@ -683,6 +683,32 @@ function log() {
     ),
   );
 }
+function quality56(full=false){
+  const c=r.lab5?.coverage||{},j=r.journal56,ok=c.verified&&j;
+  const stale=now()-seen>95;
+  const state=stale?"Report stale":!ok?"Awaiting Windows 5.6":j.fault?"Check journal":j.waiting?"Repairing sequence":j.outstanding?"Catching up":c.current?"Check continuity":"In sync";
+  const s=card("Data quality · 5.6",
+    big(esc(state),ok&&!stale&&!j.waiting&&!j.fault&&!c.current?"up":"violet")+
+    p((+c.incidents||0)+" gap incidents · "+(+c.affected||0)+" paths unscored · "+(+c.bridges||0)+" delayed reports bridged since deployment")+
+    (ok?p("Backup "+esc(j.backup)+" · "+(+j.restored||0)+" historical trades recovered · "+(+j.outstanding||0)+" IDs pending upload"):"")+
+    (full?"":tab("Data Quality")));
+  if(!full)return s;
+  const latest=c.when ? esc(utc(c.when))+" UTC · "+esc(c.reason):"None recorded since 5.6";
+  return s+grid(
+    card("Workstation journal",table("Measurement|Latest",[
+      ["Primary feed",esc(r.feeds?.Kraken)],["Backup stream",esc(j?.backup||"Awaiting patch")],
+      ["Latest trade ID on PC",esc(j?.head||"—")],["Last accepted ID",esc(c.cursor||"—")],
+      ["Latest accepted trade",c.watermark?esc(utc(c.watermark))+" UTC":"—"],
+      ["Backup arrived first",esc(j?.backupFirst??"—")],["Sequence interruptions",esc(j?.interruptions??"—")],
+      ["Sequences restored",esc(j?.rejoined??"—")],["Missing IDs left unresolved",esc(j?.unresolved??"—")],
+      ["Journal error",esc(j?.fault||"—")]])),
+    card("Local paper research",table("Shared path|Count",["open","win","loss","gap","expired","timeout"].map(k=>[k,ok?Number(j.local?.[k]||0):"—"]))+
+      p("The workstation runs the 50 rules locally. Matching entries share a path. These counts stay separate from HQ validation.")))+
+    card("Coverage history",p("Latest affected report · "+latest)+p("Legacy audit at rollout · 109 paths affected by four events. Legacy misses remain unscored.")+
+    p("The journal processes trades in exchange ID order. If an ID is missing, new research entries wait for recovery. A confirmed break keeps affected paths out of the win rate. The original accounts and V4 simulator use their existing feeds.")+
+    tab("Strategy Lab")+tab("Intelligence Lab"));
+}
+
 function intelligence55(full=false) {
   const a=r.learn55, local=r.replay55||{};
   if(!a?.block) return card("Intelligence Lab · 5.5", p(esc(a?.status||"Waiting for new observations")));
@@ -693,7 +719,7 @@ function intelligence55(full=false) {
     pick[6]?"Qualified for paper review":pick[1]<50?"Collecting baseline":pick[3]<.8?"Survival check failed":"Below entry threshold";
   const label=c=> (c%2?"Long":"Short")+" +"+waits[Math.floor((c-1)/2)]+"s";
   const gain=x=>Number.isFinite(x)?fmt(x,5):"—";
-  const heading='<article class="lab55"><small>5.5 &nbsp; / &nbsp; PAPER RESEARCH ONLY</small><h2>'+esc(mode)+'</h2>'+
+  const heading='<article class="lab55"><small>5.6 &nbsp; / &nbsp; PAPER RESEARCH ONLY</small><h2>'+esc(mode)+'</h2>'+
     p((trial&&pick?label(pick[0])+" · ":"")+esc(a.status)+" · Cycle "+(+a.cycle)+" · "+(+a.scored)+" non-overlapping outcomes")+
     '<div class="stats">'+stat("Entry threshold",pc(a.gate),"Adaptive · 55–75%")+
     stat("Qualified outcomes",(+b.n)+" / 100","Current review block")+
@@ -756,7 +782,7 @@ function labPanel(full = false) {
     big(now()-seen>95?"Stale report":esc(x.status),"violet") +
     p(locked.length+" / 50 strategies pending or locked · "+sc.slice(1,51).filter(n).length+" with scored outcomes")+
     p("V4.1 baseline · "+state(0)+" · "+base[0]+" wins · "+base[1]+" losses · "+rate(base)+" · "+unscored(base)+" unscored")+
-    p((x.extended?"Extended ticks":"Standard ticks")+" · "+x.ticks+" new prints"+(x.gap?" · Continuity unavailable":"")+" · Kraken proxy only")+
+    p((x.coverage?.verified?"Trade journal":x.extended?"Extended ticks":"Standard ticks")+" · "+x.ticks+" new prints"+(x.gap?" · Continuity unavailable":"")+" · Kraken proxy only")+
     (full?"":tab("Strategy Lab")));
   if(!full) return summary;
   const rules = card("V4.1 · Double or Nothing approximation",
@@ -1856,6 +1882,7 @@ function render() {
             "Paper Trading": accounts,
             "Strategy Lab": () => labPanel(true),
             "Intelligence Lab": () => intelligence55(true),
+            "Data Quality": () => quality56(true),
             Positions: log,
             Forecast: () => paths(),
             Patterns: () => paths(true),

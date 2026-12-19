@@ -54,7 +54,7 @@ const $ = (id) => document.getElementById(id),
     "</tbody></table>" +
     (rows.length ? "" : p("No observations yet.")),
   groups = {
-    STATION: ["Overview", "Intelligence Lab", "Data Quality", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
+    STATION: ["Overview", "Research 6.5", "Intelligence Lab", "Data Quality", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
     MARKET: [
       "Market Terminal",
       "Forecast",
@@ -474,7 +474,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 5.7",
+      "Station " + r.version + " · HQ 6.5",
       "Settings",
     ],
     [
@@ -590,6 +590,9 @@ function overview() {
       ),
     )
   );
+}
+function lab65(full=false){
+  return typeof research65==="undefined"?card("Research 6.5",p("Refresh HQ to load this panel.")):research65.panel(full);
 }
 function bridgePanel(){
   const title="5.7 · Shadow comparison";
@@ -1840,11 +1843,11 @@ function render() {
   manageTape();
   const nextTop =
     page === "1000× Live"
-      ? signals()+bridgePanel()
+      ? signals()+bridgePanel()+p("V3 uses legacy thresholds. V5 and 6.5 use different paper rules. ")+tab("Research 6.5")
       : page === "Positions"
         ? positions()
         : page === "Overview" && v3
-          ? intelligence55() + tab("1000× Live") + stages() +
+          ? lab65() + intelligence55() + tab("1000× Live") + stages() +
             sessionProgress() +
             grid(qualification(1, 0), qualification(-1, 1)) +
             explanation()
@@ -1876,6 +1879,7 @@ function render() {
   }
   const key = [
     page,
+    page==="Research 6.5"?Math.floor(now()/3):0,
     connected,
     page === "Overview"
       ? JSON.stringify(
@@ -1909,6 +1913,7 @@ function render() {
         ? card("Awaiting V3", p("This view requires the Windows V3 engine."))
         : {
             Overview: overview,
+            "Research 6.5": () => lab65(true),
             "Market Terminal": () => intelligence(),
             "1000× Live": () => explanation() + positions() + readiness(),
             "Paper Trading": accounts,
@@ -1954,6 +1959,7 @@ async function refresh() {
     let s = await host.account();
     if (!s) {
       if(typeof shadow57!=="undefined")shadow57.reset();
+      if(typeof research65!=="undefined")research65.reset();
       r = {};
       f = {};
       seen = 0;

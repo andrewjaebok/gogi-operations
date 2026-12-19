@@ -25,15 +25,31 @@ const research65=(()=>{
       p("6.5 locks positions. An early target touch must still meet the target at or after five seconds. Liquidation can happen immediately. No fill after 20 seconds. ¹Uses the first print within five seconds of expiry, otherwise unscored.")+
       '<a style="color:var(--mint)" href="https://docs.jup.ag/user-docs/trade/1000x/trading" target="_blank" rel="noopener noreferrer">Jupiter rules ↗</a>');
   }
+  function duration(n){
+    n=Math.floor(n);
+    return (n>=86400?Math.floor(n/86400)+"d ":"")+[Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,"0")).join(":");
+  }
+  function heartbeat(d,age,stale){
+    if(!d)return "";
+    const reported=Number.isFinite(age)&&age>=-5;
+    const fresh=reported&&age<=90&&!failed;
+    const hasRun=d.build==="6.5.1"&&Number.isFinite(d.uptime)&&d.uptime>=0;
+    const state=failed?"Unavailable":!reported?"Clock mismatch":!fresh?"Stale":age>60?"Delayed":"Online";
+    return '<div class="stats">'+
+      stat("Heartbeat",state,reported?"Last upload "+sec(age)+" ago":"Check workstation time")+
+      stat("Runner uptime",hasRun?duration(d.uptime):"—",hasRun?"At last report · 6.5.1":"Requires runner 6.5.1")+
+      stat("Kraken feed",!fresh?"Unknown":stale?"Waiting":"Receiving",d.last>0?"Last trade "+utc(d.last)+" UTC":"Awaiting first trade")+
+      stat("Worker recoveries",hasRun?esc(d.restarts):"—",hasRun?"This supervisor · Beat "+esc(d.beat):"Original 6.5 runner")+'</div>';
+  }
   function panel(full=false){
     try{
       read();
       const d=snapshot?.data,v=d?.view||{},age=now()-Date.parse(snapshot?.seen)/1000;
       const stale=failed||!Number.isFinite(age)||age>90||age< -5||!(now()-d?.last<95&&now()-d?.last>=-2);
       const state=failed?"Report unavailable":!host?.read65?"Refresh HQ":!loaded?"Checking connection":!d?"Awaiting separate runner":age>90||age< -5?"Report stale":stale?"Waiting for Kraken":!v.ready?"Building history":"Research active";
-      const header='<article class="lab55"><small>6.5 &nbsp; / &nbsp; PAPER RESEARCH ONLY</small><h2>'+state+'</h2>'+
-        p(!d?"Start the separate Windows research runner with Start.cmd. V3 continues to control the original accounts.":"Last sample "+utc(v.t)+" UTC · "+esc(v.regime||"Collecting")+" · "+esc(v.gate||"Awaiting sample")+" · V3 controls the original accounts.")+
-        (full?"":tab("Research 6.5"))+'</article>';
+      const header='<article class="lab55"><small>6.5.1 &nbsp; / &nbsp; PAPER RESEARCH ONLY</small><h2>'+state+'</h2>'+
+        p(!d?"Install the 6.5.1 Windows runner or start the existing 6.5 console. V3 continues to control the original accounts.":"Last sample "+utc(v.t)+" UTC · "+esc(v.regime||"Collecting")+" · "+esc(v.gate||"Awaiting sample")+" · V3 controls the original accounts.")+
+        heartbeat(d,age,stale)+(full?"":tab("Research 6.5"))+'</article>';
       if(!full)return header;
       const rows=Object.entries(names).map(([key,name])=>{
         const [w,l,e,g,t,net]=d?.stats?.[key]||[0,0,0,0,0,0],n=w+l;

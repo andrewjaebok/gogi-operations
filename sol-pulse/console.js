@@ -474,7 +474,7 @@ function stages() {
     [
       "D · HQ",
       live ? "Live price" : connected ? "Waiting for price" : "Stale",
-      "Station " + r.version + " · HQ 6.5",
+      "Station " + r.version + " · HQ 6.5.1",
       "Settings",
     ],
     [
@@ -2128,4 +2128,5 @@ if (host) {
     if (!document.hidden) {refresh();draw();} else {stopTape();if(chartRequest)cancelAnimationFrame(chartRequest);chartRequest=0;}
   };
 }
+
 

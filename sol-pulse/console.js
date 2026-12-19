@@ -54,7 +54,7 @@ const $ = (id) => document.getElementById(id),
     "</tbody></table>" +
     (rows.length ? "" : p("No observations yet.")),
   groups = {
-    STATION: ["Overview", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
+    STATION: ["Overview", "Intelligence Lab", "1000× Live", "Strategy Lab", "Paper Trading", "Positions"],
     MARKET: [
       "Market Terminal",
       "Forecast",
@@ -597,6 +597,52 @@ function log() {
     ),
   );
 }
+function intelligence55(full=false) {
+  const a=r.learn55, local=r.replay55||{};
+  if(!a?.block) return card("Intelligence Lab · 5.5", p(esc(a?.status||"Waiting for new observations")));
+  const b=a.block, rows=a.board||[], pool=a.pool||[], waits=[0,1,2,3,5,10];
+  const pick=rows.find(z=>z[5]), trial=pick||rows[0];
+  const pending=now()-seen>95, ready=local.version==="5.5";
+  const mode=pending?"Report stale":!trial?"Waiting for a fresh comparison":!pick?"Tracking previous selection":
+    pick[6]?"Qualified for paper review":pick[1]<50?"Collecting baseline":pick[3]<.8?"Survival check failed":"Below entry threshold";
+  const label=c=> (c%2?"Long":"Short")+" +"+waits[Math.floor((c-1)/2)]+"s";
+  const gain=x=>Number.isFinite(x)?fmt(x,5):"—";
+  const heading='<article class="lab55"><small>5.5 &nbsp; / &nbsp; PAPER RESEARCH ONLY</small><h2>'+esc(mode)+'</h2>'+
+    p((trial&&pick?label(pick[0])+" · ":"")+esc(a.status)+" · Cycle "+(+a.cycle)+" · "+(+a.scored)+" non-overlapping outcomes")+
+    '<div class="stats">'+stat("Entry threshold",pc(a.gate),"Adaptive · 55–75%")+
+    stat("Qualified outcomes",(+b.n)+" / 100","Current review block")+
+    stat("Candidate rules",String(pool.length),"AQRE and failure studies")+
+    stat("Local replay",ready?(local.running?"Running":"5.5"): "Awaiting patch",esc(local.stage||"Live evaluation works independently"))+'</div>'+
+    meter(+b.n,100)+p("Kraken price proxy · Jupiter execution unverified. Overlapping paths share outcomes.")+
+    (full?tab("Strategy Lab"):tab("Intelligence Lab"))+'</article>';
+  if(!full)return heading;
+  const causes=Object.entries(a.causes||{}).sort((a,b)=>b[1]-a[1]);
+  const report=card("Live predictions · "+(a.signal?utc(a.signal)+" UTC":"waiting"),
+    table("Direction + wait|History|Win estimate|Survive 5s|Resolve ≤30s|Review",rows.map(([code,n,q,speed,fast,selected,ok,cut])=>
+      [label(code),+n,n?pc(q):"—",n?pc(speed):"—",n?pc(fast):"—",!selected?"Comparison":ok?"Qualified":n<50?"Need 50":speed<.8?"Survival":"Below "+pc(cut)]))+
+    p("Each path learns from its own completed outcomes. Historical support of 50, at least 80% estimated survival and the adaptive win threshold are required. Estimates are experimental."));
+  const results=grid(card("Non-overlapping review",table("Outcome|Count",causes.map(([k,n])=>[esc(k),+n]))+
+    p("One selected path at a time, including signals below the entry threshold. Gaps and expiries are unscored.")),
+    card("Calibration",table("Forecast|Observed wins|Scored",(a.bins||[]).map(([,n,pred,obs])=>[pc(pred),pc(obs),+n]))+
+    p("The threshold rises when recent predictions are overconfident.")));
+  const stages=card("Policy review · "+esc(a.status),
+    p((+b.w)+" wins / "+(+b.n)+" scored · Lower confidence bound "+(b.n?pc(b.lower):"—")+" · Brier improvement "+gain(b.gain))+
+    table("Cycle|Stage|Wins / scored|Lower bound|Brier improvement",(a.recent||[]).map(z=>[+z.generation,esc(z.stage),(+z.details.w)+" / "+(+z.details.n),pc(z.details.lower),gain(z.details.gain)]))+
+    p("Two consecutive 100-entry blocks must each beat the baseline Brier score and have a 95% Wilson lower bound above 50%. A failed block resets discovery. Paper champion is a research label only."));
+  const names=["Momentum","Reversion","Acceleration","Expansion","Compression","Depth","Flow","Walls","Withdrawal","Absorption","Breakout","Failed break","Reversal","Similar paths","Coinbase","BTC","ETH","Liquidations","Regime","Session","Range position","Momentum change","Flow divergence"];
+  const feed=card("AQRE 6.2 bridge · source "+esc(a.aq||"pending"),
+    p("Last AQRE report "+(a.seen?esc(utc(Date.parse(a.seen)/1000))+" UTC":"pending")+
+      " · Only feature combinations are imported. Rules learn against the current simulator.")+
+    table("Source|Direction|Features|Checks|Brier improvement|State",pool.map(([d,keys,n,delta,status,origin])=>
+      [esc(origin||"AQRE"),side(d),keys.map(k=>names[k]||"Forecast").join(" + "),+n,gain(delta),esc(status)]))+
+    p("Each match needs 12 earlier outcomes. After 100 scored checks, rules with no improvement retire. Those improving by more than 0.002 contribute to zero-wait predictions. Stale or missing features abstain."));
+  const replay=card("Workstation · historical replay",
+    p(ready?esc(local.stage)+" · "+(+local.files||0)+" files · "+(+local.ticks||0)+" ticks · "+(+local.rounds||0)+" rounds":"Install the consolidated 5.5 Windows patch to enable local replay and expanded candidate import.")+
+    (local.win?table("Model|Brier score|Baseline|Improvement",["win","survival","fast"].map((key,i)=>[["Win","Five-second survival","Resolution within 30s"][i],gain(local[key][0]),gain(local[key][1]),gain(local[key][1]-local[key][0])]))+
+    p((+local.train)+" training paths · "+(+local.holdout)+" later paths · "+(+local.selected[0])+" wins across "+(+local.selected[1])+" non-overlapping complete replay selections. Replay is separate from live validation."):""));
+  return heading+results+report+stages+feed+replay;
+}
+
 function labPanel(full = false) {
   const x = r.lab5;
   if (!x?.scores || x.scores.length !== 63)
@@ -1612,7 +1658,7 @@ function render() {
       : page === "Positions"
         ? positions()
         : page === "Overview" && v3
-          ? stages() +
+          ? intelligence55() + stages() +
             sessionProgress() +
             grid(qualification(1, 0), qualification(-1, 1)) +
             explanation()
@@ -1681,6 +1727,7 @@ function render() {
             "1000× Live": () => explanation() + positions() + readiness(),
             "Paper Trading": accounts,
             "Strategy Lab": () => labPanel(true),
+            "Intelligence Lab": () => intelligence55(true),
             Positions: log,
             Forecast: () => paths(),
             Patterns: () => paths(true),

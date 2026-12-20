@@ -38,8 +38,8 @@
 @media(max-width:970px){#eth20 .edgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#eth20{height:100dvh;border-radius:0}#eth20 .edbar{padding:12px}#eth20 .edwrap{padding:16px 14px 48px}#eth20 .edgrid{grid-template-columns:1fr}#eth20 button{padding:8px}#eth20 .edcard{padding:14px}}
 </style>
-<div class="edbar"><h2 id="eth20-title">ETH Desk 3.0 <span class="edgroup">Paper</span></h2><div><button id="edreload" type="button">Refresh</button> <button id="edback" type="button">Back to HQ</button></div></div>
-<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div class="edswitch" role="group" aria-label="Account set"><button id="edold" aria-pressed="true">Original · A–J</button><button id="ednew" aria-pressed="false">ETH Market · MA–MJ</button><button id="edresearch" aria-pressed="false">Research · 108</button></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
+<div class="edbar"><h2 id="eth20-title">ETH Desk 3.1 <span class="edgroup">Paper</span></h2><div><button id="edreload" type="button">Refresh</button> <button id="edback" type="button">Back to HQ</button></div></div>
+<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div class="edswitch" role="group" aria-label="Account set"><button id="edold" aria-pressed="true">Original · A–J</button><button id="ednew" aria-pressed="false">ETH Market · MA–MJ</button><button id="edresearch" aria-pressed="false">Research · 108</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div><div hidden id="study31"></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
 </dialog>
 <script>
 (()=>{
@@ -93,6 +93,48 @@ function mountDesk3(root,local){
  return draw
 }
 
+function mount31(host){
+ host.innerHTML=`<style>
+ .lab31{color:#e6edf7;line-height:1.55;margin:14px 0;font-size:14px}.lab31 .box31{border:1px solid #31445a;border-radius:14px;background:#121e2d;padding:16px;margin:10px 0;min-width:0}.lab31 .grid31{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:9px}.lab31 select{background:#192a3b;color:#e7eff7;border:1px solid #465870;border-radius:8px;padding:9px;max-width:100%;font-size:16px}.lab31 .stat31{font:600 25px/1.7 system-ui;font-variant-numeric:tabular-nums}.lab31 .sub31{font-size:13px;color:#acbdd1}.lab31 .warn31{color:#ffd289}.lab31 .bar31{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.lab31 .bar31 button{min-height:42px;border-radius:9px;border:1px solid #344a61;background:#1a2739;color:#e6eef8;padding:7px 12px}.lab31 .bar31 button[aria-pressed=true],#eth20 .lab31 button[aria-pressed=true]{background:#91e7cd;color:#12232b}
+ </style><div class="lab31"><div class="sub31">ETH DESK 3.1 · PAPER ONLY</div><h3>BTC acceleration · 50× ETH</h3><div id="health31"></div><div class="grid31" id="tests31"></div>
+ <details><summary>What triggers these accounts?</summary>BTC moves at least 8 basis points in 30 seconds and leads ETH by more than 2. ETH follows in the same direction and moves at least 2 basis points in 5 seconds, with at least 50% aligned net taker flow. The three $1,000 accounts test $5 margin, 0.5 bp per-side slippage and different order delays. Busy accounts can skip signals. Each account uses X041 exits and loss limits.</details>
+ <div class="box31"><h3>Size simulator</h3><div class="bar31"><label>Account <select id="pick31"></select></label><span id="risk31"></span></div><div class="bar31" id="buttons31" style="margin-top:12px"></div><div id="estimate31" aria-live="polite"></div><div class="sub31">Same closed fills at a different margin. Fixed network charge retained. This estimate ignores new risk limits, liquidity and changes to execution. Live paper settings stay unchanged.</div></div>
+ <h3>Execution replay · X041–X050</h3><div class="box31" id="audit31"></div><h3>Where gains and losses occur</h3><div class="bar31"><select aria-label="Pattern sample" id="scope31"><option value="B">BTC lead · X041–X050</option><option value="F">Acceleration · F1</option></select></div><div id="patterns31"></div><p>Closed trades since 3.1. Categories overlap. Shared trades across accounts can reflect one market move. Strong BTC means at least 8 bp. Aligned flow means at least 50%.</p></div>`
+ const $=k=>host.querySelector('#'+k+'31'),cash=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'}),pnl=n=>'<span style="color:'+(n<0?'#ffa69e':n>0?'#96edd1':'inherit')+'">'+cash(n)+'</span>',pick=$('pick')
+ let size=5,last=null
+ for(let i=0;i<10;i++)pick.add(new Option('X0'+(41+i),'X0'+(41+i)))
+ for(let i=1;i<=3;i++)pick.add(new Option('F'+i,'F'+i))
+ for(const v of [5,10,20,50,100,200,500,1000]){
+  const b=document.createElement('button');b.type='button';b.textContent='$'+v;b.value=v;b.onclick=()=>{size=v;paint(last)};$('buttons').append(b)
+ }
+ pick.onchange=$('scope').onchange=()=>paint(last)
+ function paint(v){
+  last=v
+  if(!v){for(const k of ['health','tests','estimate','audit','patterns','risk'])$(k).replaceChildren();return}
+  const s=v.study,r=s?.rows||[],stale=Date.now()/1000-v.now>120
+  $('health').textContent=(stale?'Stale snapshot · ':'')+(!s?'Waiting for the 3.1 workstation. Size estimates for X041–X050 are available with 3.0.1.':(s.error||'Recording locally')+' · '+(s.events||0).toLocaleString()+' events · '+(s.signals||0)+' qualifying updates · '+s.dropped+' dropped · '+s.queue+' queued'+(s.last?' · '+new Date(s.last*1000).toLocaleTimeString():''))
+  $('health').className=stale||!s||s.error||s.dropped||v.now-s.last>30?'warn31':'sub31'
+  $('tests').innerHTML=r.map(([n,w,p,f,x,dd,l,o,g,d,m],i)=>`<div class="box31"><b>F${i+1} · ${i+1}s delay</b> · ${o?'Busy':'Flat'}<div class="stat31">${pnl(p)}</div><div class="sub31">${w}/${n} wins · ${l} liquidations · ${m} missed<br>Costs included ${cash(f)}<br>Excluding best 3 ${n>3?pnl(x):'—'}<br>Drawdown ${cash(dd)} · ${g}/${d} green UTC days with closes</div></div>`).join('')
+  const f=pick.value[0]==='F',i=pick.selectedIndex,L=f?50:[50,100,250,500,750][i%5]
+  let row=f?r[i-10]:v.research?.rows?.[48+i]
+  if(!f&&v.v3?.packed){const b=atob(v.v3.packed),d=new DataView(Uint8Array.from(b,c=>c.charCodeAt(0)).buffer);row=[0,1,2,3].map(j=>d.getInt32(4*(13*(48+i)+j),true))}
+  for(const b of $('buttons').children)b.setAttribute('aria-pressed',String(+b.value===size))
+  $('risk').textContent=L+'× · '+cash(size*L)+' exposure'
+  const n=row?.[0]||0,c=.0012*n,k=size/5,p=row?.[2]/(f?1:100),fees=row?.[3]/(f?1:100)
+  $('estimate').innerHTML=(size>100?'<div class="warn31">'+(size===1000?'Starting cash cannot cover margin plus fees.':'Above the $100 paper cap.')+'</div>':'')+(n?`<div class="stat31">${pnl((p+c)*k-c)}</div>${size===5?'Recorded':'Illustrative'} net · ${n} closes · ${cash((fees-c)*k+c)} costs included`:'No closes available')
+  const a=s?.check
+  $('audit').textContent=a?`${a[0]} checked · ${a[1]} mismatches · ${cash(a[2])} live minus replay · ${a[3]} unmatched · ${a[4]} awaiting comparison · ${s.gaps} interruptions. ${s.why||''} Checks accepted orders against recorded quotes, fills, exits and costs. Missing events reduce coverage.`:'Waiting for the local recorder.'
+  const labels={long:'Long',short:'Short',strong:'Strong BTC',moderate:'Smaller BTC move',aligned:'Aligned flow',weak:'Other flow',quiet:'Quiet',normal:'Normal',fast:'Fast'}
+  $('patterns').innerHTML=Object.entries(labels).map(([key,label])=>{
+   const b=s?.bins?.[$('scope').value+key]
+   return b?`<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #32455a"><b>${label}</b><span>${b[1]}/${b[0]} wins · ${pnl(b[2])}</span></div>`:''
+  }).join('')||'No pattern summary available yet.'
+ }
+ return paint
+}
+
+ const paint31=mount31(el('study31'))
+ el('edstudy').onclick=()=>choose('study')
  const researchPanel=el('r3hq'),paint3=mountDesk3(researchPanel,false)
  let researchMode=false,marketMode=false,last=null
  el('edresearch').onclick=()=>choose('research')
@@ -100,12 +142,13 @@ function mountDesk3(root,local){
  const mnames=['Late basket','Late capped','Delay +3s','Delay +5s','First reversal','Adverse bounce','Trend reclaim','Confirmed turn','Full fixed','Tiered margin']
  const mdesc=['Signals 7–14','Signals 7–11','Signals 7–11 · +3s','Signals 7–11 · +5s · 1 bp/side','First signal only','First add ≥3 bp underwater','First add ≥3 bp ahead','First add with ≥1.5 bp rebound','All signals · $5 each','All signals · $1 to $20']
  function choose(m){
+  el('study31').hidden=m!=='study';el('edstudy').setAttribute('aria-pressed',String(m==='study'))
   researchMode=m==='research'
   marketMode=m===true
   researchPanel.hidden=!researchMode
   el('edresearch').setAttribute('aria-pressed',String(researchMode))
-  el('edinfo').hidden=el('edaccounts').hidden=researchMode
-  el('edaccounts').nextElementSibling.hidden=researchMode
+  el('edinfo').hidden=el('edaccounts').hidden=researchMode||m==="study"
+  el('edaccounts').nextElementSibling.hidden=researchMode||m==="study"
  
   el('edold').setAttribute('aria-pressed',String(!m));el('ednew').setAttribute('aria-pressed',String(marketMode))
   if(last)draw(last)
@@ -113,6 +156,7 @@ function mountDesk3(root,local){
  el('edold').onclick=()=>choose(false);el('ednew').onclick=()=>choose(true)
  function draw(v){
   last=v
+  if(!el('study31').hidden){el('edprice').textContent=money(v.price);paint31(v);return}
   if(researchMode){el('edprice').textContent=money(v.price);paint3(v.v3?{...v.v3,stale:Date.now()/1000-v.now>120}:null);return}
   const m=v.autonomous,info=el('edinfo'),bp=x=>Number.isFinite(x)?x.toFixed(1)+' bp':'…'
   info.textContent=''
@@ -143,7 +187,7 @@ function mountDesk3(root,local){
    if(expanded.includes('ed-'+id))box.querySelector('details').open=true
   }
  }
- function clear(){last=null;paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
+ function clear(){last=null;paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
  async function sync(){
   if(!dlg.open||loading||document.hidden)return
   const g=generation;loading=true
@@ -155,7 +199,7 @@ function mountDesk3(root,local){
    let v=rows[0].snapshot,t=new Date(rows[0].received_at),late=Date.now()-t>120000||Date.now()/1000-v.now>120
    if(!v?.accounts?.length){clear();health.textContent='Waiting for the workstation';return}
    health.className=late?'edwarn':''
-   health.textContent=(late?'Stale · last report ':'Synced ')+t.toLocaleString()+' · '+(v.accounts.length+(v.autonomous?.accounts?.length||0)+(v.v3?.packed?108:0))+' accounts'
+   health.textContent=(late?'Stale · last report ':'Synced ')+t.toLocaleString()+' · '+(v.accounts.length+(v.autonomous?.accounts?.length||0)+(v.v3?.packed?108:0))+' accounts'+(v.study?.rows?' + 3 forward tests':'')
    draw(v)
   }catch{if(g===generation){clear();health.className='edwarn';health.textContent='Cannot read the workstation summary. Refresh HQ and check your session.'}}
   finally{if(g===generation)loading=false}

@@ -63,18 +63,18 @@ function render(){
  }else if(page===1){
  html=table('Active signals','Strategy|Side|Entry|Age|Variants left',names.filter(x=>d.active?.[x]).map(x=>{const [t,side,p,at,left]=d.active[x];return [false,x,side===1?'Long':'Short',p?money(p):'Pending',dur(now()-(at||t)),+left]}))+
  table('Recent closes · 500× · 120s','Time|Strategy|Side|Entry|Exit|Net|Reason',(d.recent||[]).map(([a,b,c,t,p,v,r])=>[false,new Date(t*1000).toLocaleTimeString(),names.includes(a)?a:'—',b===1?'Long':'Short',money(c),money(p),color(v),r==='timed'?'Timed':'Liquidation']));
- }else if(page===5){html=lab78View()}else if(page===2||page===3){html=researchView(n,l)}else{
+ }else if(page===5){html=lab78View()}else if(page===2){html=exitView()}else if(page===3){html=researchView(n,l)}else{
  html=lab78Health()+diagnostics()+table('EMA alignment','Timeframe|Direction|EMA 9|EMA 21|EMA 50',[1,5,60,300,600,900,3600].map((x,i)=>{const [dir,a,b,c]=d.lines?.[x]||[];return [false,['1s','5s','1m','5m','10m','15m','1h'][i],!a?'Warming':dir===1?'Up':dir===-1?'Down':'Mixed',money(a),money(b),money(c)]}))+
  '<article><h2>Workstation</h2><p>Last trade at report · '+(d.last?new Date(d.last*1000).toLocaleString():'—')+' · Feed resets '+(+d.breaks||0)+' · Worker restarts '+(+d.restarts||0)+' · Interrupted or expired signals '+(+d.excluded||0)+'</p><p>Entries · '+(d.view?.gate==='Observing'?'Monitoring signals':d.view?.gate?'Spread wide or book stale':'Warming up')+'</p><p>Earlier reports · '+['station','original','reverse'].map(k=>k+' '+(packet?.[k]?dur(age(k))+' ago':'unavailable')).join(' · ')+'</p></article>'+
  '<article><h2>How trades settle</h2><p>One signal per strategy at a time. All 24 variants share the next observed fill after 2s. Timed exits use the first trade at least 2s after the selected delay. Liquidation takes priority. Each signal must finish before re-entry.</p><p>Assumes a 2 bp liquidation buffer, 1 bp close fee and adjusted profits with tiered fees. No network or conversion costs. Actual Jupiter execution can differ. Unresolved positions across gaps are excluded. Already settled results remain.</p></article>';
  }
- const openRisk=levels.filter(L=>$('risk'+L)?.open);
+ const openRisk=levels.flatMap(L=>['risk'+L,'more'+L]).filter(id=>$(id)?.open);
  const focused=document.activeElement?.id;
  const offsets=[...document.querySelectorAll('.scroll')].map(x=>x.scrollLeft);
  const expanded=$('method')?.open; $('view').innerHTML=html;
- if(page===0){
-  for(const L of openRisk)$('risk'+L).open=true;
-  if(focused&&/^(jump|up|toggle)\d+$/.test(focused))$(focused)?.focus({preventScroll:true});
+ if(page===0||page===2){
+  for(const id of openRisk)if($(id))$(id).open=true;
+  if(focused&&/^(jump|up|toggle|expand)\d+$/.test(focused))$(focused)?.focus({preventScroll:true});
  }
  if(expanded&&$('method'))$('method').open=true;document.querySelectorAll('.scroll').forEach((x,i)=>x.scrollLeft=offsets[i]||0);
 }

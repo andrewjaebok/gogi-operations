@@ -3,11 +3,11 @@ const $=id=>document.getElementById(id),views=['Overview','Accounts','Winners','
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=(n,k=2)=>Number.isFinite(n)?n.toFixed(k):'—',usd=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—',color=n=>'<span class="'+(n<0?'down':n>0?'up':'')+'">'+usd(n)+'</span>',stamp=t=>new Date(t*1000).toISOString().slice(5,19).replace('T',' '),rate=(n,t)=>t?num(100*n/t,1)+'%':'—';
 const title=t=>'<h2>'+esc(t)+'</h2>',note=t=>'<p>'+esc(t)+'</p>',cards=(...a)=>'<div class="cards">'+a.map(([k,v])=>'<article><small>'+esc(k)+'</small><b>'+v+'</b></article>').join('')+'</div>',table=(h,a)=>a.length?'<div class="scroll"><table><thead><tr>'+h.split('|').map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+a.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':note('No matching observations yet.');
 const select=(id,k,a,v)=>'<label>'+k+'<select id="'+id+'">'+a.map(([x,y])=>'<option value="'+x+'" '+(x===v?'selected':'')+'>'+y+'</option>').join('')+'</select></label>',pairs=a=>a.map((x,i)=>[i,x]),input=(id,k,v,a)=>'<label>'+k+'<input required type=number step=any min=.01 max=100000000 id="'+id+'" value="'+v+'" list="'+id+'list"><datalist id="'+id+'list">'+a.map(x=>'<option value="'+x+'">').join('')+'</datalist></label>';
-$('options').innerHTML=input('amount','Margin / risk $',10,sizes)+input('balance','Starting balance $',1000,[100,500,1000,5000,10000])+select('mode','Size rule',[['fixed','Fixed margin'],['pct','% of equity'],['risk','Equal risk']], 'fixed')+input('pct','Equity %',1,[1,2,5,10])+select('withdraw','Profits',pairs(['Retain','Withdraw']),0)+select('L','Leverage',levels.map(x=>[x,x+'×']),100)+select('family','Setup',[[-1,'All families'],...pairs(strategies)],-1)+select('policy','Exit',pairs(exits),0)+select('delay','Entry delay',[.5,1,2,3,5,10].map(x=>[x,x+'s']),2)+select('pull','Pullback',[0,.5,1,2,3,5].map(x=>[x,x+' bp']),0)+select('reverse','Direction',pairs(['Original','Reverse']),0)+select('extra','Execution',[[0,'Model'],[1,'+1 bp / side'],[3,'+3 bp / side'],[-1,'Paired fills']],0)+'<button>Apply</button>';
+$('options').innerHTML=input('balance','Starting balance $',1000,[100,500,1000,5000,10000])+select('mode','Size rule',[['fixed','Fixed margin'],['pct','% of equity'],['risk','Equal risk']], 'fixed')+input('pct','Equity %',1,[1,2,5,10])+select('withdraw','Profits',pairs(['Retain','Withdraw']),0)+select('L','Leverage',levels.map(x=>[x,x+'×']),100)+select('family','Setup',[[-1,'All families'],...pairs(strategies)],-1)+select('policy','Exit',pairs(exits),0)+select('delay','Entry delay',[.5,1,2,3,5,10].map(x=>[x,x+'s']),2)+select('pull','Pullback',[0,.5,1,2,3,5].map(x=>[x,x+' bp']),0)+select('reverse','Direction',pairs(['Original','Reverse']),0)+select('extra','Execution',[[0,'Model'],[1,'+1 bp / side'],[3,'+3 bp / side'],[-1,'Paired fills']],0)+'<button>Apply</button>';
 $('pct').max=100;
 let d,prev,events=[],tab=0,chosen=null,query='',all=false,study=0,oldSeen,seen,err='',busy=false;
 function opts(){
- const o={};for(let k of ['amount','balance','pct','L','family','policy','delay','pull','reverse','withdraw','extra'])o[k]=Number($(k).value);
+ const o={};for(let k of ['amount','balance','pct','L','family','policy','delay','pull','reverse','withdraw','extra'])o[k]=k==='amount'?window.sizePreview.amount:Number($(k).value);
  o.mode=$('mode').value;
  if(o.extra<0){o.cal=d?.cal?.medians;o.extra=0;if(o.cal)o.delay=o.cal[3]/1000}
  return o
@@ -20,7 +20,7 @@ function chart(a){
 const metrics=r=>[r.done.length,r.done.length?color(r.net):'—',usd(r.dd),rate(r.done.filter(z=>z.net>0).length,r.done.length),r.skips,r.missed],cols='Closed|Net|Max DD|Wins|No capital|No fill';
 function overview(r){
  let h=d?.health;
- let a=title('Research activity')+(h?cards(['Completed setups',h.valid],['Tracking',h.live.length],['Scans',h.scans],['Gaps / interrupted',h.gaps+' / '+h.skipped],['Uptime',num(h.uptime/3600,2)+' h'],['Restarts',h.restarts]):note('Awaiting the 9.0 Windows worker. Install it alongside 8.2. After a minute of continuous SOL quotes, each qualifying setup needs another 145 seconds to resolve.'));
+ let a=title('Research activity')+(h?cards(['Completed setups',h.valid],['Families with closes',d.studies.filter(x=>x.n).length+' / 4'],['Tracking',h.live.length],['Scans',h.scans],['Gaps / interrupted',h.gaps+' / '+h.skipped],['Uptime',num(h.uptime/3600,2)+' h'],['Restarts',h.restarts]):note('Awaiting the 9.0 Windows worker. Install it alongside 8.2. After a minute of continuous SOL quotes, each qualifying setup needs another 145 seconds to resolve.'));
  if(prev){let s=Object.values(prev.stats);a+=title('8.2  /  original $10 accounts')+cards(['Reporting stats',s.length+' / '+prev.rules.length],['With closed trades',s.filter(z=>z.n).length],['Positive net',s.filter(z=>z.cost[0]>0).length],['Pending',Object.keys(prev.pending||{}).length])+note('Open Accounts for projections or use the 8.2 dashboard for the original research. Overlapping accounts can share a signal.')}
  if(!h)return a;
  let c=d.cal;
@@ -28,7 +28,10 @@ function overview(r){
 }
 function accounts(o){
  let a=title('9.0  /  independent paper scenarios')+note('Each cell starts with its own balance. The same market move can appear in multiple rows.');
- if(events.length)a+=table('Leverage|Setup|'+cols,levels.flatMap(L=>strategies.map((k,family)=>[L+'×',k,...metrics(portfolio(events,{...o,L,family}))])));
+ if(events.length){
+ const grid=levels.flatMap(L=>strategies.map((k,family)=>[L+'×',k,...metrics(portfolio(events,{...o,L,family}))]));
+ a+=note(grid.filter(row=>row[2]>0).length+' / 36 combinations have a completed replay with these settings. Counts share underlying setups.')+table('Leverage|Setup|'+cols,grid)
+ }
  a+=title('8.2  /  quick projection at '+usd(o.amount)+' margin')+note('Scales the recorded $10 results linearly. Only the dollar amount applies here. No execution or balance replay.');
  if(!prev)return a+note('No 8.2 snapshot available.');
  return a+table('Account|Leverage|Setup|Tier|Closed|Win rate|Original net|Projected net|Projected DD',prev.rules.map(([f,l,k],i)=>{let s=prev.stats[i+1];return ['#'+(i+1),l+'×',strategies[f],['Moderate','Selective','Strict','Elite','Extreme'][k],s?.n||0,s?.n?rate(s.w,s.n):'—',s?.n?color(s.cost[0]):'—',s?.n?color(s.cost[0]*o.amount/10):'—',s?.n?usd(s.dd*o.amount/10):'—']}).sort((a,b)=>parseInt(a[1])-parseInt(b[1])))
@@ -72,9 +75,12 @@ function research(){
 function render(){
  $('tabs').innerHTML=views.map((k,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+k+'</button>').join('');
  $('settings').hidden=[5,6].includes(tab);
+ $('sizeBar').hidden=[5,6].includes(tab);
+ window.sizePreview.describe($('mode').value,tab);
+
  const o=opts(),v=$('view');
  $('brief').textContent='Edit replay  ·  '+(o.mode==='pct'?o.pct+'% equity':usd(o.amount)+(o.mode==='risk'?' risk':' margin'))+'  /  '+usd(o.balance)+' balance  /  '+o.L+'×  /  '+(strategies[o.family]||'All setups')+'  /  '+exits[o.policy]+'  /  '+o.delay+'s'+(o.reverse?' · reversed':'')+'  /  '+$('extra').selectedOptions[0].text;
- if(tab===6){v.innerHTML=title('Historical workspaces')+note('Existing workers and records stay separate. Each dashboard reads its own original results.')+[['v82','8.2 · Lifecycle'],['v80','8.0 · Lower leverage'],['v79','7.9 · Selective'],['archive','7.0 – 7.8 · Classic, research & exits']].map(([p,k])=>'<a href="'+p+'.html?v=900">'+k+' ↗</a>').join('');return}
+ if(tab===6){v.innerHTML=title('Historical workspaces')+note('Existing workers and records stay separate. Each dashboard reads its own original results.')+[['v82','8.2 · Lifecycle'],['v80','8.0 · Lower leverage'],['v79','7.9 · Selective'],['archive','7.0 – 7.8 · Classic, research & exits']].map(([p,k])=>'<a href="'+p+'.html?v=901">'+k+' ↗</a>').join('');return}
  if(tab===5){v.innerHTML=d?research():note('Research will appear after the 9.0 worker syncs.');return}
  if(!$('options').checkValidity()||($('extra').value==='-1'&&!o.cal)){v.innerHTML=note('Check the sizing inputs. Paired fills require valid local Jupiter rows.');$('settings').open=true;return}
  const r=portfolio(events,o);
@@ -105,5 +111,5 @@ async function refresh(){
  }catch(e){err='Snapshot unavailable. Check connection and use an up-to-date browser.'}
  finally{busy=false;heartbeat();if(document.activeElement?.id!=='find')render()}
 }
-$('refresh').onclick=refresh;render();refresh();setInterval(()=>{if(!document.hidden)refresh()},45000);setInterval(heartbeat,5000);
+window.sizePreview.connect(()=>{$('mode').value='fixed';render()});$('refresh').onclick=refresh;render();refresh();setInterval(()=>{if(!document.hidden)refresh()},45000);setInterval(heartbeat,5000);
 $('home').onclick=()=>window.parent.solPulseHost?window.parent.solPulseHost.close():location.assign('../');

@@ -90,7 +90,7 @@
     const frame = document.createElement("iframe");
     frame.title = "SOL Pulse";
     frame.style.cssText = "width:100%;height:100%;display:block;border:0";
-    frame.src = system ? "sol-pulse/archive.html?v=810#system" : "sol-pulse/?v=900";
+    frame.src = system ? "sol-pulse/archive.html?v=901#system" : "sol-pulse/?v=901";
     panel.replaceChildren(frame);
     panel.showModal();
   }

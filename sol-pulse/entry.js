@@ -1,7 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id),host=window.parent.solPulseHost,
 levels=[50,100,200,300,400],tiers=['Moderate','Selective','Strict','Elite','Extreme'],
-cash=x=>Number.isFinite(x)?(x<0?'−$':'$')+Math.abs(x).toFixed(2):'—',
+cash=x=>Number.isFinite(x)?(x<0?'−$':'$')+(Math.abs(x)*window.sizePreview.amount/10).toFixed(2):'—',
 color=x=>x>0?'up':x<0?'down':'',pct=(x,y)=>y?(100*x/y).toFixed(0)+'%':'—',
 date=t=>new Date(t*1000).toLocaleString(),age=t=>t?Math.max(0,Math.round(Date.now()/1000-t))+'s ago':'waiting';
 let data,lev=0,group=-1,filter='All',busy=false;
@@ -69,4 +69,4 @@ async function poll(){
   render();
  }catch{h.textContent='Sync unavailable. Displayed data may be stale. Retry in 20 seconds.'}finally{busy=false}
 }
-render();poll();setInterval(poll,20000);document.addEventListener('visibilitychange',poll);
+window.sizePreview.connect(render);render();poll();setInterval(poll,20000);document.addEventListener('visibilitychange',poll);

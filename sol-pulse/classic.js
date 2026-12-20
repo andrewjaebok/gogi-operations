@@ -4,7 +4,7 @@ names='Trend Pullback Exhaustion Sweep Breakout Flow Absorption Lead Regime Qual
 levels=[500,600,700,800,900,1000],holds=[15,30,60,120],buttons=[...document.querySelectorAll('nav button')];
 let page=location.hash==="#system"?4:0,packet,failed=false,busy=false;
 $('home').onclick=()=>host?host.close():location.assign('../');
-for(const [id,list,unit,val] of [['strategy',names,'','Control'],['level',levels,'×',500],['hold',holds,'s',120]]){
+for(const [id,list,unit,val] of [['strategy',names,'','Control'],['level',levels,'×',500]]){
  const s=$(id);list.forEach(x=>s.add(new Option(x+unit,x)));s.value=val;s.onchange=render;
 }
 buttons.forEach((b,i)=>b.onclick=()=>{page=i;render()});
@@ -20,18 +20,46 @@ function health(){
  $('health').textContent=!host?.classic?'Sign in through Workspaces and open SOL Pulse.':failed?'Sync unavailable · Displayed results may be stale.':!d?packet?'Awaiting Classic · Run Install.cmd on the paired Windows PC.':packet===null?'Connect a workstation from Workspaces.':'Checking connection…':
  (age('seen')>55?'Heartbeat stale':!d.last||now()-d.last>45?'Waiting for fresh prices':'Receiving prices')+' · Heartbeat '+dur(age('seen'))+' ago · Uptime '+dur(d.uptime)+' · '+Object.keys(d.active).length+' active signals';
 }
+function performanceView(stats){
+ const lookup=(name,L,h)=>{
+  const x=stats?.[name+'/'+L+'/'+h];
+  return Array.isArray(x)&&x.length>=6&&Number.isSafeInteger(x[0])&&x[0]>0&&x.slice(0,6).every(Number.isFinite)?x:null;
+ };
+ const totals=levels.map(L=>holds.map(h=>{
+  const rows=names.map(n=>lookup(n,L,h)).filter(Boolean);
+  return rows.length?[0,1,2,3].map(i=>rows.reduce((sum,x)=>sum+x[i],0)):null;
+ }));
+ const cash=v=>!Number.isFinite(v)?'—':Math.abs(v)<.005?'$0.00':color(v);
+ const row=(label,cells,cls='')=>'<tr class="'+cls+'"><th scope="row">'+label+'</th>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+ const matrix=(label,heading,rows)=>'<div class="scroll"><table aria-label="'+label+'"><thead><tr><th scope="col">'+heading+'</th>'+holds.map(h=>'<th scope="col">'+h+'s</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+ const score=x=>x?cash(x[1])+'<small>'+x[0]+' closed</small>':'—';
+ const overview=levels.map((L,i)=>row('<a id="jump'+L+'" href="#lev'+L+'">'+L+'× ↓</a>',totals[i].map(score))).join('');
+ const intro='<article class="compare" id="overview"><h2>Net PnL by close time</h2><p>Each column sums closed paper trades across strategies at one exit time. Select a leverage to jump to its breakdown.</p>'+
+ matrix('All leverage settings','Leverage',overview)+'<p>Each simulation uses $10. Results include modeled trading fees. Signals overlap, so compare columns separately. A dash means no settled trades.</p></article>';
+ const cards=levels.map((L,i)=>{
+  const all=totals[i];
+  const summary=row('Net PnL',all.map(x=>cash(x?.[1])),'total')+
+    row('Closed',all.map(x=>x?.[0]??0))+row('Liquidations',all.map(x=>x?.[2]??'—'))+
+    row('Exit 3¢ worse',all.map(x=>cash(x?.[3])),'stress');
+  const strategies=names.map(n=>row(n,holds.map(h=>score(lookup(n,L,h))))).join('');
+  const risk=names.map(n=>row(n,holds.map(h=>{
+   const x=lookup(n,L,h);
+   return x?money(x[5])+'<small>'+x[2]+' liq.</small>'+cash(x[3]):'—';
+  }))).join('');
+  return '<article id="lev'+L+'" class="lev"><div class="row"><h2>'+L+'×</h2><a id="up'+L+'" href="#overview">All leverage ↑</a></div>'+
+   matrix(L+'× totals','All strategies',summary)+
+   matrix(L+'× net PnL by strategy','Strategy',strategies)+
+   '<details id="risk'+L+'"><summary id="toggle'+L+'">Risk by strategy</summary><p>Each cell shows maximum drawdown, liquidations and net PnL with a 3¢ worse exit.</p>'+
+   matrix(L+'× risk by strategy','Strategy',risk)+'</details></article>';
+ }).join('');
+ return '<div class="performance">'+intro+'<div class="leverage-grid">'+cards+'</div></div>';
+}
 function render(){
  health();buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===page));layout();
- const d=packet?.data||{},n=$('strategy').value,l=+$('level').value,h=+$('hold').value,
- get=(a,b,c)=>d.stats?.[[a,b,c].join('/')]||[],s=get(n,l,h),row=(label,sel,r)=>[sel,label,color(r[1]),+r[0]||0,money(r[5]),r[2]??'—',color(r[3])],
- cols='|Net PnL|Closed|Max drawdown|Liquidations|Exit −3¢¹';
+ const d=packet?.data||{},n=$('strategy').value,l=+$('level').value;
  let html='';
  if(page===0){
- html='<div class="metrics">'+metric('Realized net PnL',color(s[1]))+metric('Closed positions',s[0]||0)+metric('Max drawdown',money(s[5]))+metric('Adverse exit¹',color(s[3]))+'</div>'+
- table(n+' · '+h+'s close','Leverage'+cols,levels.map(x=>row(x+'×',x===l,get(n,x,h))))+
- table(n+' · '+l+'×','Close request'+cols,holds.map(x=>row(x+'s',x===h,get(n,l,x))))+
- table('Strategies · '+l+'× · '+h+'s','Entry'+cols,names.slice().sort((a,b)=>(get(b,l,h)[1]??-Infinity)-(get(a,l,h)[1]??-Infinity)).map(x=>row(x,x===n,get(x,l,h))))+
- '<p>¹ Exit price moved $0.03 against the position. Net includes modeled close and profit fees. Drawdown uses closed PnL. Compare sample counts before ranking.</p>';
+  html=performanceView(d.stats);
  }else if(page===1){
  html=table('Active signals','Strategy|Side|Entry|Age|Variants left',names.filter(x=>d.active?.[x]).map(x=>{const [t,side,p,at,left]=d.active[x];return [false,x,side===1?'Long':'Short',p?money(p):'Pending',dur(now()-(at||t)),+left]}))+
  table('Recent closes · 500× · 120s','Time|Strategy|Side|Entry|Exit|Net|Reason',(d.recent||[]).map(([a,b,c,t,p,v,r])=>[false,new Date(t*1000).toLocaleTimeString(),names.includes(a)?a:'—',b===1?'Long':'Short',money(c),money(p),color(v),r==='timed'?'Timed':'Liquidation']));
@@ -40,8 +68,15 @@ function render(){
  '<article><h2>Workstation</h2><p>Last trade at report · '+(d.last?new Date(d.last*1000).toLocaleString():'—')+' · Feed resets '+(+d.breaks||0)+' · Worker restarts '+(+d.restarts||0)+' · Interrupted or expired signals '+(+d.excluded||0)+'</p><p>Entries · '+(d.view?.gate==='Observing'?'Monitoring signals':d.view?.gate?'Spread wide or book stale':'Warming up')+'</p><p>Earlier reports · '+['station','original','reverse'].map(k=>k+' '+(packet?.[k]?dur(age(k))+' ago':'unavailable')).join(' · ')+'</p></article>'+
  '<article><h2>How trades settle</h2><p>One signal per strategy at a time. All 24 variants share the next observed fill after 2s. Timed exits use the first trade at least 2s after the selected delay. Liquidation takes priority. Each signal must finish before re-entry.</p><p>Assumes a 2 bp liquidation buffer, 1 bp close fee and adjusted profits with tiered fees. No network or conversion costs. Actual Jupiter execution can differ. Unresolved positions across gaps are excluded. Already settled results remain.</p></article>';
  }
+ const openRisk=levels.filter(L=>$('risk'+L)?.open);
+ const focused=document.activeElement?.id;
  const offsets=[...document.querySelectorAll('.scroll')].map(x=>x.scrollLeft);
- const expanded=$('method')?.open; $('view').innerHTML=html;if(expanded&&$('method'))$('method').open=true;document.querySelectorAll('.scroll').forEach((x,i)=>x.scrollLeft=offsets[i]||0);
+ const expanded=$('method')?.open; $('view').innerHTML=html;
+ if(page===0){
+  for(const L of openRisk)$('risk'+L).open=true;
+  if(focused&&/^(jump|up|toggle)\d+$/.test(focused))$(focused)?.focus({preventScroll:true});
+ }
+ if(expanded&&$('method'))$('method').open=true;document.querySelectorAll('.scroll').forEach((x,i)=>x.scrollLeft=offsets[i]||0);
 }
 async function refresh(){
  if(!host?.classic||busy||document.hidden)return;

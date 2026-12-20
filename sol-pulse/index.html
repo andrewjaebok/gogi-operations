@@ -5,6 +5,41 @@ header,.bar,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{p
 article,.metric{background:#101a26;border:1px solid #233142;padding:18px;border-radius:14px;margin-top:14px;min-width:0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric div{font-size:clamp(18px,2.1vw,26px);font-weight:600;overflow-wrap:anywhere}nav{margin:20px 0 10px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:11px;text-align:right;border-bottom:1px solid #253445}th{font-size:12px;color:#adc1d6;font-weight:500}td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#101a26}tr.sel td{background:#1b3339}label select{display:block;margin-top:5px}footer{margin-top:24px}canvas{display:block;width:100%;height:160px}#price{font-size:25px}#market{margin-left:auto}#health{margin-bottom:16px}a{color:#85ecd5}p{margin:8px 0}.bar{gap:16px}@media(max-width:680px){.metrics{grid-template-columns:1fr 1fr}article,.metric{padding:12px}header{gap:6px}button,select{padding:7px 9px}nav{gap:6px}#market{margin:0}td,th{padding:9px}header small{display:none}}
 body{max-width:1260px;background:#0b1018;padding-bottom:60px}header{gap:14px}header strong{letter-spacing:-.04em}header small{display:inline;color:#9aaec0}header button{font-size:13px}nav{border-bottom:1px solid #293644;gap:22px;margin:0 0 18px;overflow-x:auto;flex-wrap:nowrap}nav button{border:none;background:none;border-radius:0;border-bottom:2px solid transparent;white-space:nowrap;font-weight:600;padding:13px 1px;color:#a9b7ca}nav button[aria-pressed=true]{background:none;color:#86e3d2;border-color:currentColor}h1{font-size:30px;margin:20px 0 0}h2{letter-spacing:-.025em}#health{font-size:13px;margin:4px 0 14px}#filters{padding:2px 0 6px;gap:12px}label{font-size:12px}select{font-size:14px;min-width:114px;max-width:100%}.metric{background:linear-gradient(145deg,#142332,#101923);padding:16px}.metric small{letter-spacing:0}.metric div{margin-top:6px}.metric:first-child{border-color:#355855}.sub{font-size:13px;color:#aabccd}.note{border-left:3px solid #acbafb;border-radius:6px;background:#171f31;padding:12px 15px;margin-top:14px;color:#d6ddfc}.note.warn{color:#f0d4a1;border-color:#e2b06b;background:#261f18}.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;background:#173330;border-radius:6px;color:#90e4cd}.hist{background:#27263e;color:#c4bfff}article{background:#101924}#chart{margin-bottom:18px}#chart canvas{height:132px}summary{cursor:pointer;font-weight:600}details{margin-top:15px;background:#101924;border-radius:12px;padding:15px}td,th{font-size:13px}tbody tr:hover td{background:#192c39}td:first-child{font-weight:600}button:focus-visible,select:focus-visible{outline:2px solid #84ecd3}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center}#scope{margin-left:auto;max-width:410px}#alert{margin-bottom:12px}#sideStatus{margin:6px 0 12px;font-size:13px;color:#b1c1d7}.barplot{display:inline-block;background:#263545;width:70px;border-radius:4px;vertical-align:middle;overflow:hidden}i.fill{display:block;height:6px;background:#79e4c5}i.neg{background:#ff9595}[hidden]{display:none!important}#filters>label{flex:0 1 auto}#filters select{display:block;width:100%}#filters label{min-width:0}
 @media(max-width:690px){body{padding:0 14px 38px}header{padding:13px 0;gap:7px}header small{font-size:10px}header strong{font-size:16px}nav{gap:5px;justify-content:space-between}nav button{font-size:clamp(10px,3.1vw,13px)}h1{font-size:24px}.metric{padding:12px}.metric small{font-size:11px}#filters{display:grid!important;grid-template-columns:1fr 1fr}#filters[hidden]{display:none!important}#filters select{min-width:0}#scope{grid-column:1/-1;margin:0}#chart small{font-size:11px}#chart canvas{height:104px}#market{font-size:11px}#chart .bar{gap:7px;justify-content:space-between}#price{font-size:19px}.barplot{width:35px}th,td{font-size:12px}td:first-child,th:first-child{max-width:120px;white-space:normal}th{white-space:normal}#strategyLabel,#ruleLabel{grid-column:1/-1}}
+.performance article{scroll-margin-top:12px}
+.performance .scroll{overflow-x:auto}
+.performance table{table-layout:fixed;min-width:300px}
+.performance th,.performance td{padding:8px 4px;white-space:nowrap;font-size:13px;text-align:right}
+.performance th:first-child{width:24%;text-align:left;background:inherit;white-space:normal;position:static}
+.performance tbody th{color:#dce6f1;font-weight:500}
+.performance td{font-weight:550}
+.performance td small{display:block;font-size:11px;letter-spacing:0;font-weight:400;line-height:1.35}
+.performance .total>*{background:#192e39!important;font-weight:700}
+.performance .stress>*{color:#aebdd0;border:0}
+.performance a{text-decoration:none;display:inline-block;padding:4px 0}
+.performance a:hover{text-decoration:underline}
+.compare{margin-top:0}
+.compare h2{margin-bottom:0}
+.compare td,.compare tbody th{font-size:16px}
+.compare th:first-child{width:19%}
+.compare p,.lev p{font-size:13px}
+.leverage-grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px;align-items:start}
+.lev{margin:0;padding:16px}
+.lev h2{font-size:23px;margin:0}
+.lev .row>a{font-size:12px}
+.lev>.scroll+.scroll{margin-top:10px;border-top:1px solid #374556}
+.lev details{padding:8px 0 0;margin-top:5px;font-size:13px;color:#b1c9de}
+@media(max-width:1060px){.leverage-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+ .performance article{padding:10px}
+ .performance th,.performance td,.performance .compare tbody th{font-size:clamp(10px,2.8vw,13px);padding:7px 1px;letter-spacing:-.02em}
+ .performance td small{font-size:10px}
+ .performance table{width:100%;min-width:0;table-layout:auto}
+ .performance th:first-child{width:auto}
+ .performance th,.performance td{min-width:54px}
+ .performance th:first-child{min-width:66px}
+ .performance p{font-size:12px}
+ .performance .lev h2{font-size:20px}
+}
 </style>
 <header><strong><b>∿</b> SOL Pulse</strong><small>CLASSIC / 7.2</small><button id="home">Workspaces</button></header>
 <nav aria-label="SOL Pulse"><button>Performance</button><button>Positions</button><button>Exit lab</button><button>History</button><button>System</button></nav>
@@ -15,8 +50,8 @@ body{max-width:1260px;background:#0b1018;padding-bottom:60px}header{gap:14px}hea
 <label id="sourceLabel" hidden>Recording<select id="source"><option value="v5">V5 · Dec 19</option><option value="v65">V6.5 · PC</option></select></label>
 <label id="strategyLabel">Strategy<select id="strategy"></select></label>
 <label id="ruleLabel" hidden>Archived rule<select id="rule"></select></label>
-<label>Leverage<select id="level"></select></label><label id="holdLabel">Close request<select id="hold"></select></label>
+<label>Leverage<select id="level"></select></label>
 <span id="scope" class="sub"></span></div>
 <div id="sideStatus"></div><main id="view"></main>
 <footer>Paper research only · $10 per simulation · Kraken proxy · No wallet or orders. Results overlap across strategies and settings. Compare rows individually.</footer>
-<script src="research.js?v=720"></script><script src="classic.js?v=720"></script></html>
+<script src="research.js?v=721"></script><script src="classic.js?v=721"></script></html>

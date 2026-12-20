@@ -20,13 +20,13 @@ function labHealth(){
 }
 function layout(){
  const archive=page===3,old=archive&&$('source').value==='v5';
- $('title').textContent=['Paper performance','Paper positions','Exit lab','Historical replay','System health'][page];
+ $('title').textContent=['Performance by leverage','Paper positions','Exit lab','Historical replay','System health'][page];
  $('badge').textContent=['7.0 baseline','7.0 baseline','7.2 shadow','Replay only','Diagnostics'][page];
  $('badge').className='tag'+(page>=2?' hist':'');
- $('filters').hidden=page===1||page===4;
+ $('filters').hidden=page!==2&&page!==3;
  $('chart').hidden=page>1;
- $('sourceLabel').hidden=!archive;$('strategyLabel').hidden=old;$('ruleLabel').hidden=!old;$('holdLabel').hidden=page!==0;
- $('scope').textContent=page===0?'Fixed exits · Realized paper PnL':archive?'Archived entries · Separate from forward results':'New 7.0 entries · Matched comparisons only';
+ $('sourceLabel').hidden=!archive;$('strategyLabel').hidden=old;$('ruleLabel').hidden=!old;
+ $('scope').textContent=archive?'Archived entries · Separate from forward results':'New 7.0 entries · Matched comparisons only';
  $('sideStatus').textContent=page===2||page===4||archive&&!old?labHealth():'';
 }
 function diagnostics(){

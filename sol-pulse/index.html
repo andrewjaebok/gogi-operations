@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SOL Pulse · Lower Leverage Lab</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SOL Pulse · Entry Lab</title>
 <style>
 *{box-sizing:border-box}body{background:#090f17;color:#eff5fc;font:14px/1.55 system-ui;margin:auto;max-width:1240px;padding:0 4vw 70px;font-variant-numeric:tabular-nums}header,nav,summary,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:18px 0;border-bottom:1px solid #293443}strong{font-size:19px;letter-spacing:-.04em}b,a,.up{color:#65e3c8}.down{color:#ff998f}a{text-decoration:none}a:hover{text-decoration:underline}button{font:inherit;color:inherit;background:#121e2d;border:1px solid #2a3749;border-radius:9px;padding:7px 13px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#183b39;color:#9cf5dc;border-color:#36766c}header a{margin-left:auto}h1{font-size:clamp(27px,4vw,40px);line-height:1.2;letter-spacing:-.05em;margin:6px 0}small,p,aside,footer{color:#9fb2c8}small{display:block;font-size:12px;font-weight:400}p{margin:6px 0 15px}main{margin-top:30px}#health{padding:10px 14px;border-left:3px solid #629aff;background:#111f32;color:#c4dafa}#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 24px}article,details{border:1px solid #223042;border-radius:12px;background:#101a26}article{padding:14px}article strong{display:block;font-size:23px}nav{gap:7px;margin:16px 0}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}details{margin:6px 0}details[open]{border-color:#417571}summary,.labels{display:grid;grid-template-columns:2fr 1.2fr repeat(5,1fr) 14px;gap:8px;padding:11px 15px;align-items:center;text-align:right}summary span:first-child,.labels span:first-child,summary span:nth-child(2),.labels span:nth-child(2){text-align:left}summary:after{content:'+';color:#6cdac7}details[open] summary:after{content:'−'}summary:hover{background:#19283a;border-radius:12px}aside{padding:10px 15px 16px;border-top:1px solid #273647}aside p{color:#d6e2f4}h2{font-size:16px;margin:25px 0 10px}.labels{font-size:12px;color:#adbed0;position:sticky;top:0;background:#090f17}footer{margin-top:28px}i{font-style:normal}.mob{display:none}
 @media(max-width:760px){#metrics{grid-template-columns:1fr 1fr}header{gap:8px}header a{font-size:12px}header button,nav button{font-size:12px;padding:6px 9px}.labels{display:none}summary{grid-template-columns:1.5fr 1fr 1fr 12px;font-size:13px;padding:10px;gap:5px}summary span:nth-child(2){grid-area:2/1}summary span:nth-child(3){grid-area:2/2}summary span:nth-child(4){grid-area:1/2}summary span:nth-child(5){grid-area:1/3}summary span:nth-child(6){grid-area:2/3}summary span:nth-child(7){display:none}.mob{display:block}summary:after{grid-area:1/4}article{padding:11px}article strong{font-size:20px}}
@@ -10,16 +10,24 @@
 header a+a{margin-left:0}nav{margin:9px 0}summary span{overflow-wrap:anywhere}h2{color:#c8d6eb}
 @media(max-width:760px){#overview{grid-template-columns:repeat(2,1fr)}#overview button{padding:9px}header strong{flex:1 0 100%}header a{margin:0}header button{margin-left:auto}}
 </style>
-<header><strong><b>∿</b> SOL Pulse</strong><a href="v79.html?v=800">7.9 · Selective</a><a href="archive.html?v=800">7.0–7.8 · Archive</a><button id="home">Workspaces</button></header>
-<main><small>8.0 &nbsp; / &nbsp; SOL CLASSIC &nbsp; / &nbsp; PAPER ONLY</small><h1>Lower leverage lab</h1>
-<p>100 accounts · $10 simulated margin per trade · Fresh results since first launch</p>
-<div id="health" role="status">Checking workstation…</div><div id="metrics"></div>
-<div class="line"><strong>By leverage</strong><small>Median net per account with closed trades</small></div>
+
+<style>
+#frames{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}#frames span{background:#142330;border-radius:6px;padding:4px 9px;font-size:12px}
+#families{display:flex;gap:12px;flex-wrap:wrap;color:#b6c6d7}#families b{margin-right:3px}
+nav button{padding:6px 10px}#stress button[aria-pressed=true]{color:#ffdda6;background:#392e1e;border-color:#74552d}
+@media(min-width:761px){summary,.labels{grid-template-columns:2.6fr 1.3fr .8fr .9fr 1fr 1fr 1fr 12px}}
+</style>
+<header><strong><b>∿</b> SOL Pulse</strong><a href="v80.html?v=810">8.0 · Baseline</a><a href="v79.html?v=810">7.9</a><a href="archive.html?v=810">Archive</a><button id="home">Workspaces</button></header>
+<main><small>8.1 &nbsp; / &nbsp; SOL CLASSIC &nbsp; / &nbsp; PAPER ONLY</small><h1>Entry lab</h1>
+<p>100 accounts · $10 simulated margin per trade · New results only</p>
+<div id="health" role="status">Checking workstation…</div><div id="frames"></div><div id="families"></div><div id="metrics"></div>
+<div class="line"><strong>By leverage</strong><small>Median net per account with closed trades · Select again to clear</small></div>
 <div id="overview"></div>
 <div class="line"><strong>Paper accounts</strong><small id="since"></small></div>
-<nav id="tabs"></nav><nav id="tiers"></nav>
-<p id="hint"></p><p>Acceptance counts verified signals with enough evidence. Stress shows net P&amp;L if every exit were $0.03 worse. Expand an account to compare against its unfiltered strategy and historical replay.</p>
-<div class="labels"><span>Account / strategy</span><span>Leverage / exit</span><span>Trades</span><span>Accepted</span><span>Net P&amp;L</span><span>Stress</span><span>Drawdown</span></div>
+<nav id="tiers"></nav><nav id="tabs"></nav>
+<div class="line"><small>Adverse exit per SOL</small><nav id="stress"></nav></div>
+<p id="hint"></p>
+<div class="labels"><span>Setup / last decision</span><span>Leverage / exit</span><span>Trades</span><span>Wins</span><span>Net</span><span id="cost">Stress</span><span>Drawdown</span></div>
 <section id="rows"></section>
-<footer>Results use verified 7.0 fills and 7.2 trade data, recalculated with modeled fees, latency and liquidation. Settlement can take several minutes. These tests share signals. Adding their results would double-count trades. The historical replay was used to select rules and is excluded from new P&amp;L.</footer></main>
-<script src="lower.js?v=800"></script></html>
+<footer>Open an account to compare all four exit costs. Net includes exploratory paper trades. The qualified subset includes only entries that passed the rolling test beforehand. Shared signals make results correlated. The cost scenarios use the same exit time and modeled fees. No real orders.</footer></main>
+<script src="entry.js?v=810"></script></html>

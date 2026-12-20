@@ -37,9 +37,10 @@
 #eth20 .edswitch{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}#eth20 .edswitch button{font-size:13px;flex:1;white-space:nowrap}#eth20 .edswitch [aria-pressed=true]{background:#8de5ca;color:#081922;font-weight:650}#eth20 #edinfo{font-size:14px;white-space:pre-line;line-height:1.7;color:#c2e3e0}#eth20 .edphase{font-size:13px;color:#8de5ca;margin-top:9px}#eth20 .edpair{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:970px){#eth20 .edgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#eth20{height:100dvh;border-radius:0}#eth20 .edbar{padding:12px}#eth20 .edwrap{padding:16px 14px 48px}#eth20 .edgrid{grid-template-columns:1fr}#eth20 button{padding:8px}#eth20 .edcard{padding:14px}}
+#eth20 .compare32{margin:14px 0 22px;min-width:0}#eth20 .filters32,#eth20 .sizes32{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0}#eth20 .filters32 label{color:#bfd2e3;font-size:14px}#eth20 .filters32 select,#eth20 .find32{min-width:0;max-width:100%;padding:9px;border:1px solid #34495d;background:#162334;color:white;border-radius:8px;font:inherit;font-size:16px}#eth20 .sizes32 button{font-size:14px;padding:7px 11px}#eth20 .sizes32 [aria-pressed=true]{background:#91e7cd;color:#132338}#eth20 .scroll32{max-height:60vh;overflow:auto;border:1px solid #314359;border-radius:12px;margin:9px 0;isolation:isolate}#eth20 .scroll32 table{border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:#eff5ff}#eth20 .scroll32 :is(th,td){padding:11px 12px;border-bottom:1px solid #293846;text-align:right}#eth20 .scroll32 th{background:#162334;position:sticky}#eth20 .scroll32 thead th{top:0;z-index:2;color:#c4d8ea}#eth20 .scroll32 th:first-child{left:0;text-align:left;z-index:1}#eth20 .scroll32 thead th:first-child{z-index:3}#eth20 .scroll32 small{display:block;color:#a9bed2;font-weight:400;max-width:130px;white-space:normal;font-size:12px}#eth20 .gain32{color:#87e5be}#eth20 .loss32{color:#ffa5a4}#eth20 .scroll32 tr:hover td{background:#17283a}#eth20 .count32{margin-top:12px}@media(max-width:600px){#eth20 .scroll32 :is(th,td){padding:9px 7px}#eth20 .scroll32 small{max-width:100px}#eth20 .filters32 select{flex:1}#eth20 .find32{width:100%}}
 </style>
 <div class="edbar"><h2 id="eth20-title">ETH Desk 3.1 <span class="edgroup">Paper</span></h2><div><button id="edreload" type="button">Refresh</button> <button id="edback" type="button">Back to HQ</button></div></div>
-<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div class="edswitch" role="group" aria-label="Account set"><button id="edold" aria-pressed="true">Original · A–J</button><button id="ednew" aria-pressed="false">ETH Market · MA–MJ</button><button id="edresearch" aria-pressed="false">Research · 108</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div><div hidden id="study31"></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
+<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div class="edswitch" role="group" aria-label="Account set"><button id="edold" aria-pressed="true">Original · A–J</button><button id="ednew" aria-pressed="false">ETH Market · MA–MJ</button><button id="edresearch" aria-pressed="false">Research · 108</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button><button id="edwin" aria-pressed="false">Winners</button></div><div hidden id="win32"></div><div hidden id="study31"></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
 </dialog>
 <script>
 (()=>{
@@ -93,35 +94,84 @@ function mountDesk3(root,local){
  return draw
 }
 
+function mountComparison(host,winners){
+ const sizes=[5,10,20,50,100,200,500,1000],fixedNames=['B.16-B','B.18-A','Delayed entry','Slippage test','Sweep reversal','Virtual basket','Trend reclaim','Hybrid','Full fixed','Proportional'],market=['Late basket','Late capped','Delay +3s','Delay +5s','First reversal','Adverse bounce','Trend reclaim','Confirmed turn','Full fixed','Tiered margin'],target=['First proportional','First stressed','Timed follower','Frozen turn','Turn stressed','Basket protection','Recovery','Late commitment'],family=['First sessions','Liquidation reversal','Order flow','Momentum','BTC lead','Lower leverage','Exit management','Session recovery','Selective turn','Combined evidence']
+ const safe=x=>Number.isFinite(x)?x:null,fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}),amount=x=>Number.isFinite(x)?fmt.format(x):'—',net=x=>'<span class="'+(x>0?'gain32':x<0?'loss32':'')+'">'+amount(x)+'</span>'
+ const q=k=>host.querySelector('.'+k+'32')
+ host.innerHTML=`<div class="compare32"><h3>${winners?'Winners · realized after fees':'Compare all accounts'}</h3>
+ <p class="totals32"></p><div class="filters32"><select class="set32" aria-label="Account family"><option value="">All families</option><option>BTC lead</option><option>Acceleration</option><option>Original</option><option>ETH Market</option><option>Research</option></select><select class="sort32" aria-label="Sort accounts"><option value="p">Highest net</option><option value="x">Without best 3</option><option value="n">Most closes</option><option value="id">Account ID</option></select><input type="search" class="find32" placeholder="ID or strategy" aria-label="Find accounts"></div>
+ ${winners?'<div class="filters32"><label><input type="checkbox" class="trim32"> Still positive without best 3</label><label><input type="checkbox" class="min32"> 10+ closes</label></div>':'<div class="sizes32" role="group" aria-label="Margin per trade"></div><p class="hint32"></p>'}
+ <p class="count32" aria-live="polite"></p><div class="scroll32" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+ <p>Realized PnL includes modeled costs and excludes open positions. Best 3 removes each account’s three largest positive settled baskets. A dash means insufficient data. Accounts can share trades and start at different times.</p></div>`
+ let current=null,size=5
+ if(!winners)for(const n of [...sizes,0]){
+  const b=document.createElement('button');b.type='button';b.textContent=n?'$'+n:'All sizes';b.value=n
+  b.onclick=()=>{size=n;render()};q('sizes').append(b)
+ }
+ function parse(v){
+  const rows=[]
+  for(const [group,list,names] of [['Original',v.accounts,fixedNames],['ETH Market',v.autonomous?.accounts,market]]){
+   for(const z of list||[]){
+    if(!/^(M)?[A-J]$/.test(z.id))continue
+    const i=z.id.slice(-1).charCodeAt(0)-65
+    rows.push({group,id:z.id,name:names[i],p:safe(z.realized),f:safe(z.fees),w:safe(z.wins),n:safe(z.closed),dd:safe(z.dd),l:safe(z.bust),x:safe(z.ex3),o:(safe(z.open)||0)+(safe(z.pending)||0),fixed:i!==9})
+   }
+  }
+  if(v.v3?.packed){
+   const d=new DataView(Uint8Array.from(atob(v.v3.packed),c=>c.charCodeAt(0)).buffer)
+   if(d.byteLength===5616)for(let j=0;j<108;j++){
+    const a=Array.from({length:13},(_,k)=>d.getInt32(4*(13*j+k),true)),i=j-7,g=Math.floor((i-1)/10),id=i<=0?'KLMNOPQR'[j]:'X'+String(i).padStart(3,'0')
+    const name=i<=0?target[j]:family[g]+(g===4?' · '+[50,100,250,500,750][(i-1)%5]+'×':'')
+    rows.push({group:g===4?'BTC lead':'Research',id,name,n:a[0],w:a[1],p:a[2]/100,f:a[3]/100,dd:a[4]/100,o:a[5],x:a[7]===-2147483648?null:a[7]/100,l:a[10],fixed:i<=0?'MNOR'.includes(id):![0,7].includes(g)&&i!==100&&i!==67})
+   }
+  }
+  for(let i=0;i<3;i++){
+   const a=v.study?.rows?.[i]
+   rows.push({group:'Acceleration',name:'Acceleration · '+(i+1)+'s',id:'F'+(i+1),n:a?.[0],w:a?.[1],p:safe(a?.[2]),f:safe(a?.[3]),x:a?.[0]>3?safe(a[4]):null,dd:safe(a?.[5]),l:a?.[6],o:a?.[7],fixed:true,waiting:!a})
+  }
+  return rows
+ }
+ function render(){
+  if(!current)return
+  const rows=parse(current),live=rows.filter(r=>!r.waiting),positive=live.filter(r=>r.n>0&&r.p>0),survive=positive.filter(r=>r.x>0)
+  q('totals').textContent=live.length+' reporting · '+positive.length+' profitable · '+survive.length+' positive without best 3 · '+live.filter(r=>!r.n).length+' without closes'
+  const search=q('find').value.trim().toLowerCase(),group=q('set').value,k=q('sort').value
+  const list=(winners?positive:rows).filter(r=>(!group||group===r.group||group==='Research'&&r.group==='BTC lead')&&(!winners||(!q('trim').checked||r.x>0)&&(!q('min').checked||r.n>=10))&&(r.id+' '+r.name).toLowerCase().includes(search))
+  list.sort((a,b)=>(k==='id'?0:(b[k]??-Infinity)-(a[k]??-Infinity))||a.id.localeCompare(b.id))
+  const chosen=winners?[]:size===0?sizes.slice(1):size===5?[]:[size]
+  if(!winners){
+   for(const b of q('sizes').children)b.setAttribute('aria-pressed',String(+b.value===size))
+   q('hint').textContent=(size===5?'Recorded margins shown. ':size===0||size>100?'Above $100 exceeds the paper cap. $1,000 leaves no cash for fees. ':'')+'Estimates reuse fixed $5 fills, scale proportional costs and retain the network charge. Variable sizing and partial exits show actuals only. No settings change.'
+  }
+  q('count').textContent=list.length+' '+(winners?'winners':'accounts')+' shown · Scroll across for details'
+  host.querySelector('thead').innerHTML='<tr>'+['Account','Actual net',...chosen.map(n=>'$'+n+' est.'),'Wins / closes','Win rate','Excl. best 3','Costs','Drawdown','Liquidations','Busy'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr>'
+  host.querySelector('tbody').innerHTML=list.map(r=>{
+   const c=.0012*r.n,values=[net(r.p),...chosen.map(n=>!r.fixed?'Actual only':!r.n?'—':net((r.p+c)*n/5-c)),r.n==null?'—':r.w+' / '+r.n,r.n?(100*r.w/r.n).toFixed(1)+'%':'—',net(r.x),amount(r.f),amount(r.dd),r.l??'—',r.o??'—']
+   return '<tr><th scope="row">'+r.id+'<small>'+(r.waiting?'Awaiting 3.1':r.name)+'</small></th>'+values.map(t=>'<td>'+t+'</td>').join('')+'</tr>'
+  }).join('')||'<tr><td colspan="9">No matching accounts with these filters.</td></tr>'
+ }
+ for(const e of host.querySelectorAll('input,select'))e.oninput=render
+ return v=>{current=v;if(v)render();else{host.querySelector('tbody').replaceChildren();q('totals').textContent=q('count').textContent=''}}
+}
+
 function mount31(host){
  host.innerHTML=`<style>
  .lab31{color:#e6edf7;line-height:1.55;margin:14px 0;font-size:14px}.lab31 .box31{border:1px solid #31445a;border-radius:14px;background:#121e2d;padding:16px;margin:10px 0;min-width:0}.lab31 .grid31{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:9px}.lab31 select{background:#192a3b;color:#e7eff7;border:1px solid #465870;border-radius:8px;padding:9px;max-width:100%;font-size:16px}.lab31 .stat31{font:600 25px/1.7 system-ui;font-variant-numeric:tabular-nums}.lab31 .sub31{font-size:13px;color:#acbdd1}.lab31 .warn31{color:#ffd289}.lab31 .bar31{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.lab31 .bar31 button{min-height:42px;border-radius:9px;border:1px solid #344a61;background:#1a2739;color:#e6eef8;padding:7px 12px}.lab31 .bar31 button[aria-pressed=true],#eth20 .lab31 button[aria-pressed=true]{background:#91e7cd;color:#12232b}
  </style><div class="lab31"><div class="sub31">ETH DESK 3.1 · PAPER ONLY</div><h3>BTC acceleration · 50× ETH</h3><div id="health31"></div><div class="grid31" id="tests31"></div>
  <details><summary>What triggers these accounts?</summary>BTC moves at least 8 basis points in 30 seconds and leads ETH by more than 2. ETH follows in the same direction and moves at least 2 basis points in 5 seconds, with at least 50% aligned net taker flow. The three $1,000 accounts test $5 margin, 0.5 bp per-side slippage and different order delays. Busy accounts can skip signals. Each account uses X041 exits and loss limits.</details>
- <div class="box31"><h3>Size simulator</h3><div class="bar31"><label>Account <select id="pick31"></select></label><span id="risk31"></span></div><div class="bar31" id="buttons31" style="margin-top:12px"></div><div id="estimate31" aria-live="polite"></div><div class="sub31">Same closed fills at a different margin. Fixed network charge retained. This estimate ignores new risk limits, liquidity and changes to execution. Live paper settings stay unchanged.</div></div>
+ <div id="all32"></div>
  <h3>Execution replay · X041–X050</h3><div class="box31" id="audit31"></div><h3>Where gains and losses occur</h3><div class="bar31"><select aria-label="Pattern sample" id="scope31"><option value="B">BTC lead · X041–X050</option><option value="F">Acceleration · F1</option></select></div><div id="patterns31"></div><p>Closed trades since 3.1. Categories overlap. Shared trades across accounts can reflect one market move. Strong BTC means at least 8 bp. Aligned flow means at least 50%.</p></div>`
- const $=k=>host.querySelector('#'+k+'31'),cash=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'}),pnl=n=>'<span style="color:'+(n<0?'#ffa69e':n>0?'#96edd1':'inherit')+'">'+cash(n)+'</span>',pick=$('pick')
- let size=5,last=null
- for(let i=0;i<10;i++)pick.add(new Option('X0'+(41+i),'X0'+(41+i)))
- for(let i=1;i<=3;i++)pick.add(new Option('F'+i,'F'+i))
- for(const v of [5,10,20,50,100,200,500,1000]){
-  const b=document.createElement('button');b.type='button';b.textContent='$'+v;b.value=v;b.onclick=()=>{size=v;paint(last)};$('buttons').append(b)
- }
- pick.onchange=$('scope').onchange=()=>paint(last)
+ const $=k=>host.querySelector('#'+k+'31'),cash=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'}),pnl=n=>'<span style="color:'+(n<0?'#ffa69e':n>0?'#96edd1':'inherit')+'">'+cash(n)+'</span>'
+ const board=mountComparison(el('all32'),false)
+ let last=null
+ $('scope').onchange=()=>paint(last)
  function paint(v){
-  last=v
-  if(!v){for(const k of ['health','tests','estimate','audit','patterns','risk'])$(k).replaceChildren();return}
+  last=v;board(v)
+  if(!v){for(const k of ['health','tests','audit','patterns'])$(k).replaceChildren();return}
   const s=v.study,r=s?.rows||[],stale=Date.now()/1000-v.now>120
   $('health').textContent=(stale?'Stale snapshot · ':'')+(!s?'Waiting for the 3.1 workstation. Size estimates for X041–X050 are available with 3.0.1.':(s.error||'Recording locally')+' · '+(s.events||0).toLocaleString()+' events · '+(s.signals||0)+' qualifying updates · '+s.dropped+' dropped · '+s.queue+' queued'+(s.last?' · '+new Date(s.last*1000).toLocaleTimeString():''))
   $('health').className=stale||!s||s.error||s.dropped||v.now-s.last>30?'warn31':'sub31'
   $('tests').innerHTML=r.map(([n,w,p,f,x,dd,l,o,g,d,m],i)=>`<div class="box31"><b>F${i+1} · ${i+1}s delay</b> · ${o?'Busy':'Flat'}<div class="stat31">${pnl(p)}</div><div class="sub31">${w}/${n} wins · ${l} liquidations · ${m} missed<br>Costs included ${cash(f)}<br>Excluding best 3 ${n>3?pnl(x):'—'}<br>Drawdown ${cash(dd)} · ${g}/${d} green UTC days with closes</div></div>`).join('')
-  const f=pick.value[0]==='F',i=pick.selectedIndex,L=f?50:[50,100,250,500,750][i%5]
-  let row=f?r[i-10]:v.research?.rows?.[48+i]
-  if(!f&&v.v3?.packed){const b=atob(v.v3.packed),d=new DataView(Uint8Array.from(b,c=>c.charCodeAt(0)).buffer);row=[0,1,2,3].map(j=>d.getInt32(4*(13*(48+i)+j),true))}
-  for(const b of $('buttons').children)b.setAttribute('aria-pressed',String(+b.value===size))
-  $('risk').textContent=L+'× · '+cash(size*L)+' exposure'
-  const n=row?.[0]||0,c=.0012*n,k=size/5,p=row?.[2]/(f?1:100),fees=row?.[3]/(f?1:100)
-  $('estimate').innerHTML=(size>100?'<div class="warn31">'+(size===1000?'Starting cash cannot cover margin plus fees.':'Above the $100 paper cap.')+'</div>':'')+(n?`<div class="stat31">${pnl((p+c)*k-c)}</div>${size===5?'Recorded':'Illustrative'} net · ${n} closes · ${cash((fees-c)*k+c)} costs included`:'No closes available')
   const a=s?.check
   $('audit').textContent=a?`${a[0]} checked · ${a[1]} mismatches · ${cash(a[2])} live minus replay · ${a[3]} unmatched · ${a[4]} awaiting comparison · ${s.gaps} interruptions. ${s.why||''} Checks accepted orders against recorded quotes, fills, exits and costs. Missing events reduce coverage.`:'Waiting for the local recorder.'
   const labels={long:'Long',short:'Short',strong:'Strong BTC',moderate:'Smaller BTC move',aligned:'Aligned flow',weak:'Other flow',quiet:'Quiet',normal:'Normal',fast:'Fast'}
@@ -133,6 +183,8 @@ function mount31(host){
  return paint
 }
 
+ const winners32=mountComparison(el('win32'),true)
+ el('edwin').onclick=()=>choose('win')
  const paint31=mount31(el('study31'))
  el('edstudy').onclick=()=>choose('study')
  const researchPanel=el('r3hq'),paint3=mountDesk3(researchPanel,false)
@@ -143,12 +195,13 @@ function mount31(host){
  const mdesc=['Signals 7–14','Signals 7–11','Signals 7–11 · +3s','Signals 7–11 · +5s · 1 bp/side','First signal only','First add ≥3 bp underwater','First add ≥3 bp ahead','First add with ≥1.5 bp rebound','All signals · $5 each','All signals · $1 to $20']
  function choose(m){
   el('study31').hidden=m!=='study';el('edstudy').setAttribute('aria-pressed',String(m==='study'))
+  el('win32').hidden=m!=='win';el('edwin').setAttribute('aria-pressed',String(m==='win'))
   researchMode=m==='research'
   marketMode=m===true
   researchPanel.hidden=!researchMode
   el('edresearch').setAttribute('aria-pressed',String(researchMode))
-  el('edinfo').hidden=el('edaccounts').hidden=researchMode||m==="study"
-  el('edaccounts').nextElementSibling.hidden=researchMode||m==="study"
+  el('edinfo').hidden=el('edaccounts').hidden=researchMode||m==="study"||m==="win"
+  el('edaccounts').nextElementSibling.hidden=researchMode||m==="study"||m==="win"
  
   el('edold').setAttribute('aria-pressed',String(!m));el('ednew').setAttribute('aria-pressed',String(marketMode))
   if(last)draw(last)
@@ -156,6 +209,7 @@ function mount31(host){
  el('edold').onclick=()=>choose(false);el('ednew').onclick=()=>choose(true)
  function draw(v){
   last=v
+  if(!el('win32').hidden){el('edprice').textContent=money(v.price);winners32(v);return}
   if(!el('study31').hidden){el('edprice').textContent=money(v.price);paint31(v);return}
   if(researchMode){el('edprice').textContent=money(v.price);paint3(v.v3?{...v.v3,stale:Date.now()/1000-v.now>120}:null);return}
   const m=v.autonomous,info=el('edinfo'),bp=x=>Number.isFinite(x)?x.toFixed(1)+' bp':'…'
@@ -187,7 +241,7 @@ function mount31(host){
    if(expanded.includes('ed-'+id))box.querySelector('details').open=true
   }
  }
- function clear(){last=null;paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
+ function clear(){last=null;winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
  async function sync(){
   if(!dlg.open||loading||document.hidden)return
   const g=generation;loading=true
@@ -199,7 +253,7 @@ function mount31(host){
    let v=rows[0].snapshot,t=new Date(rows[0].received_at),late=Date.now()-t>120000||Date.now()/1000-v.now>120
    if(!v?.accounts?.length){clear();health.textContent='Waiting for the workstation';return}
    health.className=late?'edwarn':''
-   health.textContent=(late?'Stale · last report ':'Synced ')+t.toLocaleString()+' · '+(v.accounts.length+(v.autonomous?.accounts?.length||0)+(v.v3?.packed?108:0))+' accounts'+(v.study?.rows?' + 3 forward tests':'')
+   health.textContent=(v.v3?.feed?.version?'Worker '+v.v3.feed.version+' · ':'')+(late?'Stale · last report ':'Synced ')+t.toLocaleString()+' · '+(v.accounts.length+(v.autonomous?.accounts?.length||0)+(v.v3?.packed?108:0))+' accounts'+(v.study?.rows?' + 3 forward tests':'')+(v.v3?' · '+v.v3.gaps+' interruptions':'')
    draw(v)
   }catch{if(g===generation){clear();health.className='edwarn';health.textContent='Cannot read the workstation summary. Refresh HQ and check your session.'}}
   finally{if(g===generation)loading=false}

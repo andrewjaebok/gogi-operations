@@ -17,7 +17,7 @@ header a+a{margin-left:0}nav{margin:9px 0}summary span{overflow-wrap:anywhere}h2
 nav button{padding:6px 10px}#stress button[aria-pressed=true]{color:#ffdda6;background:#392e1e;border-color:#74552d}
 @media(min-width:761px){summary,.labels{grid-template-columns:2.6fr 1.3fr .8fr .9fr 1fr 1fr 1fr 12px}}
 </style>
-<div style="position:sticky;top:0;z-index:1000;background:#090f17;padding:8px 0;border-bottom:1px solid #243043"><a id="back90" style="display:inline-block;padding:9px 16px;border-radius:9px;background:#76e6c7;color:#092025;font:700 14px system-ui;text-decoration:none" href="./?v=901">← Back to SOL Pulse 9.0</a></div><header><strong><b>∿</b> SOL Pulse</strong><a href="v80.html?v=901">8.0 · Baseline</a><a href="v79.html?v=901">7.9</a><a href="archive.html?v=901">Archive</a><button id="home">Workspaces</button></header>
+<div style="position:sticky;top:0;z-index:1000;background:#090f17;padding:8px 0;border-bottom:1px solid #243043"><a id="back90" style="display:inline-block;padding:9px 16px;border-radius:9px;background:#76e6c7;color:#092025;font:700 14px system-ui;text-decoration:none" href="./?v=902">← Back to SOL Pulse 9.0</a></div><header><strong><b>∿</b> SOL Pulse</strong><a href="v80.html?v=902">8.0 · Baseline</a><a href="v79.html?v=902">7.9</a><a href="archive.html?v=902">Archive</a><button id="home">Workspaces</button></header>
 <main><small>8.2 &nbsp; / &nbsp; SOL CLASSIC &nbsp; / &nbsp; PAPER ONLY</small><h1>Entry &amp; lifecycle lab</h1>
 <style>
 #sizeBar[hidden]{display:none}#sizeBar{background:#111f2d;border:1px solid #2b4051;border-radius:12px;padding:14px;margin:12px 0;color:#eff5fc}
@@ -26,7 +26,16 @@ nav button{padding:6px 10px}#stress button[aria-pressed=true]{color:#ffdda6;back
 #sizeBar button[aria-pressed=true]{background:#76e6c7;color:#092025;border-color:#76e6c7}
 #sizeBar input{width:104px;cursor:text}#sizeBar label{display:flex;align-items:center;gap:6px;color:#b5c8db;font:13px system-ui}
 #sizeHint{font:13px/1.5 system-ui;color:#b5c8db}
-</style><div id="sizeBar"><span style="font-weight:650">Trade amount · USD</span><div class="choices"><label>Custom $ <input type=number step=any min=.01 max=100000000 required id=amount value=10></label></div><div id=sizeHint aria-live=polite></div></div><script src="size.js?v=901"></script>
+#sizeBar .choices{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) auto;gap:6px}
+#sizeBar .choices button{width:100%;padding:10px 0;font-size:14px}
+#sizeBar .choices label{justify-content:center}
+@media(max-width:940px){#sizeBar .choices{grid-template-columns:repeat(4,minmax(0,1fr))}#sizeBar .choices label{flex-direction:column;gap:1px;font-size:11px}#sizeBar .choices input{max-width:100%;min-width:0;padding:4px;font-size:14px}}
+@media(max-width:420px){#sizeBar{padding:9px}#sizeBar .choices{gap:4px}#sizeBar .choices button{font-size:13px}}
+#spBudget{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;border-top:1px solid #32475c;padding-top:10px}
+#sizeBar #fundAll{color:#81eed2;border-color:#549989;font-size:13px}
+#sizeBar #fundAll[hidden]{display:none}
+#spCoverage{font:13px/1.45 system-ui;color:#ffc88f}
+</style><div id="sizeBar"><span style="font-weight:650">Trade amount · USD</span> <span style="color:#76e6c7" id="currentSize"></span><div class="choices"><label>Custom $ <input type=number step=any min=.01 max=100000000 required id=amount value=10></label></div><div id=sizeHint aria-live=polite></div></div><script src="size.js?v=902"></script>
 <div id="health" role="status">Checking workstation…</div><div id="frames"></div><div id="families"></div><div id="metrics"></div>
 <style>
 #view{border-bottom:1px solid #253346;padding:8px 0 14px;margin-bottom:18px}
@@ -47,4 +56,4 @@ nav button{padding:6px 10px}#stress button[aria-pressed=true]{color:#ffdda6;back
 <div class="labels"><span>Setup / last decision</span><span>Leverage / exit</span><span>Trades</span><span>Wins</span><span>Net</span><span id="cost">Stress</span><span>Drawdown</span></div>
 <section id="rows"></section>
 </section><footer>Open an account to compare all four exit costs. Net includes exploratory paper trades. The qualified subset includes only entries that passed the rolling test beforehand. Shared signals make results correlated. The cost scenarios use the same exit time and modeled fees. No real orders.</footer></main>
-<script src="life.js?v=901"></script><script src="entry.js?v=901"></script></html>
+<script src="life.js?v=902"></script><script src="entry.js?v=902"></script></html>

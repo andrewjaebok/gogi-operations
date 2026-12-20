@@ -5,6 +5,40 @@ const title=t=>'<h2>'+esc(t)+'</h2>',note=t=>'<p>'+esc(t)+'</p>',cards=(...a)=>'
 const select=(id,k,a,v)=>'<label>'+k+'<select id="'+id+'">'+a.map(([x,y])=>'<option value="'+x+'" '+(x===v?'selected':'')+'>'+y+'</option>').join('')+'</select></label>',pairs=a=>a.map((x,i)=>[i,x]),input=(id,k,v,a)=>'<label>'+k+'<input required type=number step=any min=.01 max=100000000 id="'+id+'" value="'+v+'" list="'+id+'list"><datalist id="'+id+'list">'+a.map(x=>'<option value="'+x+'">').join('')+'</datalist></label>';
 $('options').innerHTML=input('balance','Starting balance $',1000,[100,500,1000,5000,10000])+select('mode','Size rule',[['fixed','Fixed margin'],['pct','% of equity'],['risk','Equal risk']], 'fixed')+input('pct','Equity %',1,[1,2,5,10])+select('withdraw','Profits',pairs(['Retain','Withdraw']),0)+select('L','Leverage',levels.map(x=>[x,x+'×']),100)+select('family','Setup',[[-1,'All families'],...pairs(strategies)],-1)+select('policy','Exit',pairs(exits),0)+select('delay','Entry delay',[.5,1,2,3,5,10].map(x=>[x,x+'s']),2)+select('pull','Pullback',[0,.5,1,2,3,5].map(x=>[x,x+' bp']),0)+select('reverse','Direction',pairs(['Original','Reverse']),0)+select('extra','Execution',[[0,'Model'],[1,'+1 bp / side'],[3,'+3 bp / side'],[-1,'Paired fills']],0)+'<button>Apply</button>';
 $('pct').max=100;
+$('sizeBar').insertAdjacentHTML('beforeend','<div id="spBudget"><button type="button" id="fundAll" hidden>Cover all setups</button><span id="spCoverage" aria-live="polite"></span></div>');
+$('spBudget').prepend($('balance').parentElement);
+$('balance').setAttribute('form','options');
+$('balance').onchange=()=>render();
+$('balance').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};
+$('fundAll').onclick=()=>{$('balance').value=$('fundAll').value;render()};
+// Independent fixed-size fills. Track each committed margin until its simulated exit.
+function independent(o){
+ let net=0,need=0,settled=0,open=[],n=0;
+ for(const e of events){
+  if(o.family!==-1&&o.family!==e.f)continue;
+  const z=replay(e,o.L,o.delay,o.policy,o.reverse,o.pull,o.extra,o.amount,o.cal);
+  if(!z)continue;
+  open=open.filter(a=>{if(a.e.t+a.end>e.t)return true;settled+=o.withdraw?Math.min(0,a.net):a.net;return false});
+  open.push(z);need=Math.max(need,open.length*o.amount-settled);net+=z.net;n++
+ }
+ return {n,net,need:Math.ceil(need*100)/100}
+}
+function coverage(o,r){
+ const button=$('fundAll'),msg=$('spCoverage');
+ button.hidden=true;msg.textContent='';
+ if(!events.length)return;
+ let need=0,skips=r.skips;
+ if(tab===1){
+  skips=0;
+  for(const L of levels)for(let family=0;family<4;family++){
+   const a={...o,L,family};skips+=portfolio(events,a).skips;
+   if(o.mode==='fixed')need=Math.max(need,independent(a).need)
+  }
+ }else if(o.mode==='fixed')need=independent(o).need;
+ msg.textContent=skips?skips+' skipped for insufficient margin'+(tab===1?' across 36 scenarios.':'.'):'No skips for insufficient margin.';
+ if(skips&&need>o.balance&&need<=1e8){button.hidden=false;button.value=need;button.textContent='Cover all setups · '+usd(need)+' balance'}
+}
+
 let d,prev,events=[],tab=0,chosen=null,query='',all=false,study=0,oldSeen,seen,err='',busy=false;
 function opts(){
  const o={};for(let k of ['amount','balance','pct','L','family','policy','delay','pull','reverse','withdraw','extra'])o[k]=k==='amount'?window.sizePreview.amount:Number($(k).value);
@@ -29,15 +63,18 @@ function overview(r){
 function accounts(o){
  let a=title('9.0  /  independent paper scenarios')+note('Each cell starts with its own balance. The same market move can appear in multiple rows.');
  if(events.length){
- const grid=levels.flatMap(L=>strategies.map((k,family)=>[L+'×',k,...metrics(portfolio(events,{...o,L,family}))]));
- a+=note(grid.filter(row=>row[2]>0).length+' / 36 combinations have a completed replay with these settings. Counts share underlying setups.')+table('Leverage|Setup|'+cols,grid)
+ const grid=levels.flatMap(L=>strategies.map((k,family)=>{
+ const c={...o,L,family},m=metrics(portfolio(events,c)),all=o.mode==='fixed'?independent(c):null;
+ return [L+'×',k,m[0],m[1],...(all?[all.n?color(all.net):'—',all.n]:[]),...m.slice(2)]
+ }));
+ a+=note(grid.filter(row=>row[2]>0).length+' / 36 combinations have a completed replay with these settings. Counts share underlying setups.')+table('Leverage|Setup|'+(o.mode==='fixed'?'Closed|Account net|All fills net|All fills|Max DD|Wins|No capital|No fill':cols),grid)
  }
  a+=title('8.2  /  quick projection at '+usd(o.amount)+' margin')+note('Scales the recorded $10 results linearly. Only the dollar amount applies here. No execution or balance replay.');
  if(!prev)return a+note('No 8.2 snapshot available.');
  return a+table('Account|Leverage|Setup|Tier|Closed|Win rate|Original net|Projected net|Projected DD',prev.rules.map(([f,l,k],i)=>{let s=prev.stats[i+1];return ['#'+(i+1),l+'×',strategies[f],['Moderate','Selective','Strict','Elite','Extreme'][k],s?.n||0,s?.n?rate(s.w,s.n):'—',s?.n?color(s.cost[0]):'—',s?.n?color(s.cost[0]*o.amount/10):'—',s?.n?usd(s.dd*o.amount/10):'—']}).sort((a,b)=>parseInt(a[1])-parseInt(b[1])))
 }
 function simulator(o,r){
- return title('Portfolio  /  settled equity including withdrawals')+cards(['Net',color(r.net)],['Available at end',usd(r.cash)],['Withdrawn',usd(r.paid)],['Lowest retained equity',usd(r.trough)],['Max drawdown',usd(r.dd)],['At high water',r.dd?r.recovered?'Recovered':'Below peak':'No drop'])+chart(r.curve)+note('Open positions reserve margin at signal time. Equity uses settled trades. '+(r.ruin?'Balance depleted. ':'')+r.skips+' skipped for capital • '+r.missed+' missing fills. Break-even uses the latest signal quote held at constant relative spread for a long.')+title('Fixed margin comparison')+table('Margin|Exposure|Break-even bp|'+cols,[...new Set([...sizes,o.amount])].sort((a,b)=>a-b).map(amount=>[usd(amount),usd(amount*o.L),breakEven(o.L,events.at(-1).path[0],amount,o.extra,o.cal),...metrics(portfolio(events,{...o,amount,mode:'fixed'}))]))+title('Account rules')+table('Rule|'+cols,['fixed','pct','risk'].flatMap((mode,i)=>[false,true].map(withdraw=>[['Fixed','Percent','Equal risk'][i]+(withdraw?' · withdraw':' · retain'),...metrics(portfolio(events,{...o,mode,withdraw}))])))
+ return title('Portfolio  /  settled equity including withdrawals')+cards(['Net',color(r.net)],['Available at end',usd(r.cash)],['Withdrawn',usd(r.paid)],['Lowest retained equity',usd(r.trough)],['Max drawdown',usd(r.dd)],['At high water',r.dd?r.recovered?'Recovered':'Below peak':'No drop'])+chart(r.curve)+note('Open positions reserve margin at signal time. Equity uses settled trades. '+(r.ruin?'Balance depleted. ':'')+r.skips+' skipped for capital • '+r.missed+' missing fills. Break-even uses the latest signal quote held at constant relative spread for a long.')+title('Fixed margin comparison')+table('Margin|All fills net|Account net|Closed|No capital|Exposure|Break-even bp|Max DD|Wins|No fill',[...new Set([...sizes,o.amount])].sort((a,b)=>a-b).map(amount=>{const c={...o,amount,mode:'fixed'},a=independent(c),m=metrics(portfolio(events,c));return [usd(amount),a.n?color(a.net):'—',m[1],m[0],m[4],usd(amount*o.L),breakEven(o.L,events.at(-1).path[0],amount,o.extra,o.cal),m[2],m[3],m[5]]}))+title('Account rules')+table('Rule|'+cols,['fixed','pct','risk'].flatMap((mode,i)=>[false,true].map(withdraw=>[['Fixed','Percent','Equal risk'][i]+(withdraw?' · withdraw':' · retain'),...metrics(portfolio(events,{...o,mode,withdraw}))])))
 }
 function trades(r){
  let wins=r.done.filter(z=>z.net>0),loss=r.done.filter(z=>z.net<0);
@@ -80,11 +117,16 @@ function render(){
 
  const o=opts(),v=$('view');
  $('brief').textContent='Edit replay  ·  '+(o.mode==='pct'?o.pct+'% equity':usd(o.amount)+(o.mode==='risk'?' risk':' margin'))+'  /  '+usd(o.balance)+' balance  /  '+o.L+'×  /  '+(strategies[o.family]||'All setups')+'  /  '+exits[o.policy]+'  /  '+o.delay+'s'+(o.reverse?' · reversed':'')+'  /  '+$('extra').selectedOptions[0].text;
- if(tab===6){v.innerHTML=title('Historical workspaces')+note('Existing workers and records stay separate. Each dashboard reads its own original results.')+[['v82','8.2 · Lifecycle'],['v80','8.0 · Lower leverage'],['v79','7.9 · Selective'],['archive','7.0 – 7.8 · Classic, research & exits']].map(([p,k])=>'<a href="'+p+'.html?v=901">'+k+' ↗</a>').join('');return}
+ if(tab===6){v.innerHTML=title('Historical workspaces')+note('Existing workers and records stay separate. Each dashboard reads its own original results.')+[['v82','8.2 · Lifecycle'],['v80','8.0 · Lower leverage'],['v79','7.9 · Selective'],['archive','7.0 – 7.8 · Classic, research & exits']].map(([p,k])=>'<a href="'+p+'.html?v=902">'+k+' ↗</a>').join('');return}
  if(tab===5){v.innerHTML=d?research():note('Research will appear after the 9.0 worker syncs.');return}
+ $('fundAll').hidden=true;$('spCoverage').textContent='';
  if(!$('options').checkValidity()||($('extra').value==='-1'&&!o.cal)){v.innerHTML=note('Check the sizing inputs. Paired fills require valid local Jupiter rows.');$('settings').open=true;return}
  const r=portfolio(events,o);
- v.innerHTML=note('Replay window · '+events.length+' recent resolved setups'+(events.length?' from '+stamp(events[0].t)+' to '+stamp(events.at(-1).t):'')+' • Full 9.0 history stays on the workstation.')+(tab===0?overview(r):tab===1?accounts(o):!events.length?note('Waiting for completed 9.0 paths. Existing results are under Accounts and Archive.'):tab===2?trades(r):tab===3?lifecycle(r):simulator(o,r));
+ coverage(o,r);
+ const all=o.mode==='fixed'&&events.length&&tab!==1?independent(o):null;
+ const info=all&&r.skips?cards(['Account net · '+r.done.length+' fills',r.done.length?color(r.net):'—'],['All fills net · '+all.n+' fills',all.n?color(all.net):'—']):'';
+
+ v.innerHTML=info+(o.mode==='fixed'&&events.length&&(tab===1||r.skips||tab===4)?note('Account net respects available capital. All fills net replays every fill independently at the chosen margin, including trades the account could not fund.'): '')+note('Replay window · '+events.length+' recent resolved setups'+(events.length?' from '+stamp(events[0].t)+' to '+stamp(events.at(-1).t):'')+' • Full 9.0 history stays on the workstation.')+(tab===0?overview(r):tab===1?accounts(o):!events.length?note('Waiting for completed 9.0 paths. Existing results are under Accounts and Archive.'):tab===2?trades(r):tab===3?lifecycle(r):simulator(o,r));
  if($('find')){$('find').oninput=e=>{query=e.target.value;matches(r)};matches(r)}
 }
 document.addEventListener('click',e=>{let b=e.target.dataset;if(b.tab!=null)tab=+b.tab;else if(b.id!=null){chosen=+b.id;tab=3}else if(e.target.id==='toggle')all=!all;else return;render();window.scrollTo(0,0)});

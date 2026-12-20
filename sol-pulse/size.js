@@ -5,8 +5,9 @@
  try{const last=Number(sessionStorage.getItem(key));if(valid(last))amount=last}catch{}
  function describe(mode,tab){
   const usd='$'+amount.toLocaleString('en-US',{maximumFractionDigits:2});
+  document.getElementById('currentSize').textContent=' / '+usd+(mode===undefined?' projection':mode==='pct'?' preset':mode==='risk'?' risk':' margin');
   hint.textContent=mode===undefined?(amount===10?'Original $10 paper results.':'Linear projection at '+usd+' per trade. Net, stress and drawdown scale from $10.')+' Recorded trades and active accounts stay at $10.':
-  (mode==='pct'?'Using % of equity. Choose an amount to switch to fixed margin.':mode==='risk'?usd+' risk budget at a 10 bp adverse move. Choose an amount to switch to fixed margin.':usd+' fixed margin per replay. Change starting balance in Edit replay.')+(tab===1?' 8.2 uses the dollar amount for a linear projection.':'')+' Preview only.'
+  (mode==='pct'?'Using % of equity. Choose an amount to switch to fixed margin.':mode==='risk'?usd+' risk budget at a 10 bp adverse move. Choose an amount to switch to fixed margin.':usd+' fixed margin per replay. ')+(tab===1?' 8.2 uses the dollar amount for a linear projection.':'')+' Preview only.'
  }
  function update(v){
   if(!valid(v)){input.reportValidity();input.value=amount;return}

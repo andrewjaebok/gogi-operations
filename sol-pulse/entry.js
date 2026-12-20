@@ -18,6 +18,7 @@ buttons('overview',levels,x=>lev=lev===x?0:x);
 buttons('stress',levelsCost.slice(1),(x,i)=>stress=i+1);
 const safe=x=>String(x).replace(/[^a-zA-Z0-9 .-]/g,'');
 function render(){
+ renderLife(data,names,levels,cash,color);
  const stats=data?.stats||{},list=Object.values(stats),opened=new Set([...document.querySelectorAll('details[open]')].map(x=>x.id));
  el('since').textContent=data?'Since '+date(data.since)+' · '+data.scans+' scans · '+data.gaps+' gap resets':'Waiting for first sync';
  el('frames').innerHTML=[1,5,60,300,600,900,3600].map((h,i)=>'<span class="'+(!data?'':data.ready.includes(h)?'up':'down')+'">'+['1s','5s','1m','5m','10m','15m','1h'][i]+(!data?' —':data.ready.includes(h)?' ✓':' warming')+'</span>').join('');
@@ -43,7 +44,7 @@ function render(){
  ${s?`<p>${s.seen} setups · ${s.skip} rejected · ${s.missing} missing inputs · ${s.invalid} interrupted · ${s.nofill} missed pullbacks</p>
  Next timing · ${s.dip?'Wait for pullback':'Immediate'} (both simulate 2s latency) · Rolling advantage of waiting ${cash(s.observations?s.timing:null)}<br>
  ${s.eligible?'Eligible':'Exploratory'} · ${s.observations} rolling observations · Half-cent net ${cash(s.observations?s.support:null)}<br>
- Qualified subset · ${s.approved} closes · ${cash(s.approved?s.qualifiedNet:null)}<br>
+ ${trace82(data?.life?.accounts?.[j],cash)} Qualified subset · ${s.approved} closes · ${cash(s.approved?s.qualifiedNet:null)}<br>
  Drawdown ${cash(has?s.dd:null)} · ${s.bust} liquidations ${s.last?' · Last close '+date(s.last):''}
  <p>${s.cost.map((x,j)=>levelsCost[j]+' → '+cash(has?x:null)).join(' &nbsp; · &nbsp; ')}</p>`:' Waiting for workstation.'}</aside></details>`;
  }).join('')||'<p>No accounts match this selection.</p>';
@@ -60,11 +61,11 @@ async function poll(){
  busy=true;
  try{
   const r=await host.lab81();
-  if(!r){h.textContent='Waiting for the first 8.1 heartbeat. Run Install.cmd on the paired PC.';return}
+  if(!r){h.textContent='Waiting for the first 8.2 heartbeat. Run Install.cmd on the paired PC.';return}
   if(!valid(r.data))throw Error();
   data=r.data;
   const t=Date.parse(r.seen)/1000,now=Date.now()/1000;
-  h.textContent=(now-t>75?'Stale heartbeat':data.warn||now-data.last>30?'Check source feeds':safe(data.state))+' · HQ '+age(t)+' · Uptime '+Math.floor(data.uptime/3600)+'h '+Math.floor(data.uptime/60%60)+'m · SOL '+age(data.last)+' · BTC '+age(data.feeds.BTC)+' · ETH '+age(data.feeds.ETH);
+  h.textContent=(now-t>75?'Stale heartbeat':data.warn||now-data.last>30?'Check source feeds':safe(data.state))+' · Worker '+safe(data.build||data.version)+' · HQ '+age(t)+' · Uptime '+Math.floor(data.uptime/3600)+'h '+Math.floor(data.uptime/60%60)+'m · SOL '+age(data.last)+' · BTC '+age(data.feeds.BTC)+' · ETH '+age(data.feeds.ETH);
   render();
  }catch{h.textContent='Sync unavailable. Displayed data may be stale. Retry in 20 seconds.'}finally{busy=false}
 }

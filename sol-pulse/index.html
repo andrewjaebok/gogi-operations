@@ -18,10 +18,20 @@ nav button{padding:6px 10px}#stress button[aria-pressed=true]{color:#ffdda6;back
 @media(min-width:761px){summary,.labels{grid-template-columns:2.6fr 1.3fr .8fr .9fr 1fr 1fr 1fr 12px}}
 </style>
 <header><strong><b>∿</b> SOL Pulse</strong><a href="v80.html?v=810">8.0 · Baseline</a><a href="v79.html?v=810">7.9</a><a href="archive.html?v=810">Archive</a><button id="home">Workspaces</button></header>
-<main><small>8.1 &nbsp; / &nbsp; SOL CLASSIC &nbsp; / &nbsp; PAPER ONLY</small><h1>Entry lab</h1>
-<p>100 accounts · $10 simulated margin per trade · New results only</p>
+<main><small>8.2 &nbsp; / &nbsp; SOL CLASSIC &nbsp; / &nbsp; PAPER ONLY</small><h1>Entry &amp; lifecycle lab</h1>
+<p>100 accounts · $10 simulated margin per trade · Account history retained</p>
 <div id="health" role="status">Checking workstation…</div><div id="frames"></div><div id="families"></div><div id="metrics"></div>
-<div class="line"><strong>By leverage</strong><small>Median net per account with closed trades · Select again to clear</small></div>
+<style>
+#view{border-bottom:1px solid #253346;padding:8px 0 14px;margin-bottom:18px}
+#study article{margin:10px 0;padding:14px}
+#study h2{margin:14px 0 6px}#study table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+#study td,#study th{padding:8px 7px;text-align:right;border-bottom:1px solid #223242}
+#study th{color:#aabdce;font-weight:500}#study td:first-child,#study th:first-child{text-align:left;position:sticky;left:0;background:#101a26}
+.scroller{overflow-x:auto}#summary82{color:#a6f1df}#study p{max-width:88ch}
+</style>
+<nav id="view"><button aria-pressed="true">Accounts</button><button aria-pressed="false">Trade lifecycle</button></nav>
+<section id="study" hidden><div id="summary82"></div><nav id="fam"></nav><div id="content82"></div></section>
+<section id="mainAccounts"><div class="line"><strong>By leverage</strong><small>Median net per account with closed trades · Select again to clear</small></div>
 <div id="overview"></div>
 <div class="line"><strong>Paper accounts</strong><small id="since"></small></div>
 <nav id="tiers"></nav><nav id="tabs"></nav>
@@ -29,5 +39,5 @@ nav button{padding:6px 10px}#stress button[aria-pressed=true]{color:#ffdda6;back
 <p id="hint"></p>
 <div class="labels"><span>Setup / last decision</span><span>Leverage / exit</span><span>Trades</span><span>Wins</span><span>Net</span><span id="cost">Stress</span><span>Drawdown</span></div>
 <section id="rows"></section>
-<footer>Open an account to compare all four exit costs. Net includes exploratory paper trades. The qualified subset includes only entries that passed the rolling test beforehand. Shared signals make results correlated. The cost scenarios use the same exit time and modeled fees. No real orders.</footer></main>
-<script src="entry.js?v=810"></script></html>
+</section><footer>Open an account to compare all four exit costs. Net includes exploratory paper trades. The qualified subset includes only entries that passed the rolling test beforehand. Shared signals make results correlated. The cost scenarios use the same exit time and modeled fees. No real orders.</footer></main>
+<script src="life.js?v=820"></script><script src="entry.js?v=820"></script></html>

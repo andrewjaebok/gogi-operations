@@ -121,7 +121,7 @@
     const frame = document.createElement("iframe");
     frame.title = "SOL Pulse";
     frame.style.cssText = "width:100%;height:100%;display:block;border:0";
-    frame.src = system ? "sol-pulse/archive.html?v=1001#system" : "sol-pulse/?v=1040";
+    frame.src = system ? "sol-pulse/archive.html?v=1001#system" : "sol-pulse/?v=1041";
     panel.replaceChildren(frame);
     panel.showModal();
   }

@@ -37,10 +37,12 @@
 #eth20 .edswitch{display:flex;gap:6px;margin:16px 0;flex-wrap:wrap}#eth20 .edswitch button{font-size:13px;flex:1;white-space:nowrap}#eth20 .edswitch [aria-pressed=true]{background:#8de5ca;color:#081922;font-weight:650}#eth20 #edinfo{font-size:14px;white-space:pre-line;line-height:1.7;color:#c2e3e0}#eth20 .edphase{font-size:13px;color:#8de5ca;margin-top:9px}#eth20 .edpair{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:970px){#eth20 .edgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#eth20{height:100dvh;border-radius:0}#eth20 .edbar{padding:12px}#eth20 .edwrap{padding:16px 14px 48px}#eth20 .edgrid{grid-template-columns:1fr}#eth20 button{padding:8px}#eth20 .edcard{padding:14px}}
-#eth20 .compare32{margin:14px 0 22px;min-width:0}#eth20 .filters32,#eth20 .sizes32{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0}#eth20 .filters32 label{color:#bfd2e3;font-size:14px}#eth20 .filters32 select,#eth20 .find32{min-width:0;max-width:100%;padding:9px;border:1px solid #34495d;background:#162334;color:white;border-radius:8px;font:inherit;font-size:16px}#eth20 .sizes32 button{font-size:14px;padding:7px 11px}#eth20 .sizes32 [aria-pressed=true]{background:#91e7cd;color:#132338}#eth20 .scroll32{max-height:60vh;overflow:auto;border:1px solid #314359;border-radius:12px;margin:9px 0;isolation:isolate}#eth20 .scroll32 table{border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:#eff5ff}#eth20 .scroll32 :is(th,td){padding:11px 12px;border-bottom:1px solid #293846;text-align:right}#eth20 .scroll32 th{background:#162334;position:sticky}#eth20 .scroll32 thead th{top:0;z-index:2;color:#c4d8ea}#eth20 .scroll32 th:first-child{left:0;text-align:left;z-index:1}#eth20 .scroll32 thead th:first-child{z-index:3}#eth20 .scroll32 small{display:block;color:#a9bed2;font-weight:400;max-width:130px;white-space:normal;font-size:12px}#eth20 .gain32{color:#87e5be}#eth20 .loss32{color:#ffa5a4}#eth20 .scroll32 tr:hover td{background:#17283a}#eth20 .count32{margin-top:12px}@media(max-width:600px){#eth20 .scroll32 :is(th,td){padding:9px 7px}#eth20 .scroll32 small{max-width:100px}#eth20 .filters32 select{flex:1}#eth20 .find32{width:100%}}
+#eth20 #familyView33{font:16px system-ui;padding:9px 12px;border-radius:8px;border:1px solid #425963;background:#142634;color:white;max-width:100%}#eth20 #accountView33{margin:16px 0}#eth20 [hidden]{display:none!important}#eth20 .compare32{margin:14px 0 22px;min-width:0}#eth20 .filters32,#eth20 .sizes32{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0}#eth20 .filters32 label{color:#bfd2e3;font-size:14px}#eth20 .filters32 select,#eth20 .find32{min-width:0;max-width:100%;padding:9px;border:1px solid #34495d;background:#162334;color:white;border-radius:8px;font:inherit;font-size:16px}#eth20 .sizes32 button{font-size:14px;padding:7px 11px}#eth20 .sizes32 [aria-pressed=true]{background:#91e7cd;color:#132338}#eth20 .scroll32{max-height:60vh;overflow:auto;border:1px solid #314359;border-radius:12px;margin:9px 0;isolation:isolate}#eth20 .scroll32 table{border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:#eff5ff}#eth20 .scroll32 :is(th,td){padding:11px 12px;border-bottom:1px solid #293846;text-align:right}#eth20 .scroll32 th{background:#162334;position:sticky}#eth20 .scroll32 thead th{top:0;z-index:2;color:#c4d8ea}#eth20 .scroll32 th:first-child{left:0;text-align:left;z-index:1}#eth20 .scroll32 thead th:first-child{z-index:3}#eth20 .scroll32 small{display:block;color:#a9bed2;font-weight:400;max-width:130px;white-space:normal;font-size:12px}#eth20 .gain32{color:#87e5be}#eth20 .loss32{color:#ffa5a4}#eth20 .scroll32 tr:hover td{background:#17283a}#eth20 .count32{margin-top:12px}@media(max-width:600px){#eth20 .scroll32 :is(th,td){padding:9px 7px}#eth20 .scroll32 small{max-width:100px}#eth20 .filters32 select{flex:1}#eth20 .find32{width:100%}}
 </style>
 <div class="edbar"><h2 id="eth20-title">ETH Desk 3.3 <span class="edgroup">Paper</span></h2><div><button id="edreload" type="button">Refresh</button> <button id="edback" type="button">Back to HQ</button></div></div>
-<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div class="edswitch" role="group" aria-label="Account set"><button id="edold" aria-pressed="true">Original · A–J</button><button id="ednew" aria-pressed="false">ETH Market · MA–MJ</button><button id="edresearch" aria-pressed="false">Research · 108</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button><button id="ed33" aria-pressed="false">Variants · 5</button><button id="edwin" aria-pressed="false">Winners</button></div><div hidden id="variants33"></div><div hidden id="win32"></div><div hidden id="study31"></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
+<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div class="edswitch" role="group" aria-label="ETH Desk views"><button id="edhub" aria-pressed="true">Accounts</button><button id="edwin" aria-pressed="false">Winners</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div>
+<div id="accountView33"><label for="familyView33">Account view </label><select id="familyView33"><option value="all">All accounts</option><option value="original">Original · A–J</option><option value="market">ETH Market · MA–MJ</option><option value="research">Research · 108</option><option value="variants">Variants · 5</option></select></div>
+<div hidden id="variants33"></div><div id="rollup33"></div><div hidden id="win32"></div><div hidden id="study31"></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
 </dialog>
 <script>
 (()=>{
@@ -51,7 +53,7 @@
  let timer,generation=0,loading=false
 const specs33={'X083-5':[250,'Selective pullback'],'N-5':[125,'Frozen pullback'],'X043-1':[250,'BTC confirmation'],'X031-1':[500,'Momentum confirmation'],'E-2':[1000,'Sweep confirmation']}
 function gain33(p,base=1000){return Number.isFinite(p)&&base>0?(p>0?'+':'')+(100*p/base).toFixed(Math.abs(p/base)<.0001&&p!==0?3:2)+'%':'—'}
-function pair33(p,format){return format(p)+' · '+gain33(p)}
+function pair33(p,format,margin=5){return format(p)+(Number.isFinite(p)?(margin?' · '+gain33(p,margin)+' on $'+margin:'')+' · '+gain33(p)+' account':'')}
 function mountDesk3(root,local){
  const groups=['K–R • Targeted tests','01 • First sessions','02 • Liquidation reversal','03 • Order flow','04 • Momentum','05 • BTC lead','06 • Lower leverage','07 • Exit management','08 • Session recovery','09 • Selective turns','10 • Combined evidence']
  const rules=['First basket at 1% margin','First basket with 3s delay and 1 bp per side','Wallet entry with 120s exit','Frozen turn filter','Frozen turn plus 1 bp per side','Basket profit protection','Reported loss then reentry within 60s','First basket • max size orders 7–11']
@@ -90,7 +92,7 @@ function mountDesk3(root,local){
     const policy=g===7?['30s','60s','120s','300s','Trail','Scaled','Half exit','Breakeven','Adaptive','Runner'][i]:i>=5?'Adaptive':'Scaled'
     const text=!g?rules[i]:g===1?'Wallet · '+(i%5+1)+'s delay':g===8?'Recovery · first '+(i%5+1):policy+' · '+(g===10?'up to ':'')+lev+'×'
     const slip=!g?('LO'.includes(id)?1:0):i>=5?1:g===1?0:.5
-    return '<article class="rtile"><div class="rhead"><b>'+id+'</b><small>'+(v[11]>0?'Review candidate':v[11]<0?'Deteriorating':v[5]?'Active':n?'Tracking':'Awaiting first close')+'</small></div><p>'+text+' · '+slip+' bp/side</p><div class="rnum '+(v[2]<0?'neg':v[2]>0?'pos':'')+'">'+cash(v[2])+' · '+gain33(v[2]/100)+'</div><small>Realized after modeled costs</small>'+line('Active / closed',v[5]+' / '+n)+line('Win rate',n?pct(v[1]/n):'—')+line('Net excl. top 3',pair33(v[7]==null?null:v[7]/100,n=>cash(n==null?null:n*100)))+detail(id,'Account details',line('Equity',cash(v[6]==null&&v[5]?null:100000+v[2]+(v[6]||0)))+line('Open PnL',cash(v[6]))+line('Costs',cash(v[3]))+line('Drawdown',cash(v[4]))+line('Settled baskets',v[12])+line('Liquidations',v[10])+line('Misses / gaps',v[8]+' / '+v[9]))+'</article>'
+    return '<article class="rtile"><div class="rhead"><b>'+id+'</b><small>'+(v[11]>0?'Review candidate':v[11]<0?'Deteriorating':v[5]?'Active':n?'Tracking':'Awaiting first close')+'</small></div><p>'+text+' · '+slip+' bp/side</p><div class="rnum '+(v[2]<0?'neg':v[2]>0?'pos':'')+'">'+cash(v[2])+' · '+gain33(v[2]/100)+' account'+'</div><small>Realized after modeled costs</small>'+line('Active / closed',v[5]+' / '+n)+line('Win rate',n?pct(v[1]/n):'—')+line('Net excl. top 3',pair33(v[7]==null?null:v[7]/100,n=>cash(n==null?null:n*100),0))+detail(id,'Account details',line('Equity',cash(v[6]==null&&v[5]?null:100000+v[2]+(v[6]||0)))+line('Open PnL',cash(v[6]))+line('Costs',cash(v[3]))+line('Drawdown',cash(v[4]))+line('Settled baskets',v[12])+line('Liquidations',v[10])+line('Misses / gaps',v[8]+' / '+v[9]))+'</article>'
   }).join('')+'</div><small>Paper only · $1,000 each · active includes pending orders. Shared signals overlap. Review status never authorizes real trades.</small>'
  }
  group.onchange=sort.onchange=()=>draw(last)
@@ -104,8 +106,8 @@ function mountComparison(host,winners,only=false){
  host.innerHTML=`<div class="compare32"><h3>${only?'Five new accounts · 3.3':winners?'Winners · after fees':'Compare all accounts'}</h3>
  <p class="phase33"></p><p class="totals32"></p><div class="filters32"><select class="set32" aria-label="Account family"><option value="">All families</option><option>BTC lead</option><option>Acceleration</option><option>3.3 variants</option><option>Original</option><option>ETH Market</option><option>Research</option></select><select class="sort32" aria-label="Sort accounts"><option value="p">Highest net</option><option value="x">Without best 3</option><option value="n">Most closes</option><option value="id">Account ID</option></select><input type="search" class="find32" placeholder="ID or strategy" aria-label="Find accounts"></div>
  ${winners?'<div class="filters32"><label><input type="checkbox" class="rate32"> 80–100% win rate</label><label><input type="checkbox" class="trim32"> Still positive without best 3</label><label><input type="checkbox" class="min32"> 10+ closes</label></div>':''}<div class="sizes32" role="group" aria-label="Margin per trade"></div><p>Leverage · paper comparison</p><div class="sizes32 levers32" role="group" aria-label="Replay leverage"></div><p class="risk32"></p><p class="hint32"></p>
- <p class="count32" aria-live="polite"></p><div class="scroll32" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
- <p>Gain % is net profit divided by the $1,000 starting balance. Win rate counts profitable closes. Realized PnL includes modeled costs and excludes open positions. Best 3 removes the largest positive settled baskets in Actual or individual winning fills in replay. Replay cannot detect touches between quotes. A dash means insufficient data. Accounts can share trades and start at different times.</p></div>`
+ <p>Gain % = total net ÷ one trade margin. Account % = recorded net ÷ $1,000. Leverage is already included in net. Variable margins show —.</p><p class="count32" aria-live="polite"></p><div class="scroll32" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
+ <p>Gain % divides cumulative net by one fixed margin. Account % divides recorded net by $1,000. Win rate counts profitable closes. Realized PnL includes modeled costs and excludes open positions. Best 3 removes the largest positive settled baskets in Actual or individual winning fills in replay. Replay cannot detect touches between quotes. A dash means insufficient data. Accounts can share trades and start at different times.</p></div>`
  if(only){q('set').hidden=true;host.querySelector('h3').insertAdjacentHTML('afterend','<p>Paper only · X083-5 and N-5 follow 15m EMA and 30m direction with cooling volatility. X043-1 confirms a persistent BTC lead. X031-1 checks ETH momentum against BTC and trend. E-2 checks the sweep recovery. All start with $5 margin.</p>')}
  let current=null,size=5,L=0
  function native(id){
@@ -177,7 +179,7 @@ function mountComparison(host,winners,only=false){
   const rows=source.map(r=>{
    if(!L)return r
    const a=data?.rows?.[r.id]?.[L]
-   if(!Array.isArray(a)||a.length<8||!a.slice(0,6).every(Number.isFinite))return null
+   if(!Array.isArray(a)||a.length<8||!a.slice(0,6).every(Number.isFinite))return winners?null:{...r,n:null,w:null,p:null,f:null,l:null,o:null,x:null,dd:null,waiting:true,fixed:false}
    return {...r,n:a[0],w:a[1],p:a[2],f:a[3],l:a[4],o:a[5],x:safe(a[6]),charges:a[7],fixed:true,dd:null,waiting:false}
   }).filter(Boolean),live=rows.filter(r=>!r.waiting),positive=live.filter(r=>r.n>0&&(r.fixed?estimate(r):r.p)>0),survive=positive.filter(r=>r.x>0)
   q('totals').textContent=live.length+' reporting · '+positive.length+' profitable · '+survive.length+' positive without best 3 · '+live.filter(r=>!r.n).length+' without closes'
@@ -196,10 +198,10 @@ function mountComparison(host,winners,only=false){
   if(L)q('hint').textContent='Replay uses new fills only, $5 per leg. N-5, X083-5 and E-2 follow parent closes. Scaled and adaptive strategies rerun exits. Other exits follow the original close unless liquidated earlier. Size estimates keep fills fixed. Costs and best 3 use $5. No account settings change.'
   if(winners&&q('rate').checked)q('hint').textContent+=' Button counts show all profitable 80–100% accounts before other filters. Check sample sizes.'
   q('count').textContent=list.length+' '+(winners?'winners':'accounts')+' shown · Scroll across for details'
-  host.querySelector('thead').innerHTML='<tr>'+['Account',...(winners&&size!==5?['Net · $'+size+' est.','Gain %']:[]),L?'Replay · $5':'Actual net','Gain %',...chosen.flatMap(n=>['$'+n+' est.','Gain %']),'Wins / closes','Win rate','Excl. best 3','Gain % ex 3','Costs','Drawdown','Liquidations','Busy'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr>'
+  host.querySelector('thead').innerHTML='<tr>'+['Account',...(winners&&size!==5?['Net · $'+size+' est.','Gain %']:[]),L?'Replay · $5':'Actual net','Gain %',...chosen.flatMap(n=>['$'+n+' est.','Gain %']),'Account %','Wins / closes','Win rate','Excl. best 3','Gain % ex 3','Costs','Drawdown','Liquidations','Busy'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr>'
   host.querySelector('tbody').innerHTML=list.map(r=>{
-   const c=.0012*(r.charges??r.n),values=[...(winners&&size!==5?[r.fixed?net(estimate(r)):'Actual only',gain33(estimate(r))]:[]),net(r.p),gain33(r.p),...chosen.flatMap(n=>!r.fixed?['Actual only','—']:!r.n?['—','—']:[net((r.p+c)*n/5-c),gain33((r.p+c)*n/5-c)]),r.n==null?'—':r.w+' / '+r.n,r.n?(100*r.w/r.n).toFixed(1)+'%':'—',net(r.x),gain33(r.x),amount(r.f),amount(r.dd),r.l??'—',r.o??'—']
-   return '<tr><th scope="row">'+r.id+'<small>'+(L?L+'× · ':'')+(r.waiting?'Awaiting 3.1':r.name.split(' · ')[0])+' · Native '+native(r.id)+'</small>'+(only?'<small>'+status33(r.id)+'</small>':'')+'</th>'+values.map(t=>'<td>'+t+'</td>').join('')+'</tr>'
+   const c=.0012*(r.charges??r.n),values=[...(winners&&size!==5?[r.fixed?net(estimate(r)):'Actual only',gain33(estimate(r),r.fixed?size:0)]:[]),net(r.p),gain33(r.p,r.fixed?5:0),...chosen.flatMap(n=>!r.fixed?['Actual only','—']:!r.n?['—','—']:[net((r.p+c)*n/5-c),gain33((r.p+c)*n/5-c,n)]),gain33(r.p),r.n==null?'—':r.w+' / '+r.n,r.n?(100*r.w/r.n).toFixed(1)+'%':'—',net(r.x),gain33(r.x,r.fixed?5:0),amount(r.f),amount(r.dd),r.l??'—',r.o??'—']
+   return '<tr><th scope="row">'+r.id+'<small>'+(L?L+'× · ':'')+(r.waiting?(L?'No replay yet':'Waiting for data'):r.name.split(' · ')[0])+' · Native '+native(r.id)+'</small>'+(only?'<small>'+status33(r.id)+'</small>':'')+'</th>'+values.map(t=>'<td>'+t+'</td>').join('')+'</tr>'
   }).join('')||'<tr><td colspan="9">No matching accounts with these filters.</td></tr>'
  }
  for(const e of host.querySelectorAll('input,select'))e.oninput=render
@@ -236,34 +238,35 @@ function mount31(host){
 }
 
  const paint33=mountComparison(el('variants33'),false,true)
- el('ed33').onclick=()=>choose('variants')
  const winners32=mountComparison(el('win32'),true)
  el('edwin').onclick=()=>choose('win')
  const paint31=mount31(el('study31'))
  el('edstudy').onclick=()=>choose('study')
  const researchPanel=el('r3hq'),paint3=mountDesk3(researchPanel,false)
  let researchMode=false,marketMode=false,last=null
- el('edresearch').onclick=()=>choose('research')
- 
+ const overview33=mountComparison(el('rollup33'),false)
+ const family33=el('familyView33')
+ el('edhub').onclick=family33.onchange=()=>choose(family33.value)
  const mnames=['Late basket','Late capped','Delay +3s','Delay +5s','First reversal','Adverse bounce','Trend reclaim','Confirmed turn','Full fixed','Tiered margin']
  const mdesc=['Signals 7–14','Signals 7–11','Signals 7–11 · +3s','Signals 7–11 · +5s · 1 bp/side','First signal only','First add ≥3 bp underwater','First add ≥3 bp ahead','First add with ≥1.5 bp rebound','All signals · $5 each','All signals · $1 to $20']
  function choose(m){
-  el('variants33').hidden=m!=='variants';el('ed33').setAttribute('aria-pressed',String(m==='variants'))
-  el('study31').hidden=m!=='study';el('edstudy').setAttribute('aria-pressed',String(m==='study'))
-  el('win32').hidden=m!=='win';el('edwin').setAttribute('aria-pressed',String(m==='win'))
+  const hub=m!=='study'&&m!=='win'
+  for(const [id,active] of [['edhub',hub],['edstudy',m==='study'],['edwin',m==='win']])el(id).setAttribute('aria-pressed',String(active))
+  el('accountView33').hidden=!hub
+  el('rollup33').hidden=m!=='all'
+  el('variants33').hidden=m!=='variants'
+  el('study31').hidden=m!=='study'
+  el('win32').hidden=m!=='win'
   researchMode=m==='research'
-  marketMode=m===true
+  marketMode=m==='market'
   researchPanel.hidden=!researchMode
-  el('edresearch').setAttribute('aria-pressed',String(researchMode))
-  el('edinfo').hidden=el('edaccounts').hidden=researchMode||m==="study"||m==="win"||m==="variants"
-  el('edaccounts').nextElementSibling.hidden=researchMode||m==="study"||m==="win"||m==="variants"
- 
-  el('edold').setAttribute('aria-pressed',String(!m));el('ednew').setAttribute('aria-pressed',String(marketMode))
+  el('edinfo').hidden=el('edaccounts').hidden=el('edaccounts').nextElementSibling.hidden=!marketMode&&m!=='original'
   if(last)draw(last)
  }
- el('edold').onclick=()=>choose(false);el('ednew').onclick=()=>choose(true)
+ choose('all')
  function draw(v){
   last=v
+  if(!el('rollup33').hidden){el('edprice').textContent=money(v.price);overview33(v);return}
   if(!el('variants33').hidden){el('edprice').textContent=money(v.price);paint33(v);return}
   if(!el('win32').hidden){el('edprice').textContent=money(v.price);winners32(v);return}
   if(!el('study31').hidden){el('edprice').textContent=money(v.price);paint31(v);return}
@@ -293,11 +296,11 @@ function mount31(host){
    if(!a){box.innerHTML+='<div class="edwarn" style="margin-top:12px">Awaiting sync</div>';continue}
    if(marketMode){let phase=document.createElement('div');phase.className='edphase';phase.textContent=v.now-m.checked>8?'Feed paused':a.phase;box.append(phase)}
    const row=(label,value)=>'<div class="edrow"><span>'+label+'</span><b>'+value+'</b></div>'
-   box.innerHTML+='<div class="edpnl" style="color:'+(a.realized<0?'#ffaaa6':a.realized>0?'#8de5ca':'white')+'">'+pair33(a.realized,money)+'</div><p>Realized net</p>'+row('Equity',money(a.equity))+row('Open / closed',num(a.open)+' / '+num(a.closed))+row('Win rate',a.closed?(100*a.wins/a.closed).toFixed(1)+'%':'—')+'<details id="ed-'+id+'"><summary>Performance</summary>'+row('Open P&L',money(a.mark))+row('Margin in use',money(a.locked))+row('Fees',money(a.fees))+row('Drawdown',money(a.dd))+row('Settled baskets',num(a.baskets))+row('Net excl. best 3',pair33(a.ex3,money))+row('Liquidations',num(a.bust))+row('Misses / gaps',num(a.miss)+' / '+num(a.gap))+'</details>'
+   box.innerHTML+='<div class="edpnl" style="color:'+(a.realized<0?'#ffaaa6':a.realized>0?'#8de5ca':'white')+'">'+pair33(a.realized,money,i===9?0:5)+'</div><p>Realized net</p>'+row('Equity',money(a.equity))+row('Open / closed',num(a.open)+' / '+num(a.closed))+row('Win rate',a.closed?(100*a.wins/a.closed).toFixed(1)+'%':'—')+'<details id="ed-'+id+'"><summary>Performance</summary>'+row('Open P&L',money(a.mark))+row('Margin in use',money(a.locked))+row('Fees',money(a.fees))+row('Drawdown',money(a.dd))+row('Settled baskets',num(a.baskets))+row('Net excl. best 3',pair33(a.ex3,money,i===9?0:5))+row('Liquidations',num(a.bust))+row('Misses / gaps',num(a.miss)+' / '+num(a.gap))+'</details>'
    if(expanded.includes('ed-'+id))box.querySelector('details').open=true
   }
  }
- function clear(){last=null;paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
+ function clear(){last=null;overview33(null);paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
  async function sync(){
   if(!dlg.open||loading||document.hidden)return
   const g=generation;loading=true

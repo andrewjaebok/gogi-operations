@@ -69,15 +69,23 @@ function continuityPanel(){
  let html='<section id="feedHealth">'+title('SOL feed · 7.2 → 8.2');
  html+=note('7.2 · '+(stale?'Sync unavailable or stale':lag+'s since sync')+' · '+(data?.cuts??'—')+' lifetime cuts');
  if(!x||x.build!=='10.1.2'){
-   html+=note('Waiting for the 10.1.2 worker. Existing research can continue. Incident details begin after activation.');
+   html+=data&&!stale
+   ? '<strong style="color:#ffcf85">Recovery diagnostics missing</strong>'+note('7.2 is reporting without 10.1.2 recovery data. Last SOL trade '+time(data.last)+' UTC. Recovery totals are unavailable. Check the active worker with Check.cmd in the R3 folder.')
+   : note('Waiting for a current 7.2 report. Recovery status is unknown.');
  }else{
    const state=stale?'Last known report':!x.connected?'Reconnecting':x.pending?'Waiting for a fresh trade':x.age>30?'Quiet feed':'Receiving trades';
-   html+='<strong>'+state.toUpperCase()+'</strong>'+note('Worker '+x.build+' · Last trade '+time(data.last)+' UTC · Monitoring since '+time(x.since)+' UTC');
+   html+='<strong>'+state.toUpperCase()+'</strong>'+note('Worker '+x.build+(x.revision?' '+x.revision:'')+' · Last trade '+time(data.last)+' UTC · Monitoring since '+time(x.since)+' UTC');
    if(x.pending)html+=note('Checking continuity since '+time(x.pending.at)+' UTC · '+x.pending.cause+' · Latest event '+x.pending.latest+' · '+x.waiting+' snapshot rows awaiting verification.');
-   html+=cards(['Trades recovered',esc(x.recovered)],['Resets avoided',esc(x.kept)],['Unrecovered gaps',esc(x.cuts)],['Quiet intervals',esc(x.quiet)]);
+   html+=cards(['Trades recovered',esc(x.recovered)],['Verified reconnects',esc(x.kept)],['Unrecovered gaps',esc(x.cuts)],['Quiet intervals',esc(x.quiet)]);
+   if(x.revision==='R3'){
+    html+=note('Recent-trade fallback · '+(x.fallbackStatus||'Not needed')+' · '+x.fallbackAttempts+' attempts · '+x.fallbackRecovered+' recovered through fallback · '+x.resumedReports+' open reports resumed · '+x.excludedOnReload+' excluded on reload.');
+    const a=x.priorAudit;
+    if(a)html+=note('Before R3 · '+a.prints+' prints inspected · cut markers with skipped IDs '+a.missing+' · consecutive IDs 30–120s apart '+a.quiet+' · time discontinuity '+a.clock+' · other '+a.other+'. These counts describe the saved sequence, not the cause.');
+   }
    html+='<details id="feedDetails"><summary>Recent feed events · UTC</summary>'+note('Recovery time runs from detection until the next verified live update. Trade interval measures time between observed prints. A cut excludes unverified history. Quiet intervals have consecutive trade IDs.')+
    table('Detected|Cause|Result|Verification|Live again|Recovery time|Trade interval|Restored|Missing IDs', (Array.isArray(x.events)?x.events:[]).map(e=>[time(e.at),esc(e.cause),esc(e.result),esc(e.detail),time(e.end),e.at===e.end?'—':duration(e.seconds),duration(e.interval),esc(e.restored),esc(e.missing)]))+'</details>';
  }
  if(lag82==null||lag82>90)html+=note('8.2 sync is stale or unavailable. Showing the last known candle state.');
+ if(prev?.state==='Restoring candles'&&lag82!=null&&lag82<=90)html+=note('8.2 rebuilds indicators after a cut. The 1s and 5s indicators each need 51 closed candles. A fresh trade is required before scanning resumes.');
  return html+recovery82()+'</section>'
 }

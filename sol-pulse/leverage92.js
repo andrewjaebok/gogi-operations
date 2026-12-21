@@ -53,10 +53,10 @@ function label92(){
  return selected92+'× · '+usd(m)+' per trade. '+(m===10?'Modeled from recorded price paths. Approx. liquidation at '+(100/selected92-.03).toFixed(3)+'% adverse movement.':'Dollar projection from $10 fills. Larger orders can have different costs.')
 }
 function draw92(){
- const el=$('leverage92');el.hidden=![2,9].includes(tab);
+ const el=$('leverage92');el.hidden=![2,9,12].includes(tab);
  if(el.hidden)return;
  const ok=available92();
- el.innerHTML=(tab===2?range101():'<strong>LEVERAGE　 /　 A–H</strong>')+'<div id="buttons92">'+all93.map(l=>'<button type="button" data-lev="'+l+'" aria-pressed="'+(l===selected92)+'" class="'+(l===selected92?'on':'')+'" '+((!ok||!levels92[l])&&l!==100?'disabled':'')+'>'+l+'×'+(tab===2?'<small style="display:block;color:inherit;font-weight:400">'+hits101(l)+' found</small>':'')+'</button>').join('')+'</div><p id="progress92" aria-live="polite">'+esc(progress92())+'</p>';
+ el.innerHTML=(tab===12?filterBar():tab===2?range101():'<strong>LEVERAGE　 /　 A–H</strong>')+'<div id="buttons92">'+all93.map(l=>'<button type="button" data-lev="'+l+'" aria-pressed="'+(l===selected92)+'" class="'+(l===selected92?'on':'')+'" '+((!ok||!levels92[l])&&l!==100?'disabled':'')+'>'+l+'×'+(tab===12?'<small style="display:block;color:inherit">'+labs(l).length+' found</small>':tab===2?'<small style="display:block;color:inherit;font-weight:400">'+hits101(l)+' found</small>':'')+'</button>').join('')+'</div><p id="progress92" aria-live="polite">'+esc(progress92())+'</p>';
 }
 function compare92(){
  if(!available92())return '';
@@ -71,3 +71,4 @@ document.addEventListener('click',e=>{
  selected92=l;try{sessionStorage.setItem(key92,String(l))}catch{}
  align92();render()
 });
+

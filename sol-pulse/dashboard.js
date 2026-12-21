@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id),views=['Overview','Accounts','Winners','Lifecycle','Simulator','Research','Archive','A · original','B · original','Batches A–H','Shadow lab','Variant lab'],sizes=[10,20,50,100,200,500,1000];
+const $=id=>document.getElementById(id),views=['Overview','Accounts','Winners','Lifecycle','Simulator','Research','Archive','A · original','B · original','Batches A–H','Shadow lab','Variant lab','Labs'],sizes=[10,20,50,100,200,500,1000];
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=(n,k=2)=>Number.isFinite(n)?n.toFixed(k):'—',usd=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—',color=n=>'<span class="'+(n<0?'down':n>0?'up':'')+'">'+usd(n)+'</span>',stamp=t=>new Date(t*1000).toISOString().slice(5,19).replace('T',' '),rate=(n,t)=>t?num(100*n/t,1)+'%':'—';
 const title=t=>'<h2>'+esc(t)+'</h2>',note=t=>'<p>'+esc(t)+'</p>',cards=(...a)=>'<div class="cards">'+a.map(([k,v])=>'<article><small>'+esc(k)+'</small><b>'+v+'</b></article>').join('')+'</div>',table=(h,a)=>a.length?'<div class="scroll"><table><thead><tr>'+h.split('|').map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+a.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':note('No matching observations yet.');
 const select=(id,k,a,v)=>'<label>'+k+'<select id="'+id+'">'+a.map(([x,y])=>'<option value="'+x+'" '+(x===v?'selected':'')+'>'+y+'</option>').join('')+'</select></label>',pairs=a=>a.map((x,i)=>[i,x]),input=(id,k,v,a)=>'<label>'+k+'<input required type=number step=any min=.01 max=100000000 id="'+id+'" value="'+v+'" list="'+id+'list"><datalist id="'+id+'list">'+a.map(x=>'<option value="'+x+'">').join('')+'</datalist></label>';
@@ -111,15 +111,17 @@ function research(){
 }
 function render(){
  const matrixOpen=$('matrix92')?.open;
- $('tabs').innerHTML=[0,11,10,9,2,1,3,4,5,6].map(i=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+views[i]+'</button>').join('');
- $('settings').hidden=[5,6,7,8,9,10,11].includes(tab);
+ $('tabs').innerHTML=[0,12,2,1,3,4,5,6].map(i=>'<button data-tab="'+i+'" class="'+(i===tab||i===12&&[9,10,11].includes(tab)?'on':'')+'">'+views[i]+'</button>').join('');
+ $('settings').hidden=[5,6,7,8,9,10,11,12].includes(tab);
  $('sizeBar').hidden=[5,6,7,8].includes(tab);
- $('spBudget').hidden=tab===9||tab===10||tab===11;
+ $('spBudget').hidden=tab===9||tab===10||tab===11||tab===12;
+ $('labNav').innerHTML=[9,10,11,12].includes(tab)?'<nav aria-label="Lab views">'+[12,9,10,11].map(i=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+(i===12?'All strategies':views[i])+'</button>').join('')+'</nav>':'';
  draw92();
  window.sizePreview.describe($('mode').value,tab);
 
  const o=opts(),v=$('view');
  $('brief').textContent='Edit replay  ·  '+(o.mode==='pct'?o.pct+'% equity':usd(o.amount)+(o.mode==='risk'?' risk':' margin'))+'  /  '+usd(o.balance)+' balance  /  '+o.L+'×  /  '+(strategies[o.family]||'All setups')+'  /  '+exits[o.policy]+'  /  '+o.delay+'s'+(o.reverse?' · reversed':'')+'  /  '+$('extra').selectedOptions[0].text;
+ if(tab===12){$('sizeHint').textContent='All labs · dollar preview based on $10 paper fills.';v.innerHTML=combinedLab();return}
  if(tab===11){v.innerHTML=lab101();return}
  if(tab===2&&filter101!=='All positive'){v.innerHTML=winners91();return}
  if(tab===10){v.innerHTML=lab10();return}
@@ -137,7 +139,7 @@ function render(){
 
  v.innerHTML=info+(o.mode==='fixed'&&events.length&&(tab===1||r.skips||tab===4)?note('Account net respects available capital. All fills net replays every fill independently at the chosen margin, including trades the account could not fund.'): '')+note('Replay window · '+events.length+' recent resolved setups'+(events.length?' from '+stamp(events[0].t)+' to '+stamp(events.at(-1).t):'')+' • Full 9.0 history stays on the workstation.')+(tab===0?overview(r):tab===1?accounts(o):!events.length?note('Waiting for completed 9.0 paths. Existing results are under Accounts and Archive.'):tab===2?trades(r):tab===3?lifecycle(r):simulator(o,r));
  if(tab===2){v.insertAdjacentHTML('afterbegin',winners91()+title('9.0 · adjustable replay'));v.insertAdjacentHTML('beforeend',watch82());if(matrixOpen&&$('matrix92'))$('matrix92').open=true}
- if(tab===0)v.insertAdjacentHTML('afterbegin','<section><strong>10.1　 /　 12 VARIANTS · 180 COMPARISONS</strong><p id="health101">'+esc(status101())+'</p><button data-tab="11">Open variant lab</button></section>'+summary91());
+ if(tab===0)v.insertAdjacentHTML('afterbegin',recovery82()+'<section><strong>10.1　 /　 12 VARIANTS · 180 COMPARISONS</strong><p id="health101">'+esc(status101())+'</p><button data-tab="11">Open variant lab</button></section>'+summary91());
  if($('find')){$('find').oninput=e=>{query=e.target.value;matches(r)};matches(r)}
 }
 document.addEventListener('click',e=>{let b=e.target.dataset;if(b.tab!=null)tab=+b.tab;else if(b.id!=null){chosen=+b.id;tab=3}else if(e.target.id==='toggle')all=!all;else return;render();window.scrollTo(0,0)});
@@ -171,3 +173,4 @@ async function refresh(){
 }
 window.sizePreview.connect(()=>{$('mode').value='fixed';render()});$('refresh').onclick=refresh;render();refresh();setInterval(()=>{if(!document.hidden)refresh()},45000);setInterval(heartbeat,5000);
 $('home').onclick=()=>window.parent.solPulseHost?window.parent.solPulseHost.close():location.assign('../');
+

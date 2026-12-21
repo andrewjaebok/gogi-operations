@@ -8,7 +8,7 @@ async function refreshShadows(host){
  try{
   const [z]=await Promise.allSettled([host.lab10(known10())]);
   await receive10(z);
-  if(!busy&&(tab===2||tab===10||tab===11||tab===0))render()
+  if(!busy&&(tab===2||tab===10||tab===11||tab===12||tab===0))render()
  }catch{issue10='Shadow refresh failed. '}finally{fetching10=false}
 }
 function known10(){return meta10?meta10.origin+'/'+meta10.revision:''}
@@ -106,3 +106,4 @@ function noteMatrix10(html,b){
  const keys=Object.keys(b.accounts).filter(k=>family10==='All'||k.startsWith(family10));
  return html+note('Net across leverage settings. A dash means no completed fills. Account 14 caps leverage automatically.')+table('Account|'+all93.map(l=>l+'×|Net %').join('|'),keys.map(k=>[k,...all93.flatMap(l=>{const r=snapshot10.books[period10][l].accounts[k];return r.n?[money10(r.net),netPct(r.net)]:['—','—']})]))
 }
+

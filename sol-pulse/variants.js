@@ -1,12 +1,7 @@
 'use strict';
 let filter101='All positive',phase101='Forward',level101=100,view101='Results',data101=null,meta101=null,issue101='',seen101=0,loading101=false;
 const ids101='E07-10-1 E07-10-2 E07-10-3 C14-11-1 C14-11-2 H18-04-1 H18-04-2 C03-1 C03-2 E07-11-1 C03-07-1 C03-07-2'.split(' ');
-function pass101(r,mode=filter101){
- if(!r||r.n<=0||r.net<=0)return false;
- if(mode==='Win rate 80–100%')return r.w*5>=4*r.n&&r.w<=r.n;
- if(mode==='Net 80–100%')return r.net>=8&&r.net<=10;
- return true
-}
+function pass101(r){return !!r&&r.n>0&&r.net>0&&matchesLab(r)}
 function ready101(){return !!data101&&(!source91||Math.abs(meta101.origin-source91.health.since)<.001)&&(!meta10||Math.abs(meta101.parentCut-meta10.cut)<.001)}
 function status101(){
  if(!data101)return issue101+'Waiting for 10.1 on the paired PC. Leave 9.1 and 10.0 running.';
@@ -39,14 +34,12 @@ async function refresh101(host){
   }else if(known!==m.origin+'/'+m.revision||!data101)throw Error();
   meta101={...m,blob:undefined};seen101=Date.parse(p.seen);issue101=''
  }catch{issue101='Refresh failed. '}
- finally{loading101=false;if(!busy&&(tab===2||tab===11||tab===0))render()}
+ finally{loading101=false;if(!busy&&(tab===2||tab===11||tab===12||tab===0))render()}
 }
 function controls101(key,items,sel){
  return '<nav style="margin:10px 0">'+items.map(x=>'<button type="button" data-vkey="'+key+'" data-vval="'+x+'" aria-pressed="'+(sel===x)+'" class="'+(sel===x?'on':'')+'">'+x+(key==='lev'?'×':'')+'</button>').join('')+'</nav>'
 }
-function range101(){
- return '<div style="margin:12px 0"><strong>WINNERS　 /　 15 LEVERAGES</strong>'+controls101('range',['All positive','Win rate 80–100%','Net 80–100%'],filter101)+note('Counts include positive 10.1 variants, 10.0 shadows and A–H in their selected periods. Win rate uses closed fills. Net % uses cumulative net divided by one trade’s margin. Both ranges include 80% and 100%.')+'</div>'
-}
+function range101(){return '<strong>WINNERS · POSITIVE NET</strong>'+filterBar()}
 function hits101(l){
  const a=available92()?groupIds(winnerGroup).map(k=>levels92[l]?.stats[k]).filter(r=>pass101(r)&&(filter91!=='stress'||r.net>r.best&&r.stress>0)):[];
  const b=ready10()?Object.values(snapshot10.books[period10][l].accounts).filter(r=>pass101(r)):[];
@@ -76,6 +69,7 @@ document.addEventListener('click',e=>{
  if(vkey==='phase')phase101=vval;
  if(vkey==='view')view101=vval;
  if(vkey==='lev')level101=+vval;
- if(vkey==='range')filter101=vval;
+
  render()
 })
+

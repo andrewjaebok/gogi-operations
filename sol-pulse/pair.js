@@ -56,7 +56,10 @@
     account,
     lab92: async (known='') => {
       if (!session || pick.hidden || !panel.open) throw Error("HQ inactive");
-      return request("/rest/v1/rpc/solpulse_read92","POST",{known},await token());
+      const auth=await token(),ext=known.startsWith('9.3:');
+      const snap=await request("/rest/v1/rpc/solpulse_read93","POST",{known:ext?known.slice(4):''},auth);
+      if(snap&&Date.now()-Date.parse(snap.seen)<150000)return snap;
+      return (await request("/rest/v1/rpc/solpulse_read92","POST",{known:ext?'':known},auth))||snap;
     },
     lab91: async () => {
       if (!session || pick.hidden || !panel.open) throw Error("HQ inactive");
@@ -98,7 +101,7 @@
     const frame = document.createElement("iframe");
     frame.title = "SOL Pulse";
     frame.style.cssText = "width:100%;height:100%;display:block;border:0";
-    frame.src = system ? "sol-pulse/archive.html?v=902#system" : "sol-pulse/?v=920";
+    frame.src = system ? "sol-pulse/archive.html?v=902#system" : "sol-pulse/?v=930";
     panel.replaceChildren(frame);
     panel.showModal();
   }

@@ -32,7 +32,7 @@ function groupIds(letter){return ids91.filter(k=>letter==='*'||k[0]===letter)}
 function ready91(){return lab91?.market.filter(x=>x[2]!=null&&x[1][0]!=null).length||0}
 function summary91(){
  const h=lab91?.health;
- return '<section><strong>PAPER LAB　 /　 A–H</strong>'+title('160 strategies · 9 leverage levels')+note(progress92())+note('Showing '+selected92+'× · 9.1 supplies signals and market data.')+(h?
+ return '<section><strong>PAPER LAB　 /　 A–H</strong>'+title('160 strategies · up to 15 leverage levels')+note(progress92())+note('Showing '+selected92+'× · 9.1 supplies signals and market data.')+(h?
  cards(['Reporting',Object.keys(lab91.stats).length+' / 160'],['With closes',ids91.filter(k=>lab91.stats[k].n).length],['Positive net',ids91.filter(k=>lab91.stats[k].net>0).length],['Market windows',ready91()+' / 7'])+note(short91()+' · '+h.scans+' scans · '+h.resolved+' resolved setup groups · '+h.gaps+' SOL gaps'):
  note('Waiting for the separate 9.1 Windows worker. Older results remain available below.'))+'<button data-tab="9">Explore A–H</button> <button data-tab="2">Winners</button></section>'
 }

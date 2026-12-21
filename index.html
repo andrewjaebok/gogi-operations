@@ -98,15 +98,21 @@ function mountComparison(host,winners){
  const sizes=[5,10,20,50,100,200,500,1000],fixedNames=['B.16-B','B.18-A','Delayed entry','Slippage test','Sweep reversal','Virtual basket','Trend reclaim','Hybrid','Full fixed','Proportional'],market=['Late basket','Late capped','Delay +3s','Delay +5s','First reversal','Adverse bounce','Trend reclaim','Confirmed turn','Full fixed','Tiered margin'],target=['First proportional','First stressed','Timed follower','Frozen turn','Turn stressed','Basket protection','Recovery','Late commitment'],family=['First sessions','Liquidation reversal','Order flow','Momentum','BTC lead','Lower leverage','Exit management','Session recovery','Selective turn','Combined evidence']
  const safe=x=>Number.isFinite(x)?x:null,fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}),amount=x=>Number.isFinite(x)?fmt.format(x):'—',net=x=>'<span class="'+(x>0?'gain32':x<0?'loss32':'')+'">'+amount(x)+'</span>'
  const q=k=>host.querySelector('.'+k+'32')
- host.innerHTML=`<div class="compare32"><h3>${winners?'Winners · realized after fees':'Compare all accounts'}</h3>
+ host.innerHTML=`<div class="compare32"><h3>${winners?'Winners · after fees':'Compare all accounts'}</h3>
  <p class="totals32"></p><div class="filters32"><select class="set32" aria-label="Account family"><option value="">All families</option><option>BTC lead</option><option>Acceleration</option><option>Original</option><option>ETH Market</option><option>Research</option></select><select class="sort32" aria-label="Sort accounts"><option value="p">Highest net</option><option value="x">Without best 3</option><option value="n">Most closes</option><option value="id">Account ID</option></select><input type="search" class="find32" placeholder="ID or strategy" aria-label="Find accounts"></div>
- ${winners?'<div class="filters32"><label><input type="checkbox" class="trim32"> Still positive without best 3</label><label><input type="checkbox" class="min32"> 10+ closes</label></div>':'<div class="sizes32" role="group" aria-label="Margin per trade"></div><p class="hint32"></p>'}
+ ${winners?'<div class="filters32"><label><input type="checkbox" class="trim32"> Still positive without best 3</label><label><input type="checkbox" class="min32"> 10+ closes</label></div>':''}<div class="sizes32" role="group" aria-label="Margin per trade"></div><p class="hint32"></p>
  <p class="count32" aria-live="polite"></p><div class="scroll32" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
  <p>Realized PnL includes modeled costs and excludes open positions. Best 3 removes each account’s three largest positive settled baskets. A dash means insufficient data. Accounts can share trades and start at different times.</p></div>`
  let current=null,size=5
- if(!winners)for(const n of [...sizes,0]){
+ for(const n of (winners?sizes:[...sizes,0])){
   const b=document.createElement('button');b.type='button';b.textContent=n?'$'+n:'All sizes';b.value=n
   b.onclick=()=>{size=n;render()};q('sizes').append(b)
+ }
+ function estimate(r){
+  if(!winners||size===5)return r.p
+  if(!r.fixed||!Number.isFinite(r.p))return null
+  const charge=.0012*r.n
+  return (r.p+charge)*size/5-charge
  }
  function parse(v){
   const rows=[]
@@ -137,16 +143,19 @@ function mountComparison(host,winners){
   q('totals').textContent=live.length+' reporting · '+positive.length+' profitable · '+survive.length+' positive without best 3 · '+live.filter(r=>!r.n).length+' without closes'
   const search=q('find').value.trim().toLowerCase(),group=q('set').value,k=q('sort').value
   const list=(winners?positive:rows).filter(r=>(!group||group===r.group||group==='Research'&&r.group==='BTC lead')&&(!winners||(!q('trim').checked||r.x>0)&&(!q('min').checked||r.n>=10))&&(r.id+' '+r.name).toLowerCase().includes(search))
-  list.sort((a,b)=>(k==='id'?0:(b[k]??-Infinity)-(a[k]??-Infinity))||a.id.localeCompare(b.id))
+  const rank=r=>k==='p'?estimate(r):r[k]
+  list.sort((a,b)=>(k==='id'?0:(rank(b)??-Infinity)-(rank(a)??-Infinity))||a.id.localeCompare(b.id))
   const chosen=winners?[]:size===0?sizes.slice(1):size===5?[]:[size]
-  if(!winners){
+  {
    for(const b of q('sizes').children)b.setAttribute('aria-pressed',String(+b.value===size))
-   q('hint').textContent=(size===5?'Recorded margins shown. ':size===0||size>100?'Above $100 exceeds the paper cap. $1,000 leaves no cash for fees. ':'')+'Estimates reuse fixed $5 fills, scale proportional costs and retain the network charge. Variable sizing and partial exits show actuals only. No settings change.'
+   q('hint').textContent=winners?
+   (size===5?'Net shows actual paper results. Fixed trades use $5.':'Estimated net uses $'+size+' per fixed $5 trade with the same fills and $0.0012 per close. Other statistics stay at actual size. Variable sizing and partial exits show actuals only.')+(size>100?' Above the $100 paper limit.':'')+' Display only.':
+   (size===5?'Recorded margins shown. ':size===0||size>100?'Above $100 exceeds the paper cap. $1,000 leaves no cash for fees. ':'')+'Estimates reuse fixed $5 fills, scale proportional costs and retain the network charge. Variable sizing and partial exits show actuals only. No settings change.'
   }
   q('count').textContent=list.length+' '+(winners?'winners':'accounts')+' shown · Scroll across for details'
-  host.querySelector('thead').innerHTML='<tr>'+['Account','Actual net',...chosen.map(n=>'$'+n+' est.'),'Wins / closes','Win rate','Excl. best 3','Costs','Drawdown','Liquidations','Busy'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr>'
+  host.querySelector('thead').innerHTML='<tr>'+['Account',...(winners&&size!==5?['Net · $'+size+' est.']:[]),'Actual net',...chosen.map(n=>'$'+n+' est.'),'Wins / closes','Win rate','Excl. best 3','Costs','Drawdown','Liquidations','Busy'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr>'
   host.querySelector('tbody').innerHTML=list.map(r=>{
-   const c=.0012*r.n,values=[net(r.p),...chosen.map(n=>!r.fixed?'Actual only':!r.n?'—':net((r.p+c)*n/5-c)),r.n==null?'—':r.w+' / '+r.n,r.n?(100*r.w/r.n).toFixed(1)+'%':'—',net(r.x),amount(r.f),amount(r.dd),r.l??'—',r.o??'—']
+   const c=.0012*r.n,values=[...(winners&&size!==5?[r.fixed?net(estimate(r)):'Actual only']:[]),net(r.p),...chosen.map(n=>!r.fixed?'Actual only':!r.n?'—':net((r.p+c)*n/5-c)),r.n==null?'—':r.w+' / '+r.n,r.n?(100*r.w/r.n).toFixed(1)+'%':'—',net(r.x),amount(r.f),amount(r.dd),r.l??'—',r.o??'—']
    return '<tr><th scope="row">'+r.id+'<small>'+(r.waiting?'Awaiting 3.1':r.name)+'</small></th>'+values.map(t=>'<td>'+t+'</td>').join('')+'</tr>'
   }).join('')||'<tr><td colspan="9">No matching accounts with these filters.</td></tr>'
  }

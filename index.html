@@ -48,7 +48,7 @@
 #checks362 article{border-radius:9px;padding:11px;background:#1a3040;overflow-wrap:anywhere}
 #checks362 small{display:block;color:#c1d3df;font-size:13px}
 #checks362 .good{color:#84ebc9}#checks362 .warn{color:#ffcc88}
-</style><details id="checks362" hidden><summary id="summary362"></summary><div id="line362"></div><div id="cards362" class="healthgrid"></div></details><div role="status" id="info36" style="line-height:1.5;margin:10px 0"></div><div role="status" id="info35"></div><details id="quality332" style="margin:12px 0;padding:12px;border:1px solid #425963;border-radius:12px"><summary style="cursor:pointer;font-weight:600">Data quality</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px 22px;margin-top:14px"></div><p style="font-size:13px;line-height:1.5"></p></details><div class="edswitch" role="group" aria-label="ETH Desk views"><button id="edhub" aria-pressed="true">Accounts</button><button id="edwin" aria-pressed="false">Winners</button><button id="ed35" aria-pressed="false">Validation</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div>
+</style><style>#panel37{border:1px solid #385267;border-radius:12px;padding:13px;margin:12px 0;min-width:0}#panel37 summary{cursor:pointer;font-weight:600}#body37{overflow:auto;max-height:55vh}#body37 table{width:100%;border-collapse:collapse;font:13px system-ui;white-space:nowrap;font-variant-numeric:tabular-nums}#body37 td,#body37 th{padding:8px;text-align:right;border-bottom:1px solid #395267}#body37 th:first-child,#body37 td:first-child{text-align:left}</style><details id="panel37" hidden><summary id="sum37"></summary><div id="body37"></div></details><details id="checks362" hidden><summary id="summary362"></summary><div id="line362"></div><div id="cards362" class="healthgrid"></div></details><div role="status" id="info36" style="line-height:1.5;margin:10px 0"></div><div role="status" id="info35"></div><details id="quality332" style="margin:12px 0;padding:12px;border:1px solid #425963;border-radius:12px"><summary style="cursor:pointer;font-weight:600">Data quality</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px 22px;margin-top:14px"></div><p style="font-size:13px;line-height:1.5"></p></details><div class="edswitch" role="group" aria-label="ETH Desk views"><button id="edhub" aria-pressed="true">Accounts</button><button id="edwin" aria-pressed="false">Winners</button><button id="ed35" aria-pressed="false">Validation</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div>
 <style>
 #eth20 .edswitch{display:flex;flex-wrap:wrap}#eth20 #info35{padding:11px 13px;border-left:3px solid #8de5ca;background:#162c36;color:#dbf5ef;line-height:1.5;font-size:14px}
 #eth20 #info35.edwarn{color:#ffd49b;border-color:#ffb967}
@@ -405,13 +405,30 @@ function mount31(host){
    if(expanded.includes('ed-'+id))box.querySelector('details').open=true
   }
  }
- function clear(){el('checks362').hidden=true;el('cards362').replaceChildren();el('info36').textContent='';show35(null);el('info35').textContent='';el('info34').textContent='';last=null;el('quality332').open=false;el('quality332').querySelector('div').replaceChildren();el('quality332').querySelector('p').textContent='';el('quality332').querySelector('summary').textContent='Data quality';overview33(null);paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
+ function showForward37(y){
+ const panel=el('panel37'),box=el('body37'),sum=el('sum37')
+ panel.hidden=true;box.replaceChildren();sum.textContent=''
+ if(!y||!Array.isArray(y.accounts)||y.accounts.length!==13)return
+ const a=y.accounts,now=Date.now()/1000
+ if(!a.every((u,i)=>u.id==='R37-'+String(i+1).padStart(2,'0')&&[u.L,u.n,u.w,u.p,u.fees,u.liq].every(Number.isFinite)))return
+ const state=!y.at?'Awaiting Windows worker':Math.abs(now-y.at)>90?'Sync stale':!y.last||Math.abs(now-y.last)>30?'Waiting for ETH':String(y.status||'Checking')
+ sum.textContent='Forward paper · 3.7 · '+state+' · '+a.reduce((n,u)=>n+u.n,0)+' closes'
+ const line=document.createElement('p')
+ line.textContent='13 separate $1,000 accounts · $5 stakes · after fees. '+(y.at?'Synced '+new Date(y.at*1000).toLocaleString()+' · '+y.gaps+' feed breaks · '+y.excluded+' excluded · '+y.scans+' checks':'History is excluded. Results begin when the 3.7 worker starts.')
+ box.append(line)
+ const table=document.createElement('table')
+ function row(vals,tag){const tr=table.insertRow();for(const v of vals){const c=document.createElement(tag);c.textContent=String(v);tr.append(c)}}
+ row(['ID','Group','Lev.','Position','Closed','Win %','Net USD','Return %','Fees USD','Liq.'],'th')
+ for(const u of a)row([u.id,u.group,u.L+'×',u.position||'—',u.n,u.n?(100*u.w/u.n).toFixed(1):'—',u.p.toFixed(3),(u.p/10).toFixed(3),u.fees.toFixed(3),u.liq],'td')
+ box.append(table);panel.hidden=false
+}
+function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').replaceChildren();el('info36').textContent='';show35(null);el('info35').textContent='';el('info34').textContent='';last=null;el('quality332').open=false;el('quality332').querySelector('div').replaceChildren();el('quality332').querySelector('p').textContent='';el('quality332').querySelector('summary').textContent='Data quality';overview33(null);paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
  async function sync(){
   if(!dlg.open||loading||document.hidden)return
   const g=generation;loading=true
   try{
    if(!session)throw Error()
-   const rows=await request('/rest/v1/eth_desk_status_v1?id=eq.1&select=snapshot,received_at,leverage_summary,variants34,validation35,validation36','GET',undefined,await token())
+   const rows=await request('/rest/v1/eth_desk_status_v1?id=eq.1&select=snapshot,received_at,leverage_summary,variants34,validation35,validation36,forward37','GET',undefined,await token())
    if(!dlg.open||generation!==g)return
    if(!session||!rows[0])throw Error()
    let v=rows[0].snapshot,t=new Date(rows[0].received_at),late=Date.now()-t>120000||Date.now()/1000-v.now>120
@@ -421,6 +438,7 @@ function mount31(host){
    delete v.extra34
    const info=el('info34'),ext=rows[0].variants34
    const slots=obj=>Object.values(obj||{}).reduce((n,r)=>n+levels34.filter(k=>valid34(r?.[k])).length,0)
+   showForward37(rows[0].forward37)
    const live362=rows[0].validation36, legacy=live362?.legacy
    const age362=z=>Number.isFinite(z)?Math.abs(Date.now()/1000-z):Infinity
    const waiting362=new Set()

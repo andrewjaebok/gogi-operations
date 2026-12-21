@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id),views=['Overview','Accounts','Winners','Lifecycle','Simulator','Research','Archive','A · original','B · original','Batches A–H'],sizes=[10,20,50,100,200,500,1000];
+const $=id=>document.getElementById(id),views=['Overview','Accounts','Winners','Lifecycle','Simulator','Research','Archive','A · original','B · original','Batches A–H','Shadow lab'],sizes=[10,20,50,100,200,500,1000];
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=(n,k=2)=>Number.isFinite(n)?n.toFixed(k):'—',usd=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—',color=n=>'<span class="'+(n<0?'down':n>0?'up':'')+'">'+usd(n)+'</span>',stamp=t=>new Date(t*1000).toISOString().slice(5,19).replace('T',' '),rate=(n,t)=>t?num(100*n/t,1)+'%':'—';
 const title=t=>'<h2>'+esc(t)+'</h2>',note=t=>'<p>'+esc(t)+'</p>',cards=(...a)=>'<div class="cards">'+a.map(([k,v])=>'<article><small>'+esc(k)+'</small><b>'+v+'</b></article>').join('')+'</div>',table=(h,a)=>a.length?'<div class="scroll"><table><thead><tr>'+h.split('|').map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+a.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':note('No matching observations yet.');
 const select=(id,k,a,v)=>'<label>'+k+'<select id="'+id+'">'+a.map(([x,y])=>'<option value="'+x+'" '+(x===v?'selected':'')+'>'+y+'</option>').join('')+'</select></label>',pairs=a=>a.map((x,i)=>[i,x]),input=(id,k,v,a)=>'<label>'+k+'<input required type=number step=any min=.01 max=100000000 id="'+id+'" value="'+v+'" list="'+id+'list"><datalist id="'+id+'list">'+a.map(x=>'<option value="'+x+'">').join('')+'</datalist></label>';
@@ -111,15 +111,16 @@ function research(){
 }
 function render(){
  const matrixOpen=$('matrix92')?.open;
- $('tabs').innerHTML=[0,9,2,1,3,4,5,6].map(i=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+views[i]+'</button>').join('');
- $('settings').hidden=[5,6,7,8,9].includes(tab);
+ $('tabs').innerHTML=[0,10,9,2,1,3,4,5,6].map(i=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+views[i]+'</button>').join('');
+ $('settings').hidden=[5,6,7,8,9,10].includes(tab);
  $('sizeBar').hidden=[5,6,7,8].includes(tab);
- $('spBudget').hidden=tab===9;
+ $('spBudget').hidden=tab===9||tab===10;
  draw92();
  window.sizePreview.describe($('mode').value,tab);
 
  const o=opts(),v=$('view');
  $('brief').textContent='Edit replay  ·  '+(o.mode==='pct'?o.pct+'% equity':usd(o.amount)+(o.mode==='risk'?' risk':' margin'))+'  /  '+usd(o.balance)+' balance  /  '+o.L+'×  /  '+(strategies[o.family]||'All setups')+'  /  '+exits[o.policy]+'  /  '+o.delay+'s'+(o.reverse?' · reversed':'')+'  /  '+$('extra').selectedOptions[0].text;
+ if(tab===10){v.innerHTML=lab10();return}
  if(tab===9){v.innerHTML=labView91();if(matrixOpen&&$('matrix92'))$('matrix92').open=true;return}
  if(tab===8){v.innerHTML=original91()+bPage();return}
  if(tab===7){v.innerHTML=original91()+batchPage();bindBatch();return}
@@ -143,6 +144,7 @@ $('options').onchange=render;$('options').onsubmit=e=>{e.preventDefault();render
 function heartbeat(){
  const age=s=>Math.floor((Date.now()-Date.parse(s))/1000);
  $('status').textContent=short91()+'   /   '+(seen?'9.0 '+(age(seen)>120?'stale':'synced')+' · '+age(seen)+'s ago'+(d.at-d.health.last>10?' · SOL waiting':''):'9.0 awaiting sync')+(oldSeen?'   /   8.2 '+(age(oldSeen)>120?'stale ':'')+age(oldSeen)+'s ago':'');
+ if($('health10'))$('health10').textContent=status10();
  if($('progress92'))$('progress92').textContent=progress92();
  $('warn').textContent=err;if(err.startsWith("Open SOL"))$('status').innerHTML='<a target="_top" href="../?sol=open">Open HQ ↗</a>'
 }
@@ -151,6 +153,7 @@ async function refresh(){
  try{
  let host=window.parent.solPulseHost;
  if(!host){$("warn").innerHTML='';err='Open SOL Pulse from the signed-in workspace.';$('status').innerHTML='<a target="_top" href="../?sol=open">Open HQ ↗</a>';return}
+ refreshShadows(host);
  let [a,b,c,z92]=await Promise.allSettled([host.lab90(),host.lab81(),host.lab91?.(),host.lab92?.(revision92())]);
  lab91=source91;receive91(c);await receive92(z92);
  if(b.value?.data){prev=b.value.data;oldSeen=b.value.seen}else if(b.status==='fulfilled'){prev=oldSeen=null}

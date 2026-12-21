@@ -54,22 +54,29 @@ function status91(k){
  if(k[0]==='H'&&ready91()<7)return 'Waiting for market';
  return s.n?'Scoring':s.seen?'No fill yet':'Scanning'
 }
+function winnerLabel91(){
+ const amount=window.sizePreview.amount;
+ return amount===10?'Recorded at $10 per trade · 100×.':'Projected at '+usd(amount)+' per trade · 100×. Linear scaling of $10 outcomes. No new fills, slippage or balance checks.';
+}
 function leaderboard91(keys,onlyWinners=false){
+ const factor=onlyWinners?window.sizePreview.amount/10:1;
+ const money=n=>color(n*factor);
+
  const stats=lab91?.stats;
  const sorted=keys.slice();
  if(onlyWinners)sorted.sort((a,b)=>stats[b].net-stats[a].net);
- return table('Rule|Net|Closed|Wins|+1 bp/side|+3 bp/side|Excl. best|Max DD|Control|Skipped net|Filtered|Missing|No fill|Status|Entry|Exit',sorted.map(k=>{
+ return table('Rule|'+(factor===1?'Net':'Projected net')+'|Closed|Wins|+1 bp/side|+3 bp/side|Excl. best|Max DD|Control|Skipped net|Filtered|Missing|No fill|Status|Entry|Exit',sorted.map(k=>{
  const r=catalog91[k],s=stats?.[k],n=s?.n;
- return ['<b style="font-size:14px">'+k+' · '+esc(r.name)+'</b>',n?color(s.net):'—',s?n:'—',n?rate(s.w,n):'—',n?color(s.stress):'—',n?color(s.severe):'—',n>1&&s.best>0?color(s.net-s.best):'—',n?usd(s.dd):'—',s?.seen>s?.missing?color(s.control):'—',s?.filtered?color(s.rejected):'—',s?.filtered??'—',s?.missing??'—',s?.missed??'—',status91(k),(r.pull?'Pull '+r.pull+' bp + ':'')+r.delay+'s',exits[r.policy]]
+ return ['<b style="font-size:14px">'+k+' · '+esc(r.name)+'</b>',n?money(s.net):'—',s?n:'—',n?rate(s.w,n):'—',n?money(s.stress):'—',n?money(s.severe):'—',n>1&&s.best>0?money(s.net-s.best):'—',n?usd(s.dd*factor):'—',s?.seen>s?.missing?money(s.control):'—',s?.filtered?money(s.rejected):'—',s?.filtered??'—',s?.missing??'—',s?.missed??'—',status91(k),(r.pull?'Pull '+r.pull+' bp + ':'')+r.delay+'s',exits[r.policy]]
  }))
 }
 function recent91(key,letter,win){
  const a=[];
  for(const row of (lab91?.[key]||[]).slice().reverse()){
   const picks=(win?row[4]:[...row[4],...row[5]]).filter(([k])=>catalog91[k]&&(letter==='*'||k[0]===letter));
-  for(const [k,n,w] of picks)a.push(['#'+Number(row[0])+' · '+stamp(row[1]),esc(k),row[2]>0?'Long':'Short',esc(row[3]),color(n),esc(({cost:'Costs',gave:'Gave back gain',never:'Never positive',flat:'Flat',win:'Win'})[w]||'Other')])
+  for(const [k,n,w] of picks)a.push(['#'+Number(row[0])+' · '+stamp(row[1]),esc(k),row[2]>0?'Long':'Short',esc(row[3]),color(win?n*window.sizePreview.amount/10:n),esc(({cost:'Costs',gave:'Gave back gain',never:'Never positive',flat:'Flat',win:'Win'})[w]||'Other')])
  }
- return table('Signal UTC|Rule|Side|Regime|Net|Outcome',a)
+ return table('Signal UTC|Rule|Side|Regime|'+(win&&window.sizePreview.amount!==10?'Projected net':'Net')+'|Outcome',a)
 }
 function tabs91(kind,active,all=false){
  return '<nav>'+(all?['*',...letters91]:letters91).map(k=>'<button data-'+kind+'="'+k+'" aria-pressed="'+(k===active)+'" class="'+(k===active?'on':'')+'">'+(k==='*'?'All':k)+'</button>').join('')+'</nav>'
@@ -91,7 +98,7 @@ function labView91(){
 }
 function winners91(){
  const a=groupIds(winnerGroup).filter(k=>lab91?.stats[k].net>0),passing=a.filter(k=>lab91.stats[k].stress>0&&lab91.stats[k].net>lab91.stats[k].best);
- return '<section id="win91">'+title('Winners · batches A–H')+note(scope91)+tabs91('winner',winnerGroup,true)+(lab91?
+ return '<section id="win91">'+title('Winners · batches A–H')+note(winnerLabel91()+' Shared signals can appear on several rows.')+tabs91('winner',winnerGroup,true)+(lab91?
  cards(['Positive rules',a.length],['Positive under both tests',passing.length])+note('Both tests require positive net with 1 extra bp per side and, separately, after removing the largest win. These are diagnostic checks only.')+
  '<button data-screen="all" class="'+(filter91==='all'?'on':'')+'">All positive</button> <button data-screen="stress" class="'+(filter91==='stress'?'on':'')+'">Both tests</button>'+leaderboard91(filter91==='all'?a:passing,true)+title('Recent winning trades · including net-negative rules')+recent91('wins',winnerGroup,true):note('Awaiting 9.1 sync. Earlier results remain below.'))+'</section>'
 }

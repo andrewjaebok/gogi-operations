@@ -40,7 +40,8 @@ function bPage(){
  return h
 }
 function watch82(){
+ const factor=window.sizePreview.amount/10;
  if(!prev?.stats)return '';
  const a=[[65,'Elite Momentum'],[68,'Elite Pullback'],[88,'Extreme Pullback'],[48,'Strict Pullback'],[85,'Extreme Momentum']];
- return title('8.2 · five tracked accounts')+note('Original $10 margin at 100×. Additional stress is a $0.005 worse exit price per SOL. Account signals can overlap.')+table('Account|Rule|Closed|Wins|Net|Stress|Last close UTC|Eligible',a.map(([id,k])=>{const s=prev.stats[id];return ['#'+String(id).padStart(3,'0'),k,Number(s?.n||0),Number(s?.w||0),s?.n?color(s.cost[0]):'—',s?.n?color(s.cost[1]):'—',s?.last?stamp(s.last):'—',s?.eligible?'Yes':'No']}))
+ return title('8.2 · five tracked accounts')+note(winnerLabel91()+' Additional stress is a $0.005 worse exit price per SOL. Account signals can overlap.')+table('Account|Rule|Closed|Wins|'+(factor===1?'Net':'Projected net')+'|Stress|Last close UTC|Eligible',a.map(([id,k])=>{const s=prev.stats[id];return ['#'+String(id).padStart(3,'0'),k,Number(s?.n||0),Number(s?.w||0),s?.n?color(s.cost[0]*factor):'—',s?.n?color(s.cost[1]*factor):'—',s?.last?stamp(s.last):'—',s?.eligible?'Yes':'No']}))
 }

@@ -6,13 +6,14 @@
  function describe(mode,tab){
   const usd='$'+amount.toLocaleString('en-US',{maximumFractionDigits:2});
   document.getElementById('currentSize').textContent=' / '+usd+(mode===undefined?' projection':mode==='pct'?' preset':mode==='risk'?' risk':' margin');
+  if(tab===11){hint.textContent='Variant preview · scaled from $10 paper fills. Use the leverage buttons below.';return}
   if(tab===10){hint.textContent='Shadow dollar preview based on fixed $10 fills. Larger sizes may have different costs.';return}
   if(tab===9){
    hint.textContent='A–H dollar preview · original margin $10. Changing the amount leaves the worker untouched.';
    document.getElementById('currentSize').textContent=' / '+usd+(amount===10?' recorded':' projection');return
   }
   if(tab===2){
-   hint.textContent='Winners · '+usd+' per trade for A–H and 8.2. Dollar values scale from $10. Leverage applies to A–H and shadows. The five 8.2 accounts stay at 100×. Edit replay controls 9.0.';
+   hint.textContent='Winners · '+usd+' per trade for A–H and 8.2. Dollar values scale from $10. Leverage applies to variants, shadows and A–H. The five 8.2 accounts stay at 100×. Edit replay controls 9.0.';
    document.getElementById('currentSize').textContent=' / '+usd+(amount===10?' recorded':' projection');
    return
   }

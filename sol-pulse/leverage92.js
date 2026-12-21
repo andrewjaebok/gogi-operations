@@ -56,7 +56,7 @@ function draw92(){
  const el=$('leverage92');el.hidden=![2,9].includes(tab);
  if(el.hidden)return;
  const ok=available92();
- el.innerHTML='<strong>LEVERAGE　 /　 A–H</strong><div id="buttons92">'+all93.map(l=>'<button type="button" data-lev="'+l+'" aria-pressed="'+(l===selected92)+'" class="'+(l===selected92?'on':'')+'" '+((!ok||!levels92[l])&&l!==100?'disabled':'')+'>'+l+'×</button>').join('')+'</div><p id="progress92" aria-live="polite">'+esc(progress92())+'</p>';
+ el.innerHTML=(tab===2?range101():'<strong>LEVERAGE　 /　 A–H</strong>')+'<div id="buttons92">'+all93.map(l=>'<button type="button" data-lev="'+l+'" aria-pressed="'+(l===selected92)+'" class="'+(l===selected92?'on':'')+'" '+((!ok||!levels92[l])&&l!==100?'disabled':'')+'>'+l+'×'+(tab===2?'<small style="display:block;color:inherit;font-weight:400">'+hits101(l)+' found</small>':'')+'</button>').join('')+'</div><p id="progress92" aria-live="polite">'+esc(progress92())+'</p>';
 }
 function compare92(){
  if(!available92())return '';
@@ -66,7 +66,7 @@ function compare92(){
  table('Strategy|'+last92.levels.map(l=>l+'×|Net %').join('|'),ks.map(k=>[k+' · '+esc(catalog91[k].name),...last92.levels.flatMap(l=>{const s=levels92[l].stats[k];return s.n?[color(s.net*factor),netPct(s.net)]:['—','—']})]))+'</details>'
 }
 document.addEventListener('click',e=>{
- const l=Number(e.target.dataset.lev);
+ const l=Number(e.target.closest('[data-lev]')?.dataset.lev);
  if(!available92()||!all93.includes(l)||!levels92[l])return;
  selected92=l;try{sessionStorage.setItem(key92,String(l))}catch{}
  align92();render()

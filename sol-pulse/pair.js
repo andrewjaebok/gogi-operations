@@ -54,6 +54,10 @@
   }
   window.solPulseHost = Object.freeze({
     account,
+    lab101: async (known="") => {
+      if (!session || pick.hidden || !panel.open) throw Error("HQ inactive");
+      return request("/rest/v1/rpc/solpulse_read101","POST",{known},await token());
+    },
     lab10: async (known="") => {
       if (!session || pick.hidden || !panel.open) throw Error("HQ inactive");
       return request("/rest/v1/rpc/solpulse_read10","POST",{known},await token());
@@ -105,7 +109,7 @@
     const frame = document.createElement("iframe");
     frame.title = "SOL Pulse";
     frame.style.cssText = "width:100%;height:100%;display:block;border:0";
-    frame.src = system ? "sol-pulse/archive.html?v=1001#system" : "sol-pulse/?v=1001";
+    frame.src = system ? "sol-pulse/archive.html?v=1001#system" : "sol-pulse/?v=1010";
     panel.replaceChildren(frame);
     panel.showModal();
   }

@@ -8,7 +8,7 @@ async function refreshShadows(host){
  try{
   const [z]=await Promise.allSettled([host.lab10(known10())]);
   await receive10(z);
-  if(!busy&&(tab===2||tab===10||tab===0))render()
+  if(!busy&&(tab===2||tab===10||tab===11||tab===0))render()
  }catch{issue10='Shadow refresh failed. '}finally{fetching10=false}
 }
 function known10(){return meta10?meta10.origin+'/'+meta10.revision:''}
@@ -64,7 +64,7 @@ function stage10(k,r,L){
 function money10(n){return color(n*window.sizePreview.amount/10)}
 function picks10(key,options,sel){return '<nav style="margin:10px 0">'+options.map(v=>'<button data-shadow="'+key+'" data-value="'+v+'" aria-pressed="'+(v===sel)+'" class="'+(v===sel?'on':'')+'">'+v+(key==='level'?'×':'')+'</button>').join('')+'</nav>'}
 function list10(l,winners){
- const b=snapshot10.books[period10][l],a=Object.entries(b.accounts).filter(([k,r])=>winners?r.net>0:family10==='All'||k.startsWith(family10));
+ const b=snapshot10.books[period10][l],a=Object.entries(b.accounts).filter(([k,r])=>winners?pass101(r):family10==='All'||k.startsWith(family10));
  if(winners)a.sort((a,b)=>b[1].net-a[1].net);
  return table('Account|Test|Stage|Net|Net %|Δ vs 01|Fills|Win %|Profit factor|Drawdown|Less best|Less top 3|+1 bp|+3 bp|Long|Short|Best|Worst|Liquidations|Avg ×|Signals|Unavailable|Skipped|Missed',a.map(([k,r])=>{
   const ctrl=b.accounts[k.slice(0,3)+'-01'],m=x=>r.n?money10(x):'—';

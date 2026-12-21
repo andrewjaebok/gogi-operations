@@ -1,13 +1,32 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Backtest HQ · Reconstruction 1.2.1</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<title>Backtest HQ · Reconstruction 1.3</title>
 <style>
 *{box-sizing:border-box}body{background:#0c1116;color:#ebf2f5;font:14px/1.55 system-ui;margin:0;font-variant-numeric:tabular-nums}main{max-width:1190px;margin:auto;padding:24px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #273039;padding-bottom:16px;margin-bottom:28px}a,.pos,b{color:#75e3c4;text-decoration:none}.neg{color:#ffa193}h1{font-size:clamp(29px,4vw,42px);letter-spacing:-1.6px;margin:0}h2{font-size:17px;margin:0 0 10px}small,label,p,th,summary{color:#a5b5c3;font-size:13px}p{margin:6px 0 14px}button,select,input,.btn{color:inherit;background:#1a252e;border:1px solid #36444e;border-radius:8px;padding:10px 13px;font:inherit;cursor:pointer;max-width:100%}button:hover,.btn:hover,select:hover{border-color:#75e3c4}label select,label input{display:block;width:100%;color:white;margin-top:5px}button.active,.btn{background:#85e5c9;color:#10211c;font-weight:650}section,details,.box{border:1px solid #293540;background:#121a21;border-radius:14px;padding:18px;margin:14px 0}summary{cursor:pointer}nav{justify-content:start;margin-top:20px}nav button{padding:7px 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:12px}label{min-width:0}#ruleLabel{grid-column:span 2}@media(max-width:360px){#controls{grid-template-columns:1fr 1fr}}.box{margin:0;padding:14px}.box strong{display:block;font-size:22px;letter-spacing:-.6px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}td,th{padding:10px 9px;border-bottom:1px solid #25303a}th:first-child,td:first-child{text-align:left}tr:hover{background:#192530}svg{display:block;width:100%;height:172px}#msg{color:#ffd494}#load{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:2px solid white}footer{margin:22px 0;color:#9cafbc;font-size:12px}@media(max-width:550px){section{padding:12px}.grid{grid-template-columns:1fr 1fr;gap:8px}.box strong{font-size:18px}.box{padding:10px}main{padding:16px 3%}header{margin-bottom:12px}select,input{padding:9px;min-width:0}label{min-width:0}}
-</style>
+#research[hidden],#body13[hidden]{display:none}#research .scroll{max-height:430px;overflow:auto}#research th{position:sticky;top:0;background:#1a252e}#research button:disabled{opacity:.5}#research nav{margin-bottom:12px}</style>
 <main>
-<header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.2.1</small></header>
+<header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.3</small></header>
 <div class=row><h1>Backtest HQ</h1><div class=row><button id=demo>Try demo</button><label class=btn>Open replay<input id=load type=file accept=".json"></label></div></div>
 <div class=row><b id=health>Connecting to HQ…</b><button id=sync>Refresh</button></div><div id=markets hidden><button class=active id=sol> SOL / USD </button> <button id=ether> ETH / USD </button><section id=quality></section><section hidden id=daily></section></div><p id=msg role=status>Use the synced workspace for automatic data or open a local replay.</p>
 <section id=start><h2>Replay a strategy against recorded prices</h2><p>Your paired workstation syncs completed UTC dates automatically. Local replay files are optional. Compare both directions, shorten exits and inspect losses under stressed fills. Try demo uses synthetic prices only.</p></section>
+<section id="research" hidden>
+<div class=row><h2>SOL Pulse · Direction & leverage</h2><button id=reload13>Load private study</button></div>
+<p id=notice13 role=status>Compare the saved cohort using your signed-in SOL archive.</p>
+<div id=body13 hidden>
+<details open><summary>Timing study · August 23 – December 20, 2026 UTC</summary>
+<p id=study13></p><div id=leaders13></div>
+<small>Selections use the first period only. Validation starts October 16 and the final check starts December 1. The archive has been studied before. Results are exploratory.</small></details>
+<div class=grid>
+<label>Entry delay (s)<select id=entry13><option value="0">Rule</option></select></label>
+<label>Hold (s)<select id=exit13><option value="0">Rule</option></select></label>
+<label>Market<select id=market13><option>All</option><option>Range</option><option>Trend</option><option>Fast</option><option>Thin</option></select></label>
+<label>Leverage<select id=lever13></select></label>
+</div><nav><button id=run13 class=active>Run both directions</button><button id=save13 disabled>Export all levels ↓</button></nav>
+<p id=runstate13 role=status></p>
+<nav id=views13><button data-v="0" class=active>Matched pairs</button><button data-v="1">Restricted</button><button data-v="2">Missing inputs</button><button data-v="3">Coverage</button></nav>
+<div class=row><label>Find strategy<input id=find13 type=search placeholder="Name or filter"></label><label>Order by<select id=sort13><option value=net>Reverse net</option><option value=winPct>Reverse win rate</option><option value=orig>Original net</option><option value=diff>Improvement</option></select></label></div>
+<div id=table13></div>
+<small>Both directions use the same signal and independently priced orders. Net is cumulative modeled P&amp;L at $10 per trade budget. Stress adds 3 bp per side. The export includes average returns and returns relative to one $10 margin. Timers must fit the 145-second paths including 2 seconds of exit latency. Missing signals and partial dates limit comparisons.</small>
+</div></section>
 <div id=app hidden>
 <section><div class=row style="margin-bottom:14px" id=presets><small>Test a preset on this rule</small><button data-mode="Range">Range · reverse</button><button data-mode="Trend">Trend · original</button><button data-mode="Fast">Fast · quick exit</button><button data-mode="All">Clear filters</button></div><div class=grid id=controls></div><div class=row style="margin-top:14px"><small id=coverage></small><button id=download>Export trades ↓</button></div></section>
 <div id=stats class=grid></div>
@@ -16,7 +35,118 @@
 <p>Each signal uses $10 reference margin. Entries cross the spread after the selected delay. Exits and stops incur 2 s latency. Liquidation can precede a stop fill. Stress adds 3 bp on each side. Net includes modeled impact, 1 bp exposure costs and nonlinear gain charges. No funding or network fees. Independent trades can overlap. Drawdown follows signal order. Results are simulations.</p>
 <p>ETH impulse remains research-only. SOL winners require a local archive with every joint half-second slot, no interrupted signals, at least 100 fills across 20 days, positive net in both chronological halves, positive stressed net without the three largest gains, and zero modeled liquidations in both cases. These research thresholds do not establish independent forward performance.</p></details>
 <footer>Research only · No orders or account access · UTC dates · Files clear on reload</footer></main>
-<script>
+<script type=text/plain id=worker13>function pnl(bp,L){
+ if(bp<=-(10000/L-3)+1e-9)return -10
+ if(bp<=0)return 10*L*(bp-1)/10000
+ let d=Math.max(0,bp/1e4-.00002),a=Math.min(30,.9*L*d*d/(d+1983979/7259685000))
+ return 10*(a-[[0,3,.03],[3,5,.04],[5,7,.05],[7,30,.06]].reduce((s,[l,h,r])=>s+Math.max(0,Math.min(a,h)-l)*r,0)-L/1e4)
+}
+function fill(e,c,cost){
+ let w=c.rule==='all'?{60:1}:e.plans[c.rule],d=(e.d||1)*c.side,L=c.lev==='Original'?(c.rule==="all"?400:+data.names[c.rule]?.split(' · ')[1]||(e.group==='range'?300:e.group==='other'?100:400)):+c.lev
+ function price(i,buy){
+  let q=e.path[i],p=q[+buy],depth=p*q[2+(+buy)],impact=Math.min(30,.5*Math.sqrt(Math.max(0,L*10/Math.max(1,depth)-1)))
+  return p*(1+(buy?1:-1)*(impact+cost)/10000)
+ }
+ let i=2*c.delay,entry=price(i,d>0),net=0,liq=false,stop=false,last=0
+ for(let [sec,f] of Object.entries(w)){
+  let due=i+2*((+c.exit||+sec)+2),trigger=false
+  for(let j=i;j<=due;j++){
+   let v=pnl(d*(price(j,d<0)/entry-1)*10000,L)
+   if(v===-10||j===due){net+=v*f;liq||=v===-10;stop||=trigger&&v!==-10;last=Math.max(last,j/2);break}
+   if(+c.stop&&v<=-c.stop&&!trigger&&j+4<due){due=j+4;trigger=true}
+  }
+ }
+ return {net,liq,stop,last,entry,L,d}
+}
+function summarize(rows,start,end,complete){
+ let n=rows.length,win=0,net=0,peak=0,dd=0,liq=0,stress=0,stops=0,first=0,curve=[0]
+ for(let a of rows){net+=a.net;curve.push(net);peak=Math.max(peak,net);dd=Math.max(dd,peak-net);win+=a.net>0;liq+=a.liq;stress+=a.stress;stops+=a.stop;if(a.e.t<(start+end)/2)first+=a.net}
+ let trim=stress-rows.map(a=>a.stress).filter(v=>v>0).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0)
+ let days=new Set(rows.map(a=>date(a.e.t))).size
+ let pass=complete&&n>=100&&days>=20&&first>0&&net-first>0&&trim>0&&!liq&&!rows.some(a=>a.bust)
+ return {n,win,net:n?net:null,dd,liq,stops,stress:n?stress:null,trim:n?trim:null,first,curve,days,pass}
+}
+const date=t=>new Date(t*1000).toISOString().slice(0,10),grid=[0,5,10,15,20,25,50,75,100,125,150,175,200,250,300,350,400];
+function plan(r,e){
+ const {k,v,f,rule:z}=r,{group:g,regime:m,x,path:p}=e,sw=g!=='other',j=+k.slice(1),[b,a,u,q]=p[0],sup=3*(u-q)>=u+q,lead=['leader','deep'].includes(g);
+ let cap=Infinity,delay=2,w={},sec=0;
+ if(v==='v10.5'){
+  if(f==='Confirmed'&&!['leader','deep','support'].includes(g))return;
+  if(m==='Thin'&&(['Thin','Thin or low volume'].includes(f)||f==='Fallback only'&&!sw))return;
+  if(f==='Thin or low volume'&&!(e.rvol>=.25))return;
+  if(!sw){if(z[4]==='skip')return;w[parseInt(z[4])]=z[4].includes('half')?.5:1}
+  else if(g==='range'){if(z[3])w[60]=z[3]}
+  else {let t=z[{deep:0,leader:1,support:2}[g]];if(t<1)w[60]=1-t;if(t)w[120]=t}
+ }else if(v==='v10.4'){
+  if(!sw)sec=+z.other_hold;
+  else if(g==='deep'){let t=+z.deep_late;if(t<1)w[60]=(1-t)*z.deep_size;if(t)w[120]=t*z.deep_size}
+  else if(lead||g==='support')sec=120;
+  else if(z.shallow_unconfirmed==='quarter')w[60]=.25;
+  else if(z.shallow_unconfirmed==='range'&&m==='Range')sec=60
+ }else if(v==='v10.2'){
+  if(k[0]==='A')sec=sw?[120,60][(j-1)>>2]:[30,15,10,5][(j-1)%4];
+  if(k[0]==='B'&&sw&&({1:true,2:true,3:m==='Range',4:m==='Range',6:sup,15:e.rsi>=30&&e.rsi<=70,16:e.rsi>=30&&e.rsi<=70,17:lead,18:lead})[j])sec=j%2?60:120;
+  if(k[0]==='C'){
+   let budget=10000/(3+x.spread+Math.max([6,8,10,12,16][(j-1)>>2],x.range));
+   cap=[5,10,20,25,50,100,200,300,400,500,600,700,800,900,1000].filter(t=>t<=budget).pop();if(!cap)return;
+   sec=sw?(j%2?120:60):30
+  }
+  if(k==='D12'&&sup){delay=3;sec=60}
+ }else if(/^C(03|14)/.test(k)){
+  if(k==='C03-14')cap=x.range>=20?50:x.range>=12?100:x.range>=8?200:x.spread>1?300:400;
+  if(k==='C03-09'){let n=p.slice(0,21).findIndex(t=>((t[0]+t[1])/(a+b)-1)*10000<=-2);if(n<0)return;delay+=n/2}
+  if((k!=='C14-11'||sup)&&(!k.includes('07')||sw))sec=60
+ }
+ if(sec)w[sec]=1;
+ if(Object.keys(w).length)return {w,cap,delay}
+}
+function batch(data,roster,progress=()=>{}){
+ const end=Date.parse(data.end+'T00:00Z')/1000+86400,start=end-120*86400,out=[];
+ let events=data.events.filter(e=>e.t>=start&&e.t<end).sort((a,b)=>a.t-b.t);
+ const cache=new WeakMap();
+ for(const r of roster){
+  let use=events.map(e=>[e,plan(r,e)]).filter(pair=>pair[1]);
+  let scope=r.scope;
+  if(use.length&&scope.startsWith('Unavailable'))scope='Subset - supplied indicators';
+  if(data.custom?.[r.id]){
+    use=data.custom[r.id].filter(e=>e.t>=start&&e.t<end).sort((a,b)=>a.t-b.t).map(e=>[e,{w:e.weights,cap:e.cap||Infinity,delay:e.delay}]);
+    scope='Subset - imported signals'
+  }
+  for(let level of grid)for(let side of [1,-1]){
+   let rows=[],sumL=0;
+   for(let [e,{w,cap,delay}] of use){
+    if(settings.delay)delay=settings.delay+(r.k==='C03-09'?delay-2:0)
+    if(settings.hold)w={[settings.hold]:Object.values(w).reduce((a,b)=>a+b,0)}
+    if(Math.max(...Object.keys(w).map(Number))+delay+2>145)throw Error('The entry and hold exceed the 145-second quote path. Shorten the hold or delay.')
+    let lev=Math.min(cap,level||r.l);sumL+=lev;
+    let memo=cache.get(e);if(!memo){memo=new Map();cache.set(e,memo)}
+    let key=[lev,side,delay,JSON.stringify(w)].join('|'),a=memo.get(key);
+    if(!a){
+     let c={lev,side,delay,rule:0,stop:0,exit:0},t={path:e.path,d:e.d,plans:[w]};
+     let base=fill(t,c,0),stress=fill(t,c,3);
+     a={...base,e,stress:stress.net,bust:stress.liq};memo.set(key,a)
+    }
+    rows.push(a)
+   }
+   let s=summarize(rows,start,end,false);delete s.curve;
+   let n=s.n;
+   out.push({id:r.id,version:r.v,name:r.k,filter:r.f,scope,original:r.l,level:level||'Original',direction:side===1?'Original':'Reverse',avgLev:n?sumL/n:null,n,wins:n?s.win:null,winPct:n?s.win*100/n:null,net:s.net,hqPct:n?s.net*10:null,meanPct:n?s.net*10/n:null,liq:n?s.liq:null,days:s.days,drawdown:n?s.dd:null,first:n?s.first:null,second:n?s.net-s.first:null,stress:s.stress,trim:n?s.trim:null})
+  }
+  if(r.id%10===0)progress(r.id)
+ }
+ for(let i=0;i<out.length;i++){
+  let a=out[i],base=out[i-i%34],same=out[i-i%2];
+  a.vsOriginalUSD=a.n?a.net-base.net:null;a.vsSameUSD=a.n?a.net-same.net:null
+ }
+ return out
+}
+
+let settings
+onmessage=({data:d})=>{
+ settings=d
+ if(d.market!=='All')d.archive.events=d.archive.events.filter(e=>e.regime===d.market)
+ try{postMessage(batch(d.archive,d.roster,n=>postMessage(n)))}catch(e){postMessage({error:e.message})}
+}</script><script>
 'use strict'
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),date=t=>new Date(t*1000).toISOString().slice(0,10)
 const dollars=n=>n==null?'—':'<span class="'+(n<0?'neg':'pos')+'">'+(n<0?'−':'')+'$'+Math.abs(n).toFixed(2)+'</span>'
@@ -104,11 +234,11 @@ function openData(z){
  prev=e.t
  for(let w of Object.values(e.plans))if(!Object.keys(w).length||!Object.entries(w).every(([s,f])=>[5,10,15,30,60,120].includes(+s)&&ok(f))||Object.values(w).reduce((a,b)=>a+b,0)>1.000001)throw Error('Invalid weights')
  }
- data=z;tab=0
+ data=z;tab=0;ready13(z)
  $('start').hidden=true;$('app').hidden=false
  $('msg').textContent=z.source+' · '+z.events.length+' paths · '+(z.source==='Local archive'?'Local file':'Research only · ineligible for promotion')
  function select(id,title,opts){return '<label id="'+id+'Label">'+title+'<select id="'+id+'">'+opts.map(x=>Array.isArray(x)?'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>':'<option>'+esc(x)+'</option>').join('')+'</select></label>'}
- $('controls').innerHTML=select('rule','Strategy',[...z.names.map((n,i)=>[i,n]),['all','All signals · 60s']])+select('days','Window',[120,90,60,30].filter(n=>n<=z.span).map(n=>[n,n+' days']))+select('market','Market',['All','Range','Trend','Fast','Thin'])+select('side','Direction',[[1,'Original'],[-1,'Reverse']])+select('lev','Leverage',[...(z.names[0].startsWith('10.')?['Original']:[]),100,10,25,50,150,200,250,300,400,500,600,700,800,900,1000])+select('delay','Delay (s)',[2,1,5])+select('exit','Exit timer (s)',[[0,'Rule'],5,10,15,30,60,120])+select('stop','Loss trigger ($)',[[0,'Off'],.5,1,2,3,5])+'<label>Max spread (bp)<input id=spread type=number value=0 min=0 step=.1></label><label>Min range (bp)<input id=range type=number value=0 min=0 step=.1></label>'
+ $('controls').innerHTML=select('rule','Strategy',[...z.names.map((n,i)=>[i,n]),['all','All signals · 60s']])+select('days','Window',[120,90,60,30].filter(n=>n<=z.span).map(n=>[n,n+' days']))+select('market','Market',['All','Range','Trend','Fast','Thin'])+select('side','Direction',[[1,'Original'],[-1,'Reverse']])+select('lev','Leverage',[...(z.names[0].startsWith('10.')?['Original']:[]),100,5,10,15,20,25,50,75,125,150,175,200,250,300,350,400,500,600,700,800,900,1000])+select('delay','Delay (s)',[2,.5,1,3,5,10,15,20])+select('exit','Exit timer (s)',[[0,'Rule'],5,10,15,30,45,60,90,120])+select('stop','Loss trigger ($)',[[0,'Off'],.5,1,2,3,5])+'<label>Max spread (bp)<input id=spread type=number value=0 min=0 step=.1></label><label>Min range (bp)<input id=range type=number value=0 min=0 step=.1></label>'
  render()
 }
 $('presets').onclick=e=>{
@@ -149,7 +279,7 @@ function daily(c){
 }
 const host=window.parent===window?null:window.parent.backtestHost
 let cache={},polling=false,onlineMode=!!host,epoch=0
-function manual(){$('markets').hidden=true;onlineMode=false;epoch++;$('sync').textContent='Return to synced archive';$('health').textContent='Local preview · automatic refresh paused'}
+function manual(){reset13();$('markets').hidden=true;onlineMode=false;epoch++;$('sync').textContent='Return to synced archive';$('health').textContent='Local preview · automatic refresh paused'}
 function merge(cache,end){
  const entries=Object.entries(cache).filter(([day])=>day<=end&&day>=date(Date.parse(end+'T00:00Z')/1000-119*86400)).sort(([a],[b])=>a.localeCompare(b))
  if(!entries.length)return null
@@ -196,9 +326,87 @@ async function sync(force=false){
  }catch(e){if(ticket===epoch)$('health').textContent='Refresh failed · Check HQ sign-in or connection. Displayed data may be stale.'}
  finally{polling=false}
 }
+const levels13=['Original',5,10,15,20,25,50,75,100,125,150,175,200,250,300,350,400]
+let model13,worker13,rows13=[],view13=0,ticket13=0
+for(let [id,vals] of [['entry13',[.5,1,2,3,5,10,15,20,30]],['exit13',[5,10,15,30,45,60,90,120]],['lever13',levels13]])for(let v of vals)$(id).add(new Option(v+(id==='lever13'&&v!=='Original'?'×':''),v))
+$('lever13').value='5'
+function clear13(){
+ ticket13++;worker13?.terminate();worker13=null;rows13=[];$('table13').textContent='';$('save13').disabled=true;$('run13').disabled=false;$('runstate13').textContent=''
+}
+function reset13(){
+ clear13();$('research').hidden=true
+}
+function ready13(z){
+ reset13()
+ if(z.asset!=='SOL'||z.source!=='HQ archive'||!host?.study)return
+ $('research').hidden=false
+ if(!model13)load13()
+ else $('runstate13').textContent='Archive refreshed. Run the comparison against the latest paths.'
+}
+async function load13(){
+ const id=ticket13
+ $('notice13').textContent='Loading private study…'
+ try{
+ const m=await host.study()
+ if(id!==ticket13)return
+ if(!Array.isArray(m?.roster)||!m.roster.length)throw Error()
+ model13=m;$('body13').hidden=false;$('notice13').textContent=m.roster.length+' saved configurations · 16 fixed leverage settings plus each original setting. Runs use the latest 120 calendar dates synced to HQ.'
+ $('reload13').textContent='Refresh study'
+ const report=m.report
+ $('study13').textContent=report?.summary||'The historical study is pending. Matched comparisons are available below.'
+ $('leaders13').innerHTML=report?table(['Selected rule','Side','Leverage','Entry / hold','Market','Selection','Validation','Final','Final trades','Final win'],report.rows.map(x=>[...x.slice(0,5).map(esc),...x.slice(5,8).map(dollars),esc(x[8]),esc(x[9])])):''
+ }catch{if(id===ticket13)$('notice13').textContent='Private study unavailable. Check your HQ sign-in and reload the study.'}
+}
+function show13(){
+ const out=$('table13'),q=$('find13').value.trim().toLowerCase(),l=$('lever13').value
+ if(!data||!model13)return
+ if(view13===3){
+ const end=Date.parse(data.end+'T00:00Z')/1000
+ out.innerHTML=table(['UTC date','Hours','Excluded paths','Source'],Array.from({length:120},(_,i)=>{let d=date(end-i*86400),v=data.detail?.[d];return [d,(data.hours[d]||0).toFixed(3),v?.cut??'—',esc(v?.origin||'Missing')]}));return
+ }
+ const name=r=>esc([r.version||r.v,r.name||r.k,r.filter||r.f].filter(Boolean).join(' · '))
+ if(view13===2){out.innerHTML=table(['Strategy','Reason'],model13.roster.filter(r=>r.scope.startsWith('Unavailable')&&name(r).toLowerCase().includes(q)).map(r=>[name(r),esc(r.scope)]));return}
+ const list=[]
+ for(let i=0;i<rows13.length;i+=2){
+  const a=rows13[i],b=rows13[i+1]
+  if(!a.n||a.level!=l||Number(a.scope.startsWith('Subset'))!==view13||!name(a).toLowerCase().includes(q))continue
+  list.push({a,b,net:b.net,winPct:b.winPct,orig:a.net,diff:b.net-a.net})
+ }
+ const k=$('sort13').value
+ list.sort((a,b)=>b[k]-a[k]||b.net-a.net)
+ out.innerHTML=list.length?table(['Strategy','Trades','Win O','Win R','Net O','Net R','Δ R − O','Liq O / R','Stress O','Stress R','Avg ×'],list.map(({a,b,diff})=>[name(a),a.n,a.winPct.toFixed(2)+'%',b.winPct.toFixed(2)+'%',dollars(a.net),dollars(b.net),dollars(diff),a.liq+' / '+b.liq,dollars(a.stress),dollars(b.stress),a.avgLev.toFixed(1)])):'<p>No matching trades. Run the comparison or adjust the filters.</p>'
+}
+$('reload13').onclick=load13
+$('views13').onclick=e=>{if(e.target.dataset.v==null)return;view13=+e.target.dataset.v;for(let b of $('views13').children)b.className=+b.dataset.v===view13?'active':'';show13()}
+for(let id of ['find13','lever13','sort13'])$(id).oninput=show13
+for(let id of ['entry13','exit13','market13'])$(id).onchange=()=>{clear13();$('runstate13').textContent='Settings changed. Run to refresh.'}
+$('run13').onclick=()=>{
+ clear13()
+ if(!model13||!data||data.asset!=='SOL')return
+ const delay=+$('entry13').value,hold=+$('exit13').value,market=$('market13').value
+ const status=$('runstate13')
+ const src=new Blob([$('worker13').textContent],{type:'text/javascript'}),url=URL.createObjectURL(src)
+ const w=worker13=new Worker(url);URL.revokeObjectURL(url)
+ $('run13').disabled=true;status.textContent='Pricing both directions…'
+ w.onmessage=({data:a})=>{
+ if(worker13!==w)return
+ if(typeof a==='number'){status.textContent='Pricing '+a+' configurations…';return}
+ if(a.error){clear13();status.textContent=a.error;return}
+ rows13=a;w.terminate();worker13=null;$('run13').disabled=false;$('save13').disabled=false
+ status.textContent=rows13.filter(r=>r.n).length.toLocaleString()+' scenarios with trades · '+rows13.filter(r=>r.net>0).length.toLocaleString()+' positive · includes restricted signals. O = original, R = reverse.'
+ show13()}
+ w.onerror=()=>{clear13();status.textContent='Unable to run the comparison in this browser.'}
+ w.postMessage({delay,hold,market,roster:model13.roster,archive:{events:data.events,end:data.end}})
+}
+$('save13').onclick=()=>{
+ if(!rows13.length)return
+ const fields=Object.keys(rows13[0]),csv=[['End UTC','Entry','Hold','Market',...fields],...rows13.map(r=>[data.end,$('entry13').value||0,$('exit13').value||0,$('market13').value,...fields.map(k=>r[k])])].map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='SOL-direction-'+data.end+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
 if(host){
  for(const [id,coin] of [['sol','SOL'],['ether','ETH']])$(id).onclick=async()=>{
-  epoch++;onlineMode=true;asset=coin;cache={};data=null
+  reset13();epoch++;onlineMode=true;asset=coin;cache={};data=null
   $('sol').className=coin==='SOL'?'active':'';$('ether').className=coin==='ETH'?'active':''
   $('app').hidden=true;$('daily').hidden=true;$('msg').textContent='Loading '+coin+' history…'
   const ticket=epoch

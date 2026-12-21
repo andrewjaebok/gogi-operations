@@ -49,7 +49,7 @@ function winList(){
  for(const l of all93){
   const batch=available92()?levels92[l]?.stats:l===100?source91?.stats:null;
   for(const [k,r] of Object.entries(batch||{}))add(k,l,'A–H','Lifetime',r);
-  for(const [ok,data,source,phases] of [[ready10(),snapshot10,'10.0',['History','Forward']],[ready101(),data101,'10.1',['History','Forward']],[ready102(),data102,'10.2',['History','Validation']],[ready103(),data103,'10.3',['History','Validation']]]){
+  for(const [ok,data,source,phases] of [[ready10(),snapshot10,'10.0',['History','Forward']],[ready101(),data101,'10.1',['History','Forward']],[ready102(),data102,'10.2',['History','Validation']],[ready104(),data104,'10.4',['History','Validation']],[ready103(),data103,'10.3',['History','Validation']]]){
    if(!ok)continue;
    for(const p of phases){
     const book=data.books[p][l];
@@ -68,7 +68,7 @@ function winDraw(){
  const score=({r})=>winSort==='Net'?r.net:winSort==='Win %'?(r.w??-r.n)/r.n:winSort==='Less top 3'?(Number.isFinite(r.top3)?r.net-r.top3:-Infinity):r.w??-1;
  data.sort((a,b)=>score(b)-score(a)||b.r.net-a.r.net||a.id.localeCompare(b.id));
  const buttons=(key,items,val)=>'<nav class="winChoices">'+items.map(([k,name])=>'<button type="button" data-win="'+key+'" data-choice="'+esc(k)+'" aria-pressed="'+(k===val)+'" class="'+(k===val?'on':'')+'">'+esc(name)+'</button>').join('')+'</nav>';
- const missing=[...winFeeds.map((k,i)=>!winArchive[k]&&['7.0','7.8','7.9','8.0'][i]),!feedPacket?.data&&'7.2',!prev&&'8.2',!d&&'9.0',!available92()&&'A–H',!ready10()&&'10.0',!ready101()&&'10.1',!ready102()&&'10.2',!ready103()&&'10.3'].filter(Boolean);
+ const missing=[...winFeeds.map((k,i)=>!winArchive[k]&&['7.0','7.8','7.9','8.0'][i]),!feedPacket?.data&&'7.2',!prev&&'8.2',!d&&'9.0',!available92()&&'A–H',!ready10()&&'10.0',!ready101()&&'10.1',!ready102()&&'10.2',!ready103()&&'10.3',!ready104()&&'10.4'].filter(Boolean);
  const head=title('Winners · '+data.length+' of '+all.length+' positive results')+
  '<div class="winTools"><input id="winSearch" type="search" placeholder="Find a strategy, e.g. TH7" aria-label="Find a winning strategy" value="'+esc(winQuery)+'"><button data-win="reset">Show all winners</button></div>'+
  buttons('period',[['All','All periods'],['Fresh','Forward + validation'],['History','History'],['Lifetime','Lifetime'],['Replay','Replay']],winPeriod)+

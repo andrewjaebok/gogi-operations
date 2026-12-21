@@ -1,7 +1,7 @@
 'use strict';
 let lab91=null,seen91=null,error91='',focus91='A',winnerGroup='*',filter91='all';
 const letters91=[...'ABCDEFGH'],ids91=Object.keys(catalog91),assets91=['SOL','BTC','ETH','XRP','ADA','LTC'];
-const scope91='All 160 rules use fixed $10 paper margin and 100× leverage. Replay settings change only 9.0. Several rules can share one setup. Do not sum their P&L.';
+const scope91='Leverage changes the simulated fills, costs, liquidation and exits. Rules can share a setup. Do not sum their P&L.';
 const desc91=[
  'Range Fade near a recent extreme. A01 and A02 repeat the original persistence and venue tests on the new feed.',
  'Range Fade while both BTC and ETH moved against the SOL direction over 15s. B01–03 repeat the original timing tests.',
@@ -32,7 +32,7 @@ function groupIds(letter){return ids91.filter(k=>letter==='*'||k[0]===letter)}
 function ready91(){return lab91?.market.filter(x=>x[2]!=null&&x[1][0]!=null).length||0}
 function summary91(){
  const h=lab91?.health;
- return '<section><strong>PAPER LAB　 /　 A–H</strong>'+title('160 strategies · 20 per batch')+(h?
+ return '<section><strong>PAPER LAB　 /　 A–H</strong>'+title('160 strategies · 9 leverage levels')+note(progress92())+note('Showing '+selected92+'× · 9.1 supplies signals and market data.')+(h?
  cards(['Reporting',Object.keys(lab91.stats).length+' / 160'],['With closes',ids91.filter(k=>lab91.stats[k].n).length],['Positive net',ids91.filter(k=>lab91.stats[k].net>0).length],['Market windows',ready91()+' / 7'])+note(short91()+' · '+h.scans+' scans · '+h.resolved+' resolved setup groups · '+h.gaps+' SOL gaps'):
  note('Waiting for the separate 9.1 Windows worker. Older results remain available below.'))+'<button data-tab="9">Explore A–H</button> <button data-tab="2">Winners</button></section>'
 }
@@ -59,31 +59,31 @@ function winnerLabel91(){
  return amount===10?'Recorded at $10 per trade · 100×.':'Projected at '+usd(amount)+' per trade · 100×. Linear scaling of $10 outcomes. No new fills, slippage or balance checks.';
 }
 function leaderboard91(keys,onlyWinners=false){
- const factor=onlyWinners?window.sizePreview.amount/10:1;
+ const factor=window.sizePreview.amount/10;
  const money=n=>color(n*factor);
 
  const stats=lab91?.stats;
  const sorted=keys.slice();
  if(onlyWinners)sorted.sort((a,b)=>stats[b].net-stats[a].net);
- return table('Rule|'+(factor===1?'Net':'Projected net')+'|Closed|Wins|+1 bp/side|+3 bp/side|Excl. best|Max DD|Control|Skipped net|Filtered|Missing|No fill|Status|Entry|Exit',sorted.map(k=>{
+ return table('Rule|'+(factor===1?'Net':'Projected net')+'|Closed|Wins|+1 bp/side|+3 bp/side|Excl. best|Max DD|Liquidations|Control|Skipped net|Filtered|Missing|No fill|Status|Entry|Exit',sorted.map(k=>{
  const r=catalog91[k],s=stats?.[k],n=s?.n;
- return ['<b style="font-size:14px">'+k+' · '+esc(r.name)+'</b>',n?money(s.net):'—',s?n:'—',n?rate(s.w,n):'—',n?money(s.stress):'—',n?money(s.severe):'—',n>1&&s.best>0?money(s.net-s.best):'—',n?usd(s.dd*factor):'—',s?.seen>s?.missing?money(s.control):'—',s?.filtered?money(s.rejected):'—',s?.filtered??'—',s?.missing??'—',s?.missed??'—',status91(k),(r.pull?'Pull '+r.pull+' bp + ':'')+r.delay+'s',exits[r.policy]]
+ return ['<b style="font-size:14px">'+k+' · '+esc(r.name)+'</b>',n?money(s.net):'—',s?n:'—',n?rate(s.w,n):'—',n?money(s.stress):'—',n?money(s.severe):'—',n>1&&s.best>0?money(s.net-s.best):'—',n?usd(s.dd*factor):'—',s?.bust??'—',s?.seen>s?.missing?money(s.control):'—',s?.filtered?money(s.rejected):'—',s?.filtered??'—',s?.missing??'—',s?.missed??'—',status91(k),(r.pull?'Pull '+r.pull+' bp + ':'')+r.delay+'s',exits[r.policy]]
  }))
 }
 function recent91(key,letter,win){
  const a=[];
  for(const row of (lab91?.[key]||[]).slice().reverse()){
   const picks=(win?row[4]:[...row[4],...row[5]]).filter(([k])=>catalog91[k]&&(letter==='*'||k[0]===letter));
-  for(const [k,n,w] of picks)a.push(['#'+Number(row[0])+' · '+stamp(row[1]),esc(k),row[2]>0?'Long':'Short',esc(row[3]),color(win?n*window.sizePreview.amount/10:n),esc(({cost:'Costs',gave:'Gave back gain',never:'Never positive',flat:'Flat',win:'Win'})[w]||'Other')])
+  for(const [k,n,w] of picks)a.push(['#'+Number(row[0])+' · '+stamp(row[1]),esc(k),row[2]>0?'Long':'Short',esc(row[3]),color(n*window.sizePreview.amount/10),esc(({cost:'Costs',gave:'Gave back gain',never:'Never positive',flat:'Flat',win:'Win'})[w]||'Other')])
  }
- return table('Signal UTC|Rule|Side|Regime|'+(win&&window.sizePreview.amount!==10?'Projected net':'Net')+'|Outcome',a)
+ return table('Signal UTC|Rule|Side|Regime|'+(window.sizePreview.amount!==10?'Projected net':'Net')+'|Outcome',a)
 }
 function tabs91(kind,active,all=false){
  return '<nav>'+(all?['*',...letters91]:letters91).map(k=>'<button data-'+kind+'="'+k+'" aria-pressed="'+(k===active)+'" class="'+(k===active?'on':'')+'">'+(k==='*'?'All':k)+'</button>').join('')+'</nav>'
 }
 function labView91(){
  const h=lab91?.health,idx=letters91.indexOf(focus91);
- let html=title('A–H · cumulative paper results')+note(scope91)+note(short91());
+ let html=title('A–H · cumulative paper results')+note(label92())+note(scope91)+note(short91());
  if(h)html+=cards(['Uptime',num(h.uptime/3600,2)+' h'],['Tracking rules',Object.keys(h.pending).length],['Interrupted groups',h.interrupted],['SOL gaps',h.gaps],['Restarts',h.restarts],['Market windows',ready91()+' / 7']);
  else html+=note('The catalog is available before installation. Closed counts begin when the paired 9.1 worker sends its first report.');
  html+=table('Batch|Rules|Closed ≥1|Positive|Positive +1 bp|Tracking',letters91.map((k,i)=>{
@@ -92,13 +92,13 @@ function labView91(){
  }));
  html+='<div id="strategyList">'+tabs91('group',focus91)+title(focus91+' · '+groups91[idx])+note(desc91[idx]);
  if(focus91==='H')html+=market91();
- html+=leaderboard91(groupIds(focus91))+note('Control replays the same available opportunities without the filter at 2s entry and 60s hold. Skipped net is the control result on filtered entries. A dash means no observation.')+'</div>';
+ html+=compare92()+leaderboard91(groupIds(focus91))+note('Control replays the same available opportunities without the filter at 2s entry and 60s hold. Skipped net is the control result on filtered entries. A dash means no observation.')+'</div>';
  if(h)html+=title('Recent decisions · '+focus91)+recent91('recent',focus91,false);
  return html
 }
 function winners91(){
  const a=groupIds(winnerGroup).filter(k=>lab91?.stats[k].net>0),passing=a.filter(k=>lab91.stats[k].stress>0&&lab91.stats[k].net>lab91.stats[k].best);
- return '<section id="win91">'+title('Winners · batches A–H')+note(winnerLabel91()+' Shared signals can appear on several rows.')+tabs91('winner',winnerGroup,true)+(lab91?
+ return '<section id="win91">'+title('Winners · batches A–H')+note(label92()+' Shared signals can appear on several rows.')+tabs91('winner',winnerGroup,true)+compare92()+(lab91?
  cards(['Positive rules',a.length],['Positive under both tests',passing.length])+note('Both tests require positive net with 1 extra bp per side and, separately, after removing the largest win. These are diagnostic checks only.')+
  '<button data-screen="all" class="'+(filter91==='all'?'on':'')+'">All positive</button> <button data-screen="stress" class="'+(filter91==='stress'?'on':'')+'">Both tests</button>'+leaderboard91(filter91==='all'?a:passing,true)+title('Recent winning trades · including net-negative rules')+recent91('wins',winnerGroup,true):note('Awaiting 9.1 sync. Earlier results remain below.'))+'</section>'
 }

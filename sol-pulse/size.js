@@ -6,8 +6,12 @@
  function describe(mode,tab){
   const usd='$'+amount.toLocaleString('en-US',{maximumFractionDigits:2});
   document.getElementById('currentSize').textContent=' / '+usd+(mode===undefined?' projection':mode==='pct'?' preset':mode==='risk'?' risk':' margin');
+  if(tab===9){
+   hint.textContent='A–H dollar preview · original margin $10. Changing the amount leaves the worker untouched.';
+   document.getElementById('currentSize').textContent=' / '+usd+(amount===10?' recorded':' projection');return
+  }
   if(tab===2){
-   hint.textContent='Winners · '+usd+' per trade for A–H and 8.2. Dollar values scale from $10. Balance and replay settings below apply to 9.0 only.';
+   hint.textContent='Winners · '+usd+' per trade for A–H and 8.2. Dollar values scale from $10. Leverage buttons apply to A–H only. The five 8.2 accounts stay at 100×. Edit replay controls 9.0.';
    document.getElementById('currentSize').textContent=' / '+usd+(amount===10?' recorded':' projection');
    return
   }

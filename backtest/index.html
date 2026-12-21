@@ -1,0 +1,128 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Backtest HQ · Reconstruction 1.1</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1116;color:#ebf2f5;font:14px/1.55 system-ui;margin:0;font-variant-numeric:tabular-nums}main{max-width:1190px;margin:auto;padding:24px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #273039;padding-bottom:16px;margin-bottom:28px}a,.pos,b{color:#75e3c4;text-decoration:none}.neg{color:#ffa193}h1{font-size:clamp(29px,4vw,42px);letter-spacing:-1.6px;margin:0}h2{font-size:17px;margin:0 0 10px}small,label,p,th,summary{color:#a5b5c3;font-size:13px}p{margin:6px 0 14px}button,select,input,.btn{color:inherit;background:#1a252e;border:1px solid #36444e;border-radius:8px;padding:10px 13px;font:inherit;cursor:pointer;max-width:100%}button:hover,.btn:hover,select:hover{border-color:#75e3c4}label select,label input{display:block;width:100%;color:white;margin-top:5px}button.active,.btn{background:#85e5c9;color:#10211c;font-weight:650}section,details,.box{border:1px solid #293540;background:#121a21;border-radius:14px;padding:18px;margin:14px 0}summary{cursor:pointer}nav{justify-content:start;margin-top:20px}nav button{padding:7px 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:12px}label{min-width:0}#ruleLabel{grid-column:span 2}@media(max-width:360px){#controls{grid-template-columns:1fr 1fr}}.box{margin:0;padding:14px}.box strong{display:block;font-size:22px;letter-spacing:-.6px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}td,th{padding:10px 9px;border-bottom:1px solid #25303a}th:first-child,td:first-child{text-align:left}tr:hover{background:#192530}svg{display:block;width:100%;height:172px}#msg{color:#ffd494}#load{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:2px solid white}footer{margin:22px 0;color:#9cafbc;font-size:12px}@media(max-width:550px){section{padding:12px}.grid{grid-template-columns:1fr 1fr;gap:8px}.box strong{font-size:18px}.box{padding:10px}main{padding:16px 3%}header{margin-bottom:12px}select,input{padding:9px;min-width:0}label{min-width:0}}
+</style>
+<main>
+<header><a href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.1</small></header>
+<div class=row><h1>Backtest HQ</h1><div class=row><button id=demo>Try demo</button><label class=btn>Open replay<input id=load type=file accept=".json"></label></div></div>
+<p id=msg role=status>Open a private replay JSON to begin. All calculations stay in this tab.</p>
+<section id=start><h2>Replay a strategy against recorded prices</h2><p>Choose SOL-Replay-1.1.json or a replay built from your own signals. Compare both directions, shorten exits and inspect losses under stressed fills. Try demo uses synthetic prices only.</p></section>
+<div id=app hidden>
+<section><div class=row style="margin-bottom:14px" id=presets><small>Test a preset on this rule</small><button data-mode="Range">Range · reverse</button><button data-mode="Trend">Trend · original</button><button data-mode="Fast">Fast · quick exit</button><button data-mode="All">Clear filters</button></div><div class=grid id=controls></div><div class=row style="margin-top:14px"><small id=coverage></small><button id=download>Export trades ↓</button></div></section>
+<div id=stats class=grid></div>
+<nav id=tabs></nav><section id=view></section></div>
+<details><summary>How to test another strategy</summary><p>Use the Windows archive kit to convert signal times and 500 ms quotes to replay JSON. Choose a named rule or start with all signals. Filter by market, direction, maximum spread and minimum 60 s range. Spread and range use basis points. Zero disables the filter. A fixed exit replaces each leg’s timer while preserving its allocation.</p>
+<p>Each signal uses $10 reference margin. Entries cross the spread after the selected delay. Exits and stops incur 2 s latency. Liquidation can precede a stop fill. Stress adds 3 bp on each side. Net includes modeled impact, 1 bp exposure costs and nonlinear gain charges. No funding or network fees. Independent trades can overlap. Drawdown follows signal order. Results are simulations.</p>
+<p>Winners require a local archive with every joint half-second slot, no interrupted signals, at least 100 fills across 20 days, positive net in both chronological halves, positive stressed net without the three largest gains, and zero modeled liquidations in both cases. These research thresholds do not establish independent forward performance.</p></details>
+<footer>Research only · No orders or account access · UTC dates · Files clear on reload</footer></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),date=t=>new Date(t*1000).toISOString().slice(0,10)
+const dollars=n=>n==null?'—':'<span class="'+(n<0?'neg':'pos')+'">'+(n<0?'−':'')+'$'+Math.abs(n).toFixed(2)+'</span>'
+let data,tab=0,current
+function pnl(bp,L){
+ if(bp<=-(10000/L-3)+1e-9)return -10
+ if(bp<=0)return 10*L*(bp-1)/10000
+ let d=Math.max(0,bp/1e4-.00002),a=Math.min(30,.9*L*d*d/(d+1983979/7259685000))
+ return 10*(a-[[0,3,.03],[3,5,.04],[5,7,.05],[7,30,.06]].reduce((s,[l,h,r])=>s+Math.max(0,Math.min(a,h)-l)*r,0)-L/1e4)
+}
+function fill(e,c,cost){
+ let w=c.rule==='all'?{60:1}:e.plans[c.rule],d=(e.d||1)*c.side,L=c.lev==='Original'?(c.rule==="all"?400:+data.names[c.rule]?.split(' · ')[1]||(e.group==='range'?300:e.group==='other'?100:400)):+c.lev
+ function price(i,buy){
+  let q=e.path[i],p=q[+buy],depth=p*q[2+(+buy)],impact=Math.min(30,.5*Math.sqrt(Math.max(0,L*10/Math.max(1,depth)-1)))
+  return p*(1+(buy?1:-1)*(impact+cost)/10000)
+ }
+ let i=2*c.delay,entry=price(i,d>0),net=0,liq=false,stop=false,last=0
+ for(let [sec,f] of Object.entries(w)){
+  let due=i+2*((+c.exit||+sec)+2),trigger=false
+  for(let j=i;j<=due;j++){
+   let v=pnl(d*(price(j,d<0)/entry-1)*10000,L)
+   if(v===-10||j===due){net+=v*f;liq||=v===-10;stop||=trigger&&v!==-10;last=Math.max(last,j/2);break}
+   if(+c.stop&&v<=-c.stop&&!trigger&&j+4<due){due=j+4;trigger=true}
+  }
+ }
+ return {net,liq,stop,last,entry,L,d}
+}
+function run(c){
+ let end=Date.parse(data.end+'T00:00Z')/1000+86400,start=end-c.days*86400,rows=[]
+ for(let e of data.events){
+  if(e.t<start||e.t>=end||c.rule!=='all'&&!e.plans[c.rule]||c.market!=='All'&&c.market!==e.regime||+c.spread&&e.x.spread>+c.spread||e.x.range<+c.range)continue
+  let a=fill(e,c,0),b=fill(e,c,3)
+  rows.push({...a,e,stress:b.net,bust:b.liq})
+ }
+ let hours=Object.entries(data.hours).filter(([k])=>k>=date(start)&&k<data.end+'Z').map(x=>x[1])
+ let complete=data.source==='Local archive'&&hours.length===+c.days&&hours.every(x=>x===24)&&data.cut===0
+ return {rows,start,end,hours,complete,...summarize(rows,start,end,complete)}
+}
+function summarize(rows,start,end,complete){
+ let n=rows.length,win=0,net=0,peak=0,dd=0,liq=0,stress=0,stops=0,first=0,curve=[0]
+ for(let a of rows){net+=a.net;curve.push(net);peak=Math.max(peak,net);dd=Math.max(dd,peak-net);win+=a.net>0;liq+=a.liq;stress+=a.stress;stops+=a.stop;if(a.e.t<(start+end)/2)first+=a.net}
+ let trim=stress-rows.map(a=>a.stress).filter(v=>v>0).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0)
+ let days=new Set(rows.map(a=>date(a.e.t))).size
+ let pass=complete&&n>=100&&days>=20&&first>0&&net-first>0&&trim>0&&!liq&&!rows.some(a=>a.bust)
+ return {n,win,net:n?net:null,dd,liq,stops,stress:n?stress:null,trim:n?trim:null,first,curve,days,pass}
+}
+function config(){return Object.fromEntries([...$('controls').querySelectorAll('input,select')].map(el=>[el.id,el.value]))}
+function table(cols,rows){return '<div class=scroll><table><thead><tr>'+cols.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+const pct=a=>a.n?(100*a.win/a.n).toFixed(1)+'%':'—'
+function compare(items){return table(['Scenario','Trades','Win rate','Net','Stress','Stress ex top 3','Liq.','Stops','Drawdown'],items.map(([k,a])=>[esc(k),a.n,pct(a),dollars(a.net),dollars(a.stress),dollars(a.trim),a.liq,a.stops,a.n?'$'+a.dd.toFixed(2):'—']))}
+const tabs=['Overview','Direction & exits','Conditions','Winners','Trades','Coverage']
+function render(){
+ let c=config(),a=current=run(c),r=a.rows,h=a.hours.reduce((s,v)=>s+v,0),v=''
+ $('coverage').textContent=date(a.start)+' – '+data.end+' · '+a.hours.filter(x=>x>0).length+'/'+c.days+' dates · '+h.toFixed(1)+' h · '+(a.complete?'Complete grid':'Unverified or partial')
+ $('stats').innerHTML=[['Net after costs',dollars(a.net)],['Win rate',pct(a)],['Trades',a.n],['Liquidations',a.liq],['Stress net',dollars(a.stress)],['Winner',a.pass?'Pass':'Blocked']].map(([k,x])=>'<div class=box><small>'+k+'</small><strong>'+x+'</strong></div>').join('')
+ $('tabs').innerHTML=tabs.map((x,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'active':'')+'">'+x+'</button>').join('')
+ if(tab===0){
+  let lo=a.curve.reduce((x,y)=>Math.min(x,y)),hi=a.curve.reduce((x,y)=>Math.max(x,y)),y=x=>154-136*(x-lo)/(hi-lo||1)
+  v='<h2>Cumulative net · USD</h2>'+(a.n?'<small>Peak $'+hi.toFixed(2)+' · Low $'+lo.toFixed(2)+' · '+a.days+' active days</small><svg viewBox="0 0 900 172" preserveAspectRatio="none"><path d="M0 '+y(0)+'H900" stroke="#6b7784" stroke-dasharray="5 5"/><polyline fill="none" stroke="'+(a.net<0?'#ffa193':'#75e3c4')+'" stroke-width="2" vector-effect="non-scaling-stroke" points="'+a.curve.map((x,i)=>i*900/a.n+','+y(x)).join(' ')+'"/></svg><p>Signal order · Missing periods are omitted</p>':'<p>No matching trades. Widen the filters or change the replay window.</p>')+compare([['Selected',a],['Opposite side',run({...c,side:-c.side})]])
+ }
+ if(tab===1)v='<h2>Independent fills on the same signals</h2><p>Compare the selected setup with fixed timers and $1 or $2 loss triggers per $10 leg.</p>'+compare([1,-1].flatMap(side=>[[c.exit,c.stop,'Selected'],[5,0,'5s'],[10,0,'10s'],[15,1,'15s · $1 stop'],[30,2,'30s · $2 stop'],[60,0,'60s']].map(([exit,stop,k])=>[(side===1?'Original':'Reverse')+' · '+k,run({...c,side,exit,stop})])))
+ if(tab===2){
+  function mean(f,k){let z=r.filter(f).map(q=>q.e.x[k]).filter(Number.isFinite);return z.length?(z.reduce((s,v)=>s+v,0)/z.length).toFixed(3)+' (n='+z.length+')':'—'}
+  v='<h2>At entry · average by outcome</h2><p>Price moves in bp, depth in asset units. Missing observations excluded. Associations are exploratory.</p>'+table(['Feature','Wins','Losses'],Object.entries({spread:'Spread',range:'60s range',trend:'60s trend',move:'5s move',depth:'Top depth',btc:'BTC 15s',eth:'ETH 15s'}).map(([k,l])=>[l,mean(x=>x.net>0,k),mean(x=>x.net<0,k)]))+'<h2>Regime tests</h2><p>Each row replaces the market filter. Other controls stay fixed.</p>'+compare(['Range','Trend','Fast','Thin'].map(m=>[m,run({...c,market:m})]))
+ }
+ if(tab===3){
+ let tests=[['Full local grid, no interrupted paths',a.complete],['100 trades across 20 days',a.n>=100&&a.days>=20],['Both halves positive',a.first>0&&a.net>a.first],['Stress ex top 3 positive',a.trim>0],['No baseline or stress liquidations',a.n&&!a.liq&&!r.some(x=>x.bust)]]
+ let list=data.names.map((name,i)=>[name,run({...c,rule:String(i)})]).filter(x=>x[1].pass)
+ v='<h2>Selected setup · '+(a.pass?'Validated winner':'Blocked')+'</h2>'+table(['Historical requirement','Status'],tests.map(([k,b])=>[k,b?'Pass':'Blocked']))+'<h2>Named rules passing with these settings · '+list.length+'</h2>'+(list.length?compare(list):'<p>No qualifying named rules.</p>')+'<p>This gate applies only to Backtest HQ. Paper account records stay separate.</p>'
+ }
+ if(tab===4)v='<h2>Simulated trades</h2>'+table(['Signal UTC','Market','Side','Leverage','Entry','Last exit from signal','Net','Stress','Outcome'],r.map(x=>[new Date(x.e.t*1000).toISOString(),esc(x.e.regime),x.d>0?'Long':'Short',x.L+'×',x.entry.toFixed(5),x.last+'s',dollars(x.net),dollars(x.stress),x.liq?'Liquidation':x.stop?'Stop':'Timer']))
+ if(tab===5){
+ v='<h2>Coverage by UTC day</h2><p>'+(data.source==='Local archive'?'Joint grid · '+data.cut+' interrupted paths in file':'Historical hours measure sampled primary quotes only. Missing dates are never filled.')+'</p>'+table(['Date','Hours','Selected trades'],Array.from({length:+c.days},(_,i)=>{let k=date(a.start+i*86400);return [k,data.hours[k]?.toFixed(3)||'Missing',r.filter(x=>date(x.e.t)===k).length]}))
+ if(data.legacy?.length)v+='<h2>Legacy print replay · fixed 400×</h2><p>Original timers and costs only. Strategy controls do not apply.</p>'+table(['Rule','Trades','Net'],data.legacy.filter(x=>x.window==c.days).map(x=>[esc(x.row),esc(x.n),dollars(+x.net)]))
+ }
+ $('view').innerHTML=v
+}
+function openData(z){
+ const ok=v=>Number.isFinite(v)&&v>0
+ if(![30,60,90].includes(z.span)||date(Date.parse(z.end+'T00:00Z')/1000)!==z.end||!Array.isArray(z.names)||!z.names.length||z.names.some(n=>typeof n!=='string')||!Array.isArray(z.events)||!Object.values(z.hours).every(h=>Number.isFinite(h)&&h>=0&&h<=24)||z.legacy&&!Array.isArray(z.legacy))throw Error('Invalid header')
+ let prev=0
+ for(let e of z.events){
+ if(!ok(e.t)||e.t<prev||!['Range','Trend','Fast','Thin'].includes(e.regime)||![1,-1].includes(e.d??1)||!Number.isFinite(e.x.spread)||!Number.isFinite(e.x.range)||e.path.length!==291||!e.path.every(q=>q.length===4&&q.every(ok)&&q[1]>q[0]))throw Error('Invalid event')
+ prev=e.t
+ for(let w of Object.values(e.plans))if(!Object.keys(w).length||!Object.entries(w).every(([s,f])=>[5,10,15,30,60,120].includes(+s)&&ok(f))||Object.values(w).reduce((a,b)=>a+b,0)>1.000001)throw Error('Invalid weights')
+ }
+ data=z;tab=0
+ $('start').hidden=true;$('app').hidden=false
+ $('msg').textContent=z.source+' · '+z.events.length+' paths · '+(z.source==='Local archive'?'Local file':'Research only · ineligible for promotion')
+ function select(id,title,opts){return '<label id="'+id+'Label">'+title+'<select id="'+id+'">'+opts.map(x=>Array.isArray(x)?'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>':'<option>'+esc(x)+'</option>').join('')+'</select></label>'}
+ $('controls').innerHTML=select('rule','Strategy',[...z.names.map((n,i)=>[i,n]),['all','All signals · 60s']])+select('days','Window',[90,60,30].filter(n=>n<=z.span).map(n=>[n,n+' days']))+select('market','Market',['All','Range','Trend','Fast','Thin'])+select('side','Direction',[[1,'Original'],[-1,'Reverse']])+select('lev','Leverage',[...(z.names[0].startsWith('10.')?['Original']:[]),100,10,25,50,150,200,250,300,400,500,600,700,800,900,1000])+select('delay','Delay (s)',[2,1,5])+select('exit','Exit timer (s)',[[0,'Rule'],5,10,15,30,60,120])+select('stop','Loss trigger ($)',[[0,'Off'],.5,1,2,3,5])+'<label>Max spread (bp)<input id=spread type=number value=0 min=0 step=.1></label><label>Min range (bp)<input id=range type=number value=0 min=0 step=.1></label>'
+ render()
+}
+$('presets').onclick=e=>{
+ let m=e.target.dataset.mode;if(!m)return
+ let [side,exit,stop,spread,range]=({Range:[-1,15,1,2,3],Trend:[1,30,2,2,3],Fast:[1,5,1,3,20],All:[1,0,0,0,0]})[m]
+ for(let [k,v] of Object.entries({market:m,side,exit,stop,spread,range,delay:2}))$(k).value=v
+ tab=0;render()
+}
+$('controls').onchange=e=>{if(+e.target.value<0&&e.target.type==='number')e.target.value=0;render()}
+$('tabs').onclick=e=>{if(e.target.dataset.tab!=null){tab=+e.target.dataset.tab;render()}}
+$('load').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{openData(JSON.parse(await f.text()))}catch(err){$('msg').textContent='Could not open this replay. Check the JSON format.';$('app').hidden=true;$('start').hidden=false}e.target.value=''}
+$('download').onclick=()=>{
+ let a=document.createElement('a'),c=config(),lines=['signal_utc,regime,direction,leverage,entry,last_exit_s,net,stress,liquidated,stop,rule_index,window_days,delay_s,timer_override,stop_usd,max_spread,min_range',...current.rows.map(x=>[new Date(x.e.t*1000).toISOString(),x.e.regime,x.d,x.L,x.entry,x.last,x.net,x.stress,+x.liq,+x.stop,c.rule,c.days,c.delay,c.exit,c.stop,c.spread,c.range].join(','))]
+ a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download=(data.source==='Synthetic demo'?'demo-':'')+'backtest.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('demo').onclick=()=>{let end=Date.parse('2026-01-30T12:00Z')/1000
+ openData({source:'Synthetic demo',end:date(end),span:30,names:['Example · 30s'],hours:{},events:Array.from({length:48},(_,i)=>({t:end-(48-i)*600,regime:['Range','Fast','Trend','Thin'][i%4],x:{spread:1,range:5+i%20,trend:i%11-5},plans:{0:{30:1}},path:Array.from({length:291},(_,j)=>{let p=100+.13*Math.sin(j/50+i)+.002*j*Math.sin(i*4);return [p,p+.01,100,100]})}))})}
+</script></html>

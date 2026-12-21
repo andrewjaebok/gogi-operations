@@ -105,7 +105,7 @@ function mountComparison(host,winners,only=false){
  const q=k=>host.querySelector('.'+k+'32')
  host.innerHTML=`<div class="compare32"><h3>${only?'Five new accounts · 3.3':winners?'Winners · after fees':'Compare all accounts'}</h3>
  <p class="phase33"></p><p class="totals32"></p><div class="filters32"><select class="set32" aria-label="Account family"><option value="">All families</option><option>BTC lead</option><option>Acceleration</option><option>3.3 variants</option><option>Original</option><option>ETH Market</option><option>Research</option></select><select class="sort32" aria-label="Sort accounts"><option value="p">Highest net</option><option value="x">Without best 3</option><option value="n">Most closes</option><option value="id">Account ID</option></select><input type="search" class="find32" placeholder="ID or strategy" aria-label="Find accounts"></div>
- ${winners?'<div class="filters32"><label><input type="checkbox" class="rate32"> 80–100% win rate</label><label><input type="checkbox" class="trim32"> Still positive without best 3</label><label><input type="checkbox" class="min32"> 10+ closes</label></div>':''}<div class="sizes32" role="group" aria-label="Margin per trade"></div><p>Leverage · paper comparison</p><div class="sizes32 levers32" role="group" aria-label="Replay leverage"></div><p class="risk32"></p><p class="hint32"></p>
+ ${winners?'<div class="filters32"><label><input type="checkbox" class="rate32"> 80–100% win rate</label><label><input type="checkbox" class="gain32"> Gain over 100%</label><label><input type="checkbox" class="trim32"> Still positive without best 3</label><label><input type="checkbox" class="min32"> 10+ closes</label></div>':''}<div class="sizes32" role="group" aria-label="Margin per trade"></div><p>Leverage · paper comparison</p><div class="sizes32 levers32" role="group" aria-label="Replay leverage"></div><p class="risk32"></p><p class="hint32"></p>
  <p>Gain % = total net ÷ one trade margin. Account % = recorded net ÷ $1,000. Leverage is already included in net. Variable margins show —.</p><p class="count32" aria-live="polite"></p><div class="scroll32" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
  <p>Gain % divides cumulative net by one fixed margin. Account % divides recorded net by $1,000. Win rate counts profitable closes. Realized PnL includes modeled costs and excludes open positions. Best 3 removes the largest positive settled baskets in Actual or individual winning fills in replay. Replay cannot detect touches between quotes. A dash means insufficient data. Accounts can share trades and start at different times.</p></div>`
  if(only){q('set').hidden=true;host.querySelector('h3').insertAdjacentHTML('afterend','<p>Paper only · X083-5 and N-5 follow 15m EMA and 30m direction with cooling volatility. X043-1 confirms a persistent BTC lead. X031-1 checks ETH momentum against BTC and trend. E-2 checks the sweep recovery. All start with $5 margin.</p>')}
@@ -166,26 +166,30 @@ function mountComparison(host,winners,only=false){
   const data=current.leverage,st=data?.v33
   host.querySelector('.phase33').textContent=only?(st?('Since '+new Date(st.start*1000).toLocaleString()+' · '+st.bars+' history bars · '+st.excluded+' paths excluded · '+st.issues+' errors · '+(current.now-st.last>25?'Check feed':'Feed recent')):'Waiting for ETH Desk 3.3 workstation sync. Original accounts remain available.'):''
   const source=parse(current)
-  if(winners)for(const b of q('levers').children){
-   const lev=+b.value.slice(1)
-   const n=source.filter(r=>{
-    const a=lev?data?.rows?.[r.id]?.[lev]:[r.n,r.w,r.p]
-    return a&&a[0]>0&&a[2]>0&&a[1]/a[0]>=.8&&a[1]<=a[0]
-   }).length
-   b.textContent=(lev?lev+'×':'Actual')+(q('rate').checked?' · '+n:'')
-  }
   for(const b of q('levers').children)b.setAttribute('aria-pressed',String(b.value==='L'+L))
   q('risk').textContent=L?('Liquidation at '+((1/L-.0003)*100).toFixed(2)+'% against entry on observed ETH prices, even if price recovers. '+(!data?.start?'Waiting for ETH Desk 3.2 replay sync. No old results rescaled.':'Since '+new Date(data.start*1000).toLocaleString()+' · '+data.excluded+' excluded paths · '+data.gaps+' feed breaks · '+data.errors+' errors.')):'Actual uses each account’s original leverage. Choose a multiple for a separate paper comparison.'
-  const rows=source.map(r=>{
-   if(!L)return r
-   const a=data?.rows?.[r.id]?.[L]
+  const atLevel=lev=>source.map(r=>{
+   if(!lev)return r
+   const a=data?.rows?.[r.id]?.[lev]
    if(!Array.isArray(a)||a.length<8||!a.slice(0,6).every(Number.isFinite))return winners?null:{...r,n:null,w:null,p:null,f:null,l:null,o:null,x:null,dd:null,waiting:true,fixed:false}
    return {...r,n:a[0],w:a[1],p:a[2],f:a[3],l:a[4],o:a[5],x:safe(a[6]),charges:a[7],fixed:true,dd:null,waiting:false}
-  }).filter(Boolean),live=rows.filter(r=>!r.waiting),positive=live.filter(r=>r.n>0&&(r.fixed?estimate(r):r.p)>0),survive=positive.filter(r=>r.x>0)
+  }).filter(Boolean)
+  const isPositive=r=>!r.waiting&&r.n>0&&(r.fixed?estimate(r):r.p)>0
+  const rows=atLevel(L),live=rows.filter(r=>!r.waiting),positive=live.filter(isPositive),survive=positive.filter(r=>r.x>0)
   q('totals').textContent=live.length+' reporting · '+positive.length+' profitable · '+survive.length+' positive without best 3 · '+live.filter(r=>!r.n).length+' without closes'
   function status33(id){const a=st?.stats?.[id];return a?a[1]+' / '+a[0]+' accepted · '+String(a[2]).replace(/[^a-zA-Z0-9 .]/g,''):''}
   const search=q('find').value.trim().toLowerCase(),group=q('set').value,k=q('sort').value
-  const list=(winners?positive:rows).filter(r=>(!group||group===r.group||group==='Research'&&r.group==='BTC lead')&&(!winners||(!q('rate').checked||r.n>0&&r.w>=.8*r.n&&r.w<=r.n)&&(!q('trim').checked||r.x>0)&&(!q('min').checked||r.n>=10))&&(r.id+' '+r.name).toLowerCase().includes(search))
+  const matches=r=>(!group||group===r.group||group==='Research'&&r.group==='BTC lead')&&
+   (r.id+' '+r.name).toLowerCase().includes(search)&&(!winners||(
+    (!q('rate').checked||r.n>0&&r.w*5>=4*r.n&&r.w<=r.n)&&
+    (!q('gain').checked||r.fixed&&estimate(r)>size+Number.EPSILON*size*4)&&
+    (!q('trim').checked||r.x>0)&&(!q('min').checked||r.n>=10)))
+  const list=(winners?positive:rows).filter(matches)
+  const counts=winners&&(q('rate').checked||q('gain').checked)
+  if(winners)for(const b of q('levers').children){
+   const lev=+b.value.slice(1)
+   b.textContent=(lev?lev+'×':'Actual')+(counts?' · '+atLevel(lev).filter(isPositive).filter(matches).length:'')
+  }
   const rank=r=>k==='p'?estimate(r):r[k]
   list.sort((a,b)=>(k==='id'?0:(rank(b)??-Infinity)-(rank(a)??-Infinity))||a.id.localeCompare(b.id))
   const chosen=winners?[]:size===0?sizes.slice(1):size===5?[]:[size]
@@ -196,7 +200,8 @@ function mountComparison(host,winners,only=false){
    (size===5?'Recorded margins shown. ':size===0||size>100?'Above $100 exceeds the paper cap. $1,000 leaves no cash for fees. ':'')+'Estimates reuse fixed $5 fills, scale proportional costs and retain the network charge. Variable sizing and partial exits show actuals only. No settings change.'
   }
   if(L)q('hint').textContent='Replay uses new fills only, $5 per leg. N-5, X083-5 and E-2 follow parent closes. Scaled and adaptive strategies rerun exits. Other exits follow the original close unless liquidated earlier. Size estimates keep fills fixed. Costs and best 3 use $5. No account settings change.'
-  if(winners&&q('rate').checked)q('hint').textContent+=' Button counts show all profitable 80–100% accounts before other filters. Check sample sizes.'
+  if(counts)q('hint').textContent+=' Leverage counts include all active filters. Check sample sizes.'
+  if(winners&&q('gain').checked)q('hint').textContent+=' Net must exceed $'+size+' after costs. Exact 100% and unavailable gains are excluded.'
   q('count').textContent=list.length+' '+(winners?'winners':'accounts')+' shown · Scroll across for details'
   host.querySelector('thead').innerHTML='<tr>'+['Account',...(winners&&size!==5?['Net · $'+size+' est.','Gain %']:[]),L?'Replay · $5':'Actual net','Gain %',...chosen.flatMap(n=>['$'+n+' est.','Gain %']),'Account %','Wins / closes','Win rate','Excl. best 3','Gain % ex 3','Costs','Drawdown','Liquidations','Busy'].map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr>'
   host.querySelector('tbody').innerHTML=list.map(r=>{

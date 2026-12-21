@@ -44,7 +44,7 @@ function hits101(l){
  const a=available92()?groupIds(winnerGroup).map(k=>levels92[l]?.stats[k]).filter(r=>pass101(r)&&(filter91!=='stress'||r.net>r.best&&r.stress>0)):[];
  const b=ready10()?Object.values(snapshot10.books[period10][l].accounts).filter(r=>pass101(r)):[];
  const c=ready101()?Object.values(data101.books[phase101][l]).filter(r=>pass101(r)):[];
- return a.length+b.length+c.length+hit102(l)
+ return a.length+b.length+c.length+hit102(l)+hit103(l)
 }
 function lab101(winners=false){
  const L=winners?selected92:level101;

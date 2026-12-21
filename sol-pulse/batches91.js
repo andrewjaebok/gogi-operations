@@ -98,7 +98,7 @@ function labView91(){
 }
 function winners91(){
  const a=groupIds(winnerGroup).filter(k=>pass101(lab91?.stats[k])),passing=a.filter(k=>lab91.stats[k].stress>0&&lab91.stats[k].net>lab91.stats[k].best);
- return lab102(true)+lab101(true)+winner10()+'<section id="win91">'+title('Winners · batches A–H')+note(label92()+' Shared signals can appear on several rows.')+tabs91('winner',winnerGroup,true)+(filter101==='All positive'?compare92():'')+(lab91?
+ return lab103(true)+lab102(true)+lab101(true)+winner10()+'<section id="win91">'+title('Winners · batches A–H')+note(label92()+' Shared signals can appear on several rows.')+tabs91('winner',winnerGroup,true)+(filter101==='All positive'?compare92():'')+(lab91?
  cards(['Positive rules',a.length],['Positive under both tests',passing.length])+note('Both tests require positive net with 1 extra bp per side and, separately, after removing the largest win. These are diagnostic checks only.')+
  '<button data-screen="all" class="'+(filter91==='all'?'on':'')+'">All positive</button> <button data-screen="stress" class="'+(filter91==='stress'?'on':'')+'">Both tests</button>'+leaderboard91(filter91==='all'?a:passing,true)+ (filter101==='All positive'?title('Recent winning trades · including net-negative rules')+recent91('wins',winnerGroup,true):''):note('Awaiting 9.1 sync. Earlier results remain below.'))+'</section>'
 }

@@ -35,6 +35,7 @@ function labs(l){
  }
  add('Batch','Lifetime',available92()?levels92[l]?.stats:l===100?source91?.stats:null);
  if(ready10())add('Shadow',period10,snapshot10.books[period10][l].accounts);
+ if(ready103()&&levels103.includes(+l))add('10.3',phase103,Object.fromEntries(keys103.map(k=>['V103-'+k,data103.books[phase103][l][k]])));
  if(ready102())add('10.2',phase102,Object.fromEntries(keys102.map(k=>['V102-'+k,data102.books[phase102][l][k]])));
  if(ready101())add('Variant',phase101,data101.books[phase101][l]);
  return a
@@ -42,7 +43,7 @@ function labs(l){
 function combinedLab(){
  const a=labs(selected92).sort((x,y)=>Number(!!y.r.n)-Number(!!x.r.n)||y.r.net-x.r.net||x.id.localeCompare(y.id));
  const closed=a.filter(x=>x.r.n);
- return (ready102()?'<strong>10.2 · C03</strong>'+phaseMenu102():'')+title('All strategies · '+selected92+'×')+
+ return (ready103()&&levels103.includes(+selected92)?'<strong>10.3 · Validation</strong>'+phaseMenu103():'')+(ready102()?'<strong>10.2 · C03</strong>'+phaseMenu102():'')+title('All strategies · '+selected92+'×')+
  cards(['Matching rows',a.length],['With trades',closed.length],['Positive after fees',closed.filter(x=>x.r.net>0).length])+
  '<div class="split"><div>Shadows'+picks10('period',['History','Forward'],period10)+'</div><div>Variants'+controls101('phase',['Forward','History','Combined'],phase101)+'</div></div>'+
  note('Batches A–H use lifetime results. Forward periods start at each lab’s installation. Signals can overlap. Dollar previews scale from $10. Some accounts cap leverage.')+

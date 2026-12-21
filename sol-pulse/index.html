@@ -4,6 +4,86 @@
 #labFilters{padding:12px 16px;border-color:#39566e}#labFilters p{margin:0}#labFilters[hidden]{display:none}.labChecks{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.labChecks label{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #38506a;border-radius:9px;cursor:pointer}.labChecks label:has(:checked){color:#86f3d0;border-color:#60c5aa;background:#112f32}.labChecks input{width:17px;height:17px;margin:0;accent-color:#74e7c4}#labNav nav{margin:6px 0}
 </style><script src="returns.js?v=1050"></script><style>.winChoices,.winTools{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.winTools input{width:min(100%,320px)}#winResults .scroll{max-height:66vh}#winResults th{position:sticky;top:0;background:#17283b;z-index:2}#winResults td:first-child{position:sticky;left:0;background:#101f30;font-weight:650}#winResults th:first-child{left:0;z-index:3}#winResults tr:hover td{background:#203551}</style></head><body>
 <header><div><strong>RESEARCH HQ　 /　 PAPER ONLY</strong><h1>SOL Pulse <small>10.5 · HQ</small></h1></div><button id=home>Workspaces</button><div class=tools><p id=status aria-live=polite>Checking connection…</p><button id=refresh>Refresh</button> <a href="v82.html?v=1050">8.2 dashboard ↗</a></div></header><small style="display:block;margin:8px 0;color:#a5b5c9">Net % = cumulative net ÷ one trade’s margin. Balance % uses the starting balance.</small>
+<details id="rvWatch"><summary>Reverse 300 · Forward paper list　<span id="rvBrief">Loading…</span></summary>
+<style>
+#rvWatch{margin:14px 0;border:1px solid #36516a;border-radius:14px;background:#0e1a28;padding:14px;min-width:0;color:#e6f2ff}#rvWatch summary{cursor:pointer;font-weight:650}#rvBrief{color:#90e6d4;font-size:13px}#rvWatch .rvLine{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:10px 0}#rvWatch input{max-width:100%;min-width:0}#rvWatch .rvScroll{overflow:auto;max-height:425px}#rvWatch table{width:100%;white-space:nowrap;font-size:13px}#rvWatch td,#rvWatch th{padding:9px;text-align:right}#rvWatch th{position:sticky;top:0;background:#182c42}#rvWatch td:first-child,#rvWatch th:first-child{text-align:left}#rvWatch small{display:block;color:#abc2d9}#rvWatch .rvMetric{flex:1;min-width:122px;border-radius:9px;background:#192a3c;padding:9px;font-weight:bold}
+</style>
+<div id=rvNote role=status></div><div id=rvMetrics class=rvLine></div>
+<small>300 labels share one short entry on qualifying Fast C03 long signals. $10 simulated margin at 400× · 3 s entry · 30 s hold · 2 s exit delay. Only forward results count. Do not sum the accounts.</small>
+<div class=rvLine><button id=rvList>300 strategies</button><button id=rvTrades>Shared fills</button><input id=rvFind type=search placeholder="Search ID, filter or profile" aria-label="Search reverse strategies"><button id=rvRefresh>Refresh</button><button id=rvExport>Export CSV</button></div>
+<div class=rvScroll id=rvRows></div><small id=rvFooter></small>
+</details>
+<script>
+(()=>{
+const el=id=>document.getElementById(id),safe=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),utc=t=>new Date(t*1000).toISOString().replace('T',' ').slice(0,19),fmt=n=>Number.isFinite(n)?n.toFixed(2):'—'
+let roster=[],cache=new Map(),last=null,working=false,trades=[],showTrades=false,output=[],err=''
+function score(e,extra){
+ const p=e.path
+ if(!Array.isArray(p)||p.length!==291)throw Error('Incomplete quote path')
+ function px(j,buy){
+  const q=p[j],x=q[+buy],size=q[2+(+buy)]
+  if(!(x>0&&size>0&&q[1]>q[0]))throw Error('Invalid quote')
+  return x*(1+(buy?1:-1)*(extra+Math.min(30,.5*Math.sqrt(Math.max(0,4000/Math.max(1,x*size)-1))))/10000)
+ }
+ const entry=px(6,false)
+ for(let j=6;j<=70;j++){
+  const bp=(1-px(j,true)/entry)*10000
+  if(bp<=-22+1e-9)return -10
+  if(j<70)continue
+  if(bp<=0)return .4*(bp-1)
+  const d=Math.max(0,bp/10000-.00002),a=Math.min(30,360*d*d/(d+1983979/7259685000))
+  return 10*(a-[[0,3,.03],[3,5,.04],[5,7,.05],[7,30,.06]].reduce((s,[l,h,r])=>s+Math.max(0,Math.min(a,h)-l)*r,0)-.04)
+ }
+}
+function draw(){
+ if(!last)return
+ const n=trades.length,w=trades.filter(t=>t[1]>0).length,net=trades.reduce((s,t)=>s+t[1],0),liq=trades.filter(t=>t[1]===-10).length,stress=trades.reduce((s,t)=>s+t[2],0)
+ const stats=[n,w,n?fmt(w*100/n):'—',n?fmt(net):'—',n?fmt(10*net):'—',liq,n?fmt(stress):'—']
+ const labels=['Trades','Wins','Win %','Net $','HQ net %','Liq.','+3 bp $']
+ const feed=last.feed&&Date.now()-Date.parse(last.feed)<180000,live=last.seen&&Date.now()-Date.parse(last.seen)<180000
+ el('rvBrief').textContent=err?'Refresh failed':roster.length+' tracked · '+n+' shared fills · '+(live?'Intraday':feed?'Daily sync':'Check recorder')
+ el('rvNote').textContent=(err?err+' · ':'')+'Started '+utc(last.start)+' UTC. '+(live?'Intraday preview synced '+utc(Date.parse(last.seen)/1000)+' UTC. ':'Showing completed UTC days. '+(last.seen?'Preview stale. ':''))+(feed?'Recorder heartbeat recent.':'Recorder heartbeat stale or unavailable.')+' '+cache.size+' day files. '+(n?'':'No qualifying fills reported yet.')
+ el('rvMetrics').innerHTML=labels.map((l,i)=>'<div class=rvMetric><small>'+l+'</small>'+stats[i]+'</div>').join('')
+ const search=el('rvFind').value.toLowerCase()
+ let cols=showTrades?['Signal UTC','Net $','+3 bp $','Group','Source']:['Account','Strategy','Filter','Profile','Pool','Rank',...labels]
+ const rows=showTrades?trades.slice().reverse().map(t=>[utc(t[0]),fmt(t[1]),fmt(t[2]),t[3],t[4]]):roster.map(r=>[r.id,r.ver+' '+r.name,r.filter,r.profile,r.source,r.prior,...stats])
+ output=[cols,...rows.filter(row=>row.join(' ').toLowerCase().includes(search))]
+ el('rvRows').innerHTML='<table><thead><tr>'+cols.map(x=>'<th>'+safe(x)+'</th>').join('')+'</tr></thead><tbody>'+output.slice(1).map(row=>'<tr>'+row.map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+ el('rvFooter').textContent=(output.length-1)+' rows · original pool labels only. Fast signals in the support, deep and leader groups use full exposure under all selected profiles. Day files replace previews. Quotes may have gaps. Paper costs are modeled.'
+}
+async function refresh(){
+ const host=window.parent.solPulseHost
+ if(working||document.hidden)return
+ if(!host?.reverse300){el('rvBrief').textContent='Open from signed-in HQ';return}
+ working=true
+ try{
+ const known=Object.fromEntries([...cache].map(([k,x])=>[k,x.rev]));if(roster.length)known.list='1'
+ const r=await host.reverse300(known)
+ if(!r){roster=[];last=null;cache.clear();trades=[];output=[];for(let k of ['rvMetrics','rvRows','rvNote','rvFooter'])el(k).textContent='';el('rvBrief').textContent='No list paired';return}
+ if(r.roster)roster=r.roster
+ const next=new Map(),seen=new Map()
+ for(const d of r.days){
+  let result=cache.get(d.day)
+  if(d.body){
+   const bytes=Uint8Array.from(atob(d.body),c=>c.charCodeAt(0))
+   const pack=JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text())
+   result={rev:d.rev,rows:pack.events.filter(e=>e.t>=r.start&&e.regime==='Fast'&&['support','deep','leader'].includes(e.group)&&(e.d??1)===1).map(e=>[e.t,score(e,0),score(e,3),e.group,'Closed day'])}
+  }
+  if(!result||result.rev!==d.rev)throw Error('Archive revision mismatch')
+  next.set(d.day,result);for(let t of result.rows)seen.set(t[0],t)
+ }
+ if(r.intraday&&!next.has(r.intraday.day))for(let t of r.intraday.trades){
+  if(t[0]>=r.start&&t[0]<=r.time&&Number.isFinite(t[1])&&Number.isFinite(t[2])&&utc(t[0]).slice(0,10)===r.intraday.day)seen.set(t[0],[...t.slice(0,4),'Preview'])
+ }
+ cache=next;trades=[...seen.values()].sort((a,b)=>a[0]-b[0]);last=r;err='';draw()
+ }catch{err='Update failed. Check sign-in or connection. Prior data may be stale';el('rvBrief').textContent=err;if(last)draw()}finally{working=false}
+}
+el('rvList').onclick=()=>{showTrades=false;el('rvFind').value='';draw()};el('rvTrades').onclick=()=>{showTrades=true;el('rvFind').value='';draw()};el('rvRefresh').onclick=refresh;el('rvFind').oninput=draw
+el('rvExport').onclick=()=>{if(!output.length)return;const a=document.createElement('a');a.download=showTrades?'RV300-fills.csv':'RV300-list.csv';a.href=URL.createObjectURL(new Blob([output.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+document.addEventListener('visibilitychange',refresh);setInterval(refresh,60000);refresh()
+})()
+</script>
+
 <nav id=tabs></nav><section id="labFilters" aria-label="Strategy filters" hidden></section><p id=warn></p><style>
 #sizeBar[hidden]{display:none}#sizeBar{background:#111f2d;border:1px solid #2b4051;border-radius:12px;padding:14px;margin:12px 0;color:#eff5fc}
 #sizeBar .choices{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0}

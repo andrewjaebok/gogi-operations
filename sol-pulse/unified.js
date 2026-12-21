@@ -1,21 +1,24 @@
 // The combined view reads each lab's own snapshot. Never pool overlapping outcomes.
 const savedKey='solPulse.labs.filters.v1';
-const filterNames=['Win rate 80–100%','Net 80–100%','Over 10 trades'];
-let checks=[false,false,false];
+const filterNames=['Win rate 80–100%','Net 80–100%','Over 10 trades','Net 50–70%'];
+let checks=filterNames.map(()=>false);
 try{
  const saved=JSON.parse(localStorage.getItem(savedKey));
  if(Array.isArray(saved))checks=checks.map((_,i)=>saved[i]===true)
 }catch{}
 function matchesLab(r){
- return (!checks[0]||(r.n>0&&r.w*5>=4*r.n&&r.w<=r.n))&&
-        (!checks[1]||(r.n>0&&r.net>=8&&r.net<=10))&&(!checks[2]||r.n>10)
+ // Stored indices 0–2 retain the previous selections. Both net bands use $10 base margin.
+ const netOK=(!checks[1]&&!checks[3])||(r.n>0&&(
+   (checks[3]&&r.net>=5&&r.net<=7)||(checks[1]&&r.net>=8&&r.net<=10)));
+ return netOK&&(!checks[0]||(r.n>0&&r.w*5>=4*r.n&&r.w<=r.n))&&
+        (!checks[2]||r.n>10)
 }
 function syncChecks(){filter101=checks.some(Boolean)?'Filtered':'All positive'}
 syncChecks();
 function filterBar(){
- return '<div class="labChecks">'+filterNames.map((s,i)=>'<label><input type="checkbox" data-check="'+i+'" '+(checks[i]?'checked':'')+'>'+s+'</label>').join('')+
+ return '<div class="labChecks">'+[0,3,1,2].map(i=>'<label><input type="checkbox" data-check="'+i+'" '+(checks[i]?'checked':'')+'>'+filterNames[i]+'</label>').join('')+
  '<button type="button" id="clearLab">Clear filters</button></div>'+
- note('All checked conditions must match. Win rate uses closed trades. Net % uses cumulative net after fees divided by one trade’s margin. Over 10 means 11 or more closes.')
+ note('Select both net ranges to include either band. Win rate and trade count narrow the results. Net % uses cumulative net after fees divided by one trade’s margin. Over 10 means 11 or more closed trades.')
 }
 function changeChecks(i){
  if(i===null)checks.fill(false);else checks[i]=!checks[i];

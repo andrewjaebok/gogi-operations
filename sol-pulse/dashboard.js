@@ -110,6 +110,7 @@ function research(){
  return html+overlap()+title('Does BTC or ETH lead SOL?')+note('Pearson correlation of earlier one-second returns with SOL. At least 30 paired samples required. Correlation alone does not establish predictive value.')+table('Lead|BTC pairs|BTC r|ETH pairs|ETH r',d.leads[0].map(([n,v],i)=>[i+1+'s',n,num(v,4),d.leads[1][i][0],num(d.leads[1][i][1],4)]))
 }
 function render(){
+ const wasOpen=$('feedDetails')?.open;
  const matrixOpen=$('matrix92')?.open;
  $('tabs').innerHTML=[0,12,2,1,3,4,5,6].map(i=>'<button data-tab="'+i+'" class="'+(i===tab||i===12&&[9,10,11].includes(tab)?'on':'')+'">'+views[i]+'</button>').join('');
  $('settings').hidden=[5,6,7,8,9,10,11,12].includes(tab);
@@ -139,7 +140,8 @@ function render(){
 
  v.innerHTML=info+(o.mode==='fixed'&&events.length&&(tab===1||r.skips||tab===4)?note('Account net respects available capital. All fills net replays every fill independently at the chosen margin, including trades the account could not fund.'): '')+note('Replay window · '+events.length+' recent resolved setups'+(events.length?' from '+stamp(events[0].t)+' to '+stamp(events.at(-1).t):'')+' • Full 9.0 history stays on the workstation.')+(tab===0?overview(r):tab===1?accounts(o):!events.length?note('Waiting for completed 9.0 paths. Existing results are under Accounts and Archive.'):tab===2?trades(r):tab===3?lifecycle(r):simulator(o,r));
  if(tab===2){v.insertAdjacentHTML('afterbegin',winners91()+title('9.0 · adjustable replay'));v.insertAdjacentHTML('beforeend',watch82());if(matrixOpen&&$('matrix92'))$('matrix92').open=true}
- if(tab===0)v.insertAdjacentHTML('afterbegin',recovery82()+'<section><strong>10.1　 /　 12 VARIANTS · 180 COMPARISONS</strong><p id="health101">'+esc(status101())+'</p><button data-tab="11">Open variant lab</button></section>'+summary91());
+ if(tab===0)v.insertAdjacentHTML('afterbegin',continuityPanel()+'<section><strong>10.1　 /　 12 VARIANTS · 180 COMPARISONS</strong><p id="health101">'+esc(status101())+'</p><button data-tab="11">Open variant lab</button></section>'+summary91());
+ if(wasOpen&&$('feedDetails'))$('feedDetails').open=true;
  if($('find')){$('find').oninput=e=>{query=e.target.value;matches(r)};matches(r)}
 }
 document.addEventListener('click',e=>{let b=e.target.dataset;if(b.tab!=null)tab=+b.tab;else if(b.id!=null){chosen=+b.id;tab=3}else if(e.target.id==='toggle')all=!all;else return;render();window.scrollTo(0,0)});
@@ -159,7 +161,9 @@ async function refresh(){
  let host=window.parent.solPulseHost;
  if(!host){$("warn").innerHTML='';err='Open SOL Pulse from the signed-in workspace.';$('status').innerHTML='<a target="_top" href="../?sol=open">Open HQ ↗</a>';return}
  refreshShadows(host);refresh101(host);
- let [a,b,c,z92]=await Promise.allSettled([host.lab90(),host.lab81(),host.lab91?.(),host.lab92?.(revision92())]);
+ let [a,b,c,z92,feed]=await Promise.allSettled([host.lab90(),host.lab81(),host.lab91?.(),host.lab92?.(revision92()),host.research?.()]);
+ feedFailed=feed.status==='rejected';
+ if(!feedFailed)feedPacket=feed.value||null;
  lab91=source91;receive91(c);await receive92(z92);
  if(b.value?.data){prev=b.value.data;oldSeen=b.value.seen}else if(b.status==='fulfilled'){prev=oldSeen=null}
  if(a.status==='rejected'||b.status==='rejected')err='Some snapshots could not refresh. Check sign-in and snapshot ages.';
@@ -173,4 +177,3 @@ async function refresh(){
 }
 window.sizePreview.connect(()=>{$('mode').value='fixed';render()});$('refresh').onclick=refresh;render();refresh();setInterval(()=>{if(!document.hidden)refresh()},45000);setInterval(heartbeat,5000);
 $('home').onclick=()=>window.parent.solPulseHost?window.parent.solPulseHost.close():location.assign('../');
-

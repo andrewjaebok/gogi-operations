@@ -56,3 +56,27 @@ function recovery82(){
  const missing=[[1,'1s'],[5,'5s'],[60,'1m'],[300,'5m'],[600,'10m'],[900,'15m'],[3600,'1h']].filter(([s])=>!prev.ready.includes(s)).map(x=>x[1]);
  return note('8.2 · '+prev.state+' · '+(7-missing.length)+'/7 timeframes ready'+(missing.length?' · Waiting for '+missing.join(', '):'')+' · '+prev.gaps+' cumulative resets · '+prev.scans+' scans')
 }
+
+let feedPacket=null,feedFailed=false;
+function continuityPanel(){
+ const data=feedPacket?.data,x=data?.continuity;
+ const age=seen=>Number.isFinite(Date.parse(seen))?Math.max(0,Math.floor((Date.now()-Date.parse(seen))/1000)):null;
+ const lag=age(feedPacket?.seen),lag82=age(oldSeen);
+ const time=t=>Number.isFinite(t)&&Math.abs(t)<8e12?new Date(t*1000).toISOString().slice(5,19).replace('T',' '):'—';
+ const duration=t=>Number.isFinite(t)?t.toFixed(1)+'s':'—';
+ const stale=feedFailed||lag==null||lag>90;
+ let html='<section id="feedHealth">'+title('SOL feed · 7.2 → 8.2');
+ html+=note('7.2 · '+(stale?'Sync unavailable or stale':lag+'s since sync')+' · '+(data?.cuts??'—')+' lifetime cuts');
+ if(!x||x.build!=='10.1.2'){
+   html+=note('Waiting for the 10.1.2 worker. Existing research can continue. Incident details begin after activation.');
+ }else{
+   const state=stale?'Last known report':!x.connected?'Reconnecting':x.pending?'Waiting for a fresh trade':x.age>30?'Quiet feed':'Receiving trades';
+   html+='<strong>'+state.toUpperCase()+'</strong>'+note('Worker '+x.build+' · Last trade '+time(data.last)+' UTC · Monitoring since '+time(x.since)+' UTC');
+   if(x.pending)html+=note('Checking continuity since '+time(x.pending.at)+' UTC · '+x.pending.cause+' · Latest event '+x.pending.latest+' · '+x.waiting+' snapshot rows awaiting verification.');
+   html+=cards(['Trades recovered',esc(x.recovered)],['Resets avoided',esc(x.kept)],['Unrecovered gaps',esc(x.cuts)],['Quiet intervals',esc(x.quiet)]);
+   html+='<details id="feedDetails"><summary>Recent feed events · UTC</summary>'+note('Recovery time runs from detection until the next verified live update. Trade interval measures time between observed prints. A cut excludes unverified history. Quiet intervals have consecutive trade IDs.')+
+   table('Detected|Cause|Result|Verification|Live again|Recovery time|Trade interval|Restored|Missing IDs', (Array.isArray(x.events)?x.events:[]).map(e=>[time(e.at),esc(e.cause),esc(e.result),esc(e.detail),time(e.end),e.at===e.end?'—':duration(e.seconds),duration(e.interval),esc(e.restored),esc(e.missing)]))+'</details>';
+ }
+ if(lag82==null||lag82>90)html+=note('8.2 sync is stale or unavailable. Showing the last known candle state.');
+ return html+recovery82()+'</section>'
+}

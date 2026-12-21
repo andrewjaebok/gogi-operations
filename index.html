@@ -39,9 +39,23 @@
 @media(max-width:600px){#eth20{height:100dvh;border-radius:0}#eth20 .edbar{padding:12px}#eth20 .edwrap{padding:16px 14px 48px}#eth20 .edgrid{grid-template-columns:1fr}#eth20 button{padding:8px}#eth20 .edcard{padding:14px}}
 #eth20 #familyView33{font:16px system-ui;padding:9px 12px;border-radius:8px;border:1px solid #425963;background:#142634;color:white;max-width:100%}#eth20 #accountView33{margin:16px 0}#eth20 [hidden]{display:none!important}#eth20 .compare32{margin:14px 0 22px;min-width:0}#eth20 .filters32,#eth20 .sizes32{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0}#eth20 .filters32 label{color:#bfd2e3;font-size:14px}#eth20 .filters32 select,#eth20 .find32{min-width:0;max-width:100%;padding:9px;border:1px solid #34495d;background:#162334;color:white;border-radius:8px;font:inherit;font-size:16px}#eth20 .sizes32 button{font-size:14px;padding:7px 11px}#eth20 .sizes32 [aria-pressed=true]{background:#91e7cd;color:#132338}#eth20 .scroll32{max-height:60vh;overflow:auto;border:1px solid #314359;border-radius:12px;margin:9px 0;isolation:isolate}#eth20 .scroll32 table{border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:#eff5ff}#eth20 .scroll32 :is(th,td){padding:11px 12px;border-bottom:1px solid #293846;text-align:right}#eth20 .scroll32 th{background:#162334;position:sticky}#eth20 .scroll32 thead th{top:0;z-index:2;color:#c4d8ea}#eth20 .scroll32 th:first-child{left:0;text-align:left;z-index:1}#eth20 .scroll32 thead th:first-child{z-index:3}#eth20 .scroll32 small{display:block;color:#a9bed2;font-weight:400;max-width:130px;white-space:normal;font-size:12px}#eth20 .gain32{color:#87e5be}#eth20 .loss32{color:#ffa5a4}#eth20 .scroll32 tr:hover td{background:#17283a}#eth20 .count32{margin-top:12px}@media(max-width:600px){#eth20 .scroll32 :is(th,td){padding:9px 7px}#eth20 .scroll32 small{max-width:100px}#eth20 .filters32 select{flex:1}#eth20 .find32{width:100%}}
 </style>
-<div class="edbar"><h2 id="eth20-title">ETH Desk 3.4 <span class="edgroup">Paper</span></h2><div><button id="edreload" type="button">Refresh</button> <button id="edback" type="button">Back to HQ</button></div></div>
-<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div id="info34" role="status" style="line-height:1.55;margin:10px 0"></div><details id="quality332" style="margin:12px 0;padding:12px;border:1px solid #425963;border-radius:12px"><summary style="cursor:pointer;font-weight:600">Data quality</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px 22px;margin-top:14px"></div><p style="font-size:13px;line-height:1.5"></p></details><div class="edswitch" role="group" aria-label="ETH Desk views"><button id="edhub" aria-pressed="true">Accounts</button><button id="edwin" aria-pressed="false">Winners</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div>
-<div id="accountView33"><label for="familyView33">Account view </label><select id="familyView33"><option value="all">All accounts</option><option value="original">Original · A–J</option><option value="market">ETH Market · MA–MJ</option><option value="research">Research · 108</option><option value="variants">3.3 variants · 5</option><option value="Reversals">Reversals · 60</option><option value="Sweeps">E sweeps · 28</option></select></div>
+<div class="edbar"><h2 id="eth20-title">ETH Desk 3.5 <span class="edgroup">Paper</span></h2><div><button id="edreload" type="button">Refresh</button> <button id="edback" type="button">Back to HQ</button></div></div>
+<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div id="info34" role="status" style="line-height:1.55;margin:10px 0"></div><div role="status" id="info35"></div><details id="quality332" style="margin:12px 0;padding:12px;border:1px solid #425963;border-radius:12px"><summary style="cursor:pointer;font-weight:600">Data quality</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px 22px;margin-top:14px"></div><p style="font-size:13px;line-height:1.5"></p></details><div class="edswitch" role="group" aria-label="ETH Desk views"><button id="edhub" aria-pressed="true">Accounts</button><button id="edwin" aria-pressed="false">Winners</button><button id="ed35" aria-pressed="false">Validation</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div>
+<style>
+#eth20 .edswitch{display:flex;flex-wrap:wrap}#eth20 #info35{padding:11px 13px;border-left:3px solid #8de5ca;background:#162c36;color:#dbf5ef;line-height:1.5;font-size:14px}
+#eth20 #info35.edwarn{color:#ffd49b;border-color:#ffb967}
+#eth20 #forward35{margin:18px 0;line-height:1.5}#eth20 #forward35 select{background:#172c36;color:white;border-radius:8px;border:1px solid #425963;font:16px system-ui;padding:7px;max-width:100%}
+#eth20 .grid35{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(295px,100%),1fr));margin:15px 0}
+#eth20 .grid35 article{background:#11232e;color:#eef6f9;border:1px solid #38505b;border-radius:14px;padding:16px;min-width:0}
+#eth20 .grid35 strong{font-size:24px}#eth20 .grid35 small{font-size:13px;color:#acbfcb;display:block}
+#eth20 .grid35 header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+#eth20 .grid35 .watch{color:#ffc287}#eth20 .grid35 .up{color:#8de5ca}#eth20 .grid35 .down{color:#ff9989}
+#eth20 .grid35 p{margin:7px 0;font-size:14px}#eth20 .grid35 hr{border:0;border-top:1px solid #314b56}
+</style><section id="forward35" hidden><h3>Forward validation</h3>
+<p id="coverage35"></p><label>Rank native accounts by <select id="sort35"><option value="net">Net after costs</option><option value="diff">Gain vs single entry</option><option value="recent">Last 10 net</option><option value="n">Closed baskets</option><option value="id">Account ID</option></select></label>
+<div id="cards35" class="grid35"></div><details><summary>Reading the comparison</summary>
+<p>Native paths start at $1,000. Each basket has a $5 budget. The matched control takes $5 immediately at the same signal. It runs its own exit. Only completed pairs count toward the difference. The virtual model includes zero PnL when its probe never commits. Fewer dollars at risk can reduce losses.</p>
+<p>Watch appears after 20 closed baskets when the latest 10 lost money and performed worse than the previous 10. This alert leaves trading rules unchanged. Regime compares volatility over five completed minutes with the prior 55. Results start at activation. Repeated strategy codes at the same selected leverage can produce identical trades. These paths overlap.</p></details></section><div id="accountView33"><label for="familyView33">Account view </label><select id="familyView33"><option value="all">All accounts</option><option value="original">Original · A–J</option><option value="market">ETH Market · MA–MJ</option><option value="research">Research · 108</option><option value="variants">3.3 variants · 5</option><option value="Forward">Forward validation · 12</option><option value="Reversals">Reversals · 60</option><option value="Sweeps">E sweeps · 28</option></select></div>
 <div hidden id="variants33"></div><div id="rollup33"></div><div hidden id="win32"></div><div hidden id="study31"></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
 </dialog>
 <script>
@@ -99,6 +113,7 @@ function mountDesk3(root,local){
  return draw
 }
 
+const specs35={"V053-250": [250, "Selective N / progressive", "Forward"], "V053-750": [750, "Selective N / progressive", "Forward"], "V109-200": [200, "Selective N / single", "Forward"], "V109-250": [250, "Selective N / single", "Forward"], "V012V-125": [125, "Virtual probe / recovery", "Forward"], "V012V-150": [150, "Virtual probe / recovery", "Forward"], "V012V-200": [200, "Virtual probe / recovery", "Forward"], "V012-200": [200, "Funded probe / recovery", "Forward"], "V061-200": [200, "Selective X083 / progressive", "Forward"], "V111-200": [200, "Selective X083 / single", "Forward"], "X043I-250": [250, "Independent BTC / 6 bp", "Forward"], "X045I-250": [250, "Independent BTC / 8 bp", "Forward"]}
 const specs34={"N-6": [125, "N-5 / Require both parents in same second", "Reversals"], "R02": [125, "N-5 / Take solo signals at $0.50 and shared signals at full budget", "Reversals"], "R03": [125, "N-5 / Require both parents plus favorable signed 5s flow above 0.15", "Reversals"], "X083-6": [250, "X083-5 / Require both parents in same second", "Reversals"], "R05": [250, "X083-5 / Take solo signals at $0.50 and shared signals at full budget", "Reversals"], "R06": [250, "X083-5 / Require both parents plus favorable signed 5s flow above 0.15", "Reversals"], "R07": [125, "N-5 / Require 3 bp reversal over trailing 30 seconds", "Reversals"], "R08": [125, "N-5 / Require 5 bp reversal over trailing 30 seconds", "Reversals"], "R09": [125, "N-5 / Require 3 bp reversal and hour efficiency at least 0.20", "Reversals"], "R10": [250, "X083-5 / Require 3 bp reversal over trailing 30 seconds", "Reversals"], "R11": [250, "X083-5 / Require 5 bp reversal over trailing 30 seconds", "Reversals"], "R12": [250, "X083-5 / Require 3 bp reversal and hour efficiency at least 0.20", "Reversals"], "R13": [125, "N-5 / Half all margin sizes", "Reversals"], "R14": [125, "N-5 / Use a $0.50 probe only", "Reversals"], "R15": [125, "N-5 / Use four equal $1.25 orders on seven second checks with parent close", "Reversals"], "R16": [250, "X083-5 / Half all margin sizes", "Reversals"], "R17": [250, "X083-5 / Use $0.50 probe only with per-leg trail", "Reversals"], "R18": [250, "X083-5 / Use four equal $1.25 orders on seven second checks with per-leg trailing exits", "Reversals"], "R19": [125, "N-5 / Start $1, check at 7/14/21s, add $1/$1/$2, parent close. Add only after 2 bp adverse and 1.5 bp recovery", "Reversals"], "R20": [125, "N-5 / Start $1, check at 7/14/21s, add $1/$1/$2, parent close. Add only after 3 bp adverse and 2 bp recovery with favorable flow", "Reversals"], "R21": [125, "N-5 / Start $1, one $4 add, parent close. Add only after flat or adverse 5s then recovery above initial price at 13s", "Reversals"], "R22": [250, "X083-5 / Start $1, check at 7/14/21s, add $1/$1/$2, per-leg trailing exits. Add only after 2 bp adverse and 1.5 bp recovery", "Reversals"], "R23": [250, "X083-5 / Start $1, check at 7/14/21s, add $1/$1/$2, per-leg trailing exits. Add only after 3 bp adverse and 2 bp recovery with favorable flow", "Reversals"], "R24": [250, "X083-5 / Start $1, one $4 add, per-leg trailing exits. Add only after flat or adverse 5s then recovery above initial price at 13s", "Reversals"], "R25": [125, "N-5 / Progressive every 5 seconds with parent close", "Reversals"], "R26": [125, "N-5 / Progressive every 7 seconds with parent close", "Reversals"], "R27": [125, "N-5 / Progressive every 10 seconds with parent close", "Reversals"], "R28": [250, "X083-5 / Progressive every 5 seconds with per-leg trailing exits", "Reversals"], "R29": [250, "X083-5 / Progressive every 3 seconds with per-leg trailing exits", "Reversals"], "R30": [250, "X083-5 / Progressive every 10 seconds with per-leg trailing exits", "Reversals"], "R31": [125, "N-5 / Require 30s turnover between 1 and 2 times prior average", "Reversals"], "R32": [125, "N-5 / Require 30s turnover below prior average", "Reversals"], "R33": [125, "N-5 / Require turnover below prior average and favorable flow", "Reversals"], "R34": [250, "X083-5 / Require 30s turnover between 1 and 2 times prior average", "Reversals"], "R35": [250, "X083-5 / Require 30s turnover below prior average", "Reversals"], "R36": [250, "X083-5 / Require turnover below prior average and favorable flow", "Reversals"], "R37": [125, "N-5 / Require aligned 30s BTC", "Reversals"], "R38": [125, "N-5 / Require favorable ETH minus BTC signed 30s return", "Reversals"], "R39": [125, "N-5 / Require absolute BTC 30s return above 5 bp", "Reversals"], "R40": [250, "X083-5 / Require aligned 30s BTC", "Reversals"], "R41": [250, "X083-5 / Require favorable ETH minus BTC signed 30s return", "Reversals"], "R42": [250, "X083-5 / Require absolute BTC 30s return above 5 bp", "Reversals"], "R43": [125, "N-5 / Require favorable 1h return", "Reversals"], "R44": [125, "N-5 / Require 5m volatility below prior 55m", "Reversals"], "R45": [125, "N-5 / Restrict signals to 16\u201324 UTC", "Reversals"], "R46": [250, "X083-5 / Require favorable 1h return", "Reversals"], "R47": [250, "X083-5 / Require 5m volatility below prior 55m", "Reversals"], "R48": [250, "X083-5 / Restrict signals to 16\u201324 UTC", "Reversals"], "R49": [125, "N-5 / Use one $5 entry with a 10 bp trigger and 5 bp trail after 30 seconds", "Reversals"], "R50": [125, "N-5 / Use 12 bp weighted profit target", "Reversals"], "R51": [125, "N-5 / Use a 4 bp giveback after 8 bp weighted gain", "Reversals"], "R52": [250, "X083-5 / Progressive basket with 12 bp trigger and 6 bp trail per leg after 30 seconds", "Reversals"], "R53": [250, "X083-5 / Use 12 bp weighted profit target", "Reversals"], "R54": [250, "X083-5 / Use a 4 bp giveback after 8 bp weighted gain", "Reversals"], "R55": [125, "N-5 / Request exit when basket reaches -$1", "Reversals"], "R56": [125, "N-5 / Exit at a seven second check on 2 bp adverse with opposing momentum and flow", "Reversals"], "R57": [125, "N-5 / Exit at a seven second check after 4 bp progress and 3 bp giveback with opposing momentum", "Reversals"], "R58": [250, "X083-5 / Request exit when basket reaches -$1", "Reversals"], "R59": [250, "X083-5 / Exit at a seven second check on 2 bp adverse with opposing momentum and flow", "Reversals"], "R60": [250, "X083-5 / Exit at a seven second check after 4 bp progress and 3 bp giveback with opposing momentum", "Reversals"], "E-3": [50, "E / Deep sweep", "Sweeps"], "E-4": [50, "E / Strong reclaim", "Sweeps"], "E-5": [50, "E / Closing near edge", "Sweeps"], "E-6": [50, "E / Long rejection wick", "Sweeps"], "E-7": [50, "E / Quiet lead-in", "Sweeps"], "E-8": [50, "E / Trend alignment", "Sweeps"], "E-9": [50, "E / Countertrend", "Sweeps"], "E-10": [50, "E / Volume exhaustion", "Sweeps"], "E-11": [50, "E / Volume surge", "Sweeps"], "E-12": [50, "E / BTC agrees", "Sweeps"], "E-13": [50, "E / Flow agrees", "Sweeps"], "E-14": [50, "E / Five-second hold", "Sweeps"], "E-15": [50, "E / Thirteen-second hold", "Sweeps"], "E-16": [50, "E / Trader 1 two checks", "Sweeps"], "E-17": [50, "E / Recovery after dip", "Sweeps"], "E-18": [50, "E / Quiet rejection", "Sweeps"], "E-19": [50, "E / Deep sweep with flow", "Sweeps"], "E-20": [50, "E / Quick target", "Sweeps"], "E-21": [50, "E / Trail runner", "Sweeps"], "E-22": [50, "E / Protect reclaim", "Sweeps"], "E-23": [50, "E / Scale on hold", "Sweeps"], "E-24": [50, "E / Scale on recovery", "Sweeps"], "E-25": [50, "E / Short only", "Sweeps"], "E-26": [50, "E / Long only", "Sweeps"], "E-27": [50, "E / Trend with wick", "Sweeps"], "E-28": [50, "E / Trend with trailing exit", "Sweeps"], "E-29": [50, "E / Trend with depth", "Sweeps"], "E-30": [50, "E / Trend with protected exit", "Sweeps"]}
 const levels34=[50,100,125,150,175,200,250,500,750,1000]
 function valid34(a){return Array.isArray(a)&&a.length>=8&&a.slice(0,6).every(Number.isFinite)&&Number.isFinite(a[7])}
@@ -107,13 +122,14 @@ function mountComparison(host,winners,only=false){
  const safe=x=>Number.isFinite(x)?x:null,fmt=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}),amount=x=>Number.isFinite(x)?fmt.format(x):'—',net=x=>'<span class="'+(x>0?'gain32':x<0?'loss32':'')+'">'+amount(x)+'</span>'
  const q=k=>host.querySelector('.'+k+'32')
  host.innerHTML=`<div class="compare32"><h3>${only?'Five new accounts · 3.3':winners?'Winners · after fees':'Compare all accounts'}</h3>
- <p class="phase33"></p><p class="totals32"></p><div class="filters32"><select class="set32" aria-label="Account family"><option value="">All families</option><option>BTC lead</option><option>Acceleration</option><option>3.3 variants</option><option>Reversals</option><option>Sweeps</option><option>Original</option><option>ETH Market</option><option>Research</option></select><select class="sort32" aria-label="Sort accounts"><option value="p">Highest net</option><option value="x">Without best 3</option><option value="n">Most closes</option><option value="id">Account ID</option></select><input type="search" class="find32" placeholder="ID or strategy" aria-label="Find accounts"></div>
+ <p class="phase33"></p><p class="totals32"></p><div class="filters32"><select class="set32" aria-label="Account family"><option value="">All families</option><option>BTC lead</option><option>Acceleration</option><option>3.3 variants</option><option>Forward</option><option>Reversals</option><option>Sweeps</option><option>Original</option><option>ETH Market</option><option>Research</option></select><select class="sort32" aria-label="Sort accounts"><option value="p">Highest net</option><option value="x">Without best 3</option><option value="n">Most closes</option><option value="id">Account ID</option></select><input type="search" class="find32" placeholder="ID or strategy" aria-label="Find accounts"></div>
  ${winners?'<div class="filters32"><label><input type="checkbox" class="rate32"> 80–100% win rate</label><label><input type="checkbox" class="gain32"> Net over 100% of one stake</label><label><input type="checkbox" class="trim32"> Still positive without best 3</label><label><input type="checkbox" class="min32"> 10+ closes</label></div>':''}<div class="sizes32" role="group" aria-label="Margin per trade"></div><p>Leverage · paper comparison</p><div class="sizes32 levers32" role="group" aria-label="Replay leverage"></div><p class="risk32"></p><p class="hint32"></p>
  <p>Account gain = net ÷ $1,000 starting balance. A $5 profit adds 0.50%. Net ÷ stake compares total profit with one trade’s margin. Leverage is included once.</p><p class="count32" aria-live="polite"></p><div class="scroll32" tabindex="0"><table><thead></thead><tbody></tbody></table></div>
  <p>Each account gain uses the dollar amount immediately to its left. Net ÷ stake uses the selected fixed margin in Winners and the recorded $5 margin elsewhere. Variable stakes show a dash. Win rate counts profitable closes. Realized PnL includes modeled costs and excludes open positions. Best 3 removes the largest positive settled baskets in Actual or individual winning fills in replay. Replay cannot detect touches between quotes. A dash means insufficient data. Accounts can share trades and start at different times.</p></div>`
  if(only){q('set').hidden=true;host.querySelector('h3').insertAdjacentHTML('afterend','<p>Paper only · X083-5 and N-5 follow 15m EMA and 30m direction with cooling volatility. X043-1 confirms a persistent BTC lead. X031-1 checks ETH momentum against BTC and trend. E-2 checks the sweep recovery. All start with $5 margin.</p>')}
  let current=null,size=5,L=0
  function native(id){
+  if(specs35[id])return specs35[id][0]+"×"
   if(specs34[id])return specs34[id][0]+"×"
   if(specs33[id])return specs33[id][0]+"×"
   if(/^M[A-J]$|^[NO]$/.test(id))return '500×'
@@ -167,6 +183,10 @@ function mountComparison(host,winners,only=false){
    const a=v.extra34.rows?.[id]?.[lev]
    rows.push(valid34(a)?{group,name,id,n:a[0],w:a[1],p:a[2],f:a[3],l:a[4],o:a[5],x:safe(a[6]),charges:a[7],dd:safe(a[8]),fixed:!['R55','R58'].includes(id),extra:true}:{group,name,id,waiting:true,extra:true})
   }
+  if(v.validation35)for(const [id,[lev,name,group]] of Object.entries(specs35)){
+   const a=v.validation35.rows?.[id]?.[lev]
+   rows.push(valid34(a)?{group,name,id,n:a[0],w:a[1],p:a[2],f:a[3],l:a[4],o:a[5],x:safe(a[6]),charges:a[7],dd:safe(a[8]),fixed:true,extra:35}:{group,name,id,waiting:true,extra:35})
+  }
   return only?rows.filter(r=>r.variant):rows
  }
  function render(){
@@ -178,14 +198,14 @@ function mountComparison(host,winners,only=false){
   q('risk').textContent=L?('Liquidation at '+((1/L-.0003)*100).toFixed(2)+'% against entry on observed ETH prices, even if price recovers. '+(!data?.start?'Waiting for ETH Desk 3.2 replay sync. No old results rescaled.':'Since '+new Date(data.start*1000).toLocaleString()+' · '+data.excluded+' excluded paths · '+data.gaps+' feed breaks · '+data.errors+' errors.')):'Actual uses each account’s original leverage. Choose a multiple for a separate paper comparison.'
   const atLevel=lev=>source.map(r=>{
    if(!lev)return r
-   const a=(r.extra?current.extra34:data)?.rows?.[r.id]?.[lev]
+   const a=(r.extra===35?current.validation35:r.extra?current.extra34:data)?.rows?.[r.id]?.[lev]
    if(!Array.isArray(a)||a.length<8||!a.slice(0,6).every(Number.isFinite))return winners?null:{...r,n:null,w:null,p:null,f:null,l:null,o:null,x:null,dd:null,waiting:true,fixed:false}
    return {...r,n:a[0],w:a[1],p:a[2],f:a[3],l:a[4],o:a[5],x:safe(a[6]),charges:a[7],fixed:r.extra?r.fixed:true,dd:r.extra?safe(a[8]):null,waiting:false}
   }).filter(Boolean)
   const isPositive=r=>!r.waiting&&r.n>0&&(r.fixed?estimate(r):r.p)>0
   const rows=atLevel(L),live=rows.filter(r=>!r.waiting),positive=live.filter(isPositive),survive=positive.filter(r=>r.x>0)
   q('totals').textContent=live.length+' reporting · '+positive.length+' profitable · '+survive.length+' positive without best 3 · '+live.filter(r=>!r.n).length+' without closes'
-  function status33(id){const a=(specs34[id]?current.extra34:st)?.stats?.[id];return a?a[1]+' / '+a[0]+' accepted · '+String(a[2]).replace(/[^a-zA-Z0-9 .]/g,''):''}
+  function status33(id){const a=(specs35[id]?current.validation35:specs34[id]?current.extra34:st)?.stats?.[id];return a?a[1]+' / '+a[0]+' accepted · '+String(a[2]).replace(/[^a-zA-Z0-9 .]/g,''):''}
   const search=q('find').value.trim().toLowerCase(),group=q('set').value,k=q('sort').value
   const matches=r=>(!group||group===r.group||group==='Research'&&r.group==='BTC lead')&&
    (r.id+' '+r.name).toLowerCase().includes(search)&&(!winners||(
@@ -208,7 +228,7 @@ function mountComparison(host,winners,only=false){
    (size===5?'Recorded margins shown. ':size===0||size>100?'Above $100 exceeds the paper cap. $1,000 leaves no cash for fees. ':'')+'Estimates reuse fixed $5 fills, scale proportional costs and retain the network charge. Variable sizing and partial exits show actuals only. No settings change.'
   }
   if(L)q('hint').textContent='Legacy replay uses new fills only, $5 per leg. N-5, X083-5 and E-2 follow parent closes. Scaled and adaptive strategies rerun exits. Other exits follow the original close unless liquidated earlier. Size estimates keep fills fixed. Costs and best 3 use $5. No account settings change.'
-  if(current.extra34&&!only)q('hint').textContent+=' 3.4 counts closed baskets. Size scales the $5 budget proportionally, including probes. Net ÷ stake uses that budget. The two dollar-stop models show actuals only.'
+  if(current.extra34&&!only)q('hint').textContent+=' 3.4 and 3.5 count closed baskets. Size scales the $5 budget proportionally, including probes. Net ÷ stake uses that budget. The two dollar-stop models show actuals only.'
   if(counts)q('hint').textContent+=' Leverage counts include all active filters. Check sample sizes.'
   if(winners&&q('gain').checked)q('hint').textContent+=' Net must exceed one stake of $'+size+' after costs. Exact 100% and unavailable gains are excluded.'
   q('count').textContent=list.length+' '+(winners?'winners':'accounts')+' shown · Scroll across for details'
@@ -263,11 +283,48 @@ function mount31(host){
  el('edhub').onclick=family33.onchange=()=>choose(family33.value)
  const mnames=['Late basket','Late capped','Delay +3s','Delay +5s','First reversal','Adverse bounce','Trend reclaim','Confirmed turn','Full fixed','Tiered margin']
  const mdesc=['Signals 7–14','Signals 7–11','Signals 7–11 · +3s','Signals 7–11 · +5s · 1 bp/side','First signal only','First add ≥3 bp underwater','First add ≥3 bp ahead','First add with ≥1.5 bp rebound','All signals · $5 each','All signals · $1 to $20']
+ el('ed35').onclick=()=>choose('forward')
+ el('sort35').onchange=()=>{if(last)show35(last.validation35)}
+ function show35(x){
+  const grid=el('cards35'),caption=el('coverage35')
+  grid.replaceChildren()
+  caption.textContent='Waiting for the first 3.5 workstation summary. Existing accounts continue separately.'
+  if(!x)return
+  const money35=p=>Number.isFinite(p)?(p<0?'−$':p>0?'+$':'$')+Math.abs(p).toFixed(2):'—'
+  const line=(host,tag,value,cls='')=>{const item=document.createElement(tag);item.textContent=value;item.className=cls;host.append(item);return item}
+  const entries=Object.entries(specs35).map(([id,[l,name]])=>{
+   const r=x.rows?.[id]?.[l],d=x.detail?.[id]
+   if(!valid34(r)||!d)return null
+   return {id,l,name,r,d,net:r[0]?r[2]:-Infinity,diff:d.pairs?d.paired-d.control:-Infinity,recent:r[0]?d.last10:-Infinity,n:r[0]}
+  }).filter(Boolean)
+  const key=el('sort35').value
+  entries.sort((a,b)=>(key==='id'?0:b[key]-a[key])||a.id.localeCompare(b.id))
+  caption.textContent=entries.length+' / 12 native paths · '+entries.filter(e=>e.d.flag==='Watch').length+' on watch · '+x.scans+' scans · '+x.checks+' leg settlements including controls and probes · Started '+new Date(x.start*1000).toLocaleString()
+  for(const {id,l,name,r,d,diff} of entries){
+   const card=line(grid,'article',''),head=line(card,'header','')
+   line(head,'span',id);line(head,'span',d.flag,d.flag==='Watch'?'watch':'up')
+   line(card,'small',name+' · '+l+'×')
+   line(card,'strong',r[0]?money35(r[2]):'Awaiting close',r[2]>0?'up':r[2]<0?'down':'')
+   line(card,'small',d.state+' · '+r[1]+' wins / '+r[0]+' closed · '+r[4]+' with liquidation')
+   line(card,'p','Costs $'+r[3].toFixed(2)+' · Drawdown $'+r[8].toFixed(2))
+   if(id.startsWith('V012V'))line(card,'small',d.probes+' probes · '+d.skips+' ended without funding')
+   if(/^(V053|V061|V012)/.test(id)){
+    line(card,'p',d.pairs?money35(diff)+' vs single · '+d.pairs+' pairs':'Waiting for paired exits')
+    if(d.pairs)line(card,'small','Paired net '+money35(d.paired)+' · Single '+money35(d.control))
+   }
+   line(card,'hr','')
+   for(const label of ['Expanding','Contracting','Warming']){
+    const u=d.reg?.[label];if(u)line(card,'small',label+' · '+u[0]+' closed · '+money35(u[2]))
+   }
+   line(card,'small','Last '+Math.min(10,r[0])+' net '+money35(d.last10)+' · Prior 10 '+money35(d.previous))
+  }
+ }
  function choose(m){
-  const hub=m!=='study'&&m!=='win'
-  for(const [id,active] of [['edhub',hub],['edstudy',m==='study'],['edwin',m==='win']])el(id).setAttribute('aria-pressed',String(active))
+  const hub=m!=='study'&&m!=='win'&&m!=='forward'
+  el('forward35').hidden=m!=='forward'
+  for(const [id,active] of [['edhub',hub],['ed35',m==='forward'],['edstudy',m==='study'],['edwin',m==='win']])el(id).setAttribute('aria-pressed',String(active))
   el('accountView33').hidden=!hub
-  const newFamily=['Reversals','Sweeps'].includes(m)
+  const newFamily=['Reversals','Sweeps','Forward'].includes(m)
   el('rollup33').hidden=m!=='all'&&!newFamily
   const filter=el('rollup33').querySelector('.set32')
   if(newFamily||m==='all'){filter.value=newFamily?m:'';filter.hidden=newFamily;el('rollup33').querySelector('.find32').value=''}
@@ -295,6 +352,7 @@ function mount31(host){
    metric('Replay checks',run?.[0]);metric('New mismatches',run?.[1]);metric('Unmatched orders',run?.[2])
    note.textContent='Since '+new Date(q.since*1000).toLocaleString()+'. Feed counts cover this session only. Replay checks cover X041–X050. Size & replay retains lifetime results. Late quotes cannot trigger fills.'
   }
+  if(!el('forward35').hidden){el('edprice').textContent=money(v.price);show35(v.validation35);return}
   if(!el('rollup33').hidden){el('edprice').textContent=money(v.price);overview33(v);return}
   if(!el('variants33').hidden){el('edprice').textContent=money(v.price);paint33(v);return}
   if(!el('win32').hidden){el('edprice').textContent=money(v.price);winners32(v);return}
@@ -329,13 +387,13 @@ function mount31(host){
    if(expanded.includes('ed-'+id))box.querySelector('details').open=true
   }
  }
- function clear(){el('info34').textContent='';last=null;el('quality332').open=false;el('quality332').querySelector('div').replaceChildren();el('quality332').querySelector('p').textContent='';el('quality332').querySelector('summary').textContent='Data quality';overview33(null);paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
+ function clear(){show35(null);el('info35').textContent='';el('info34').textContent='';last=null;el('quality332').open=false;el('quality332').querySelector('div').replaceChildren();el('quality332').querySelector('p').textContent='';el('quality332').querySelector('summary').textContent='Data quality';overview33(null);paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
  async function sync(){
   if(!dlg.open||loading||document.hidden)return
   const g=generation;loading=true
   try{
    if(!session)throw Error()
-   const rows=await request('/rest/v1/eth_desk_status_v1?id=eq.1&select=snapshot,received_at,leverage_summary,variants34','GET',undefined,await token())
+   const rows=await request('/rest/v1/eth_desk_status_v1?id=eq.1&select=snapshot,received_at,leverage_summary,variants34,validation35','GET',undefined,await token())
    if(!dlg.open||generation!==g)return
    if(!session||!rows[0])throw Error()
    let v=rows[0].snapshot,t=new Date(rows[0].received_at),late=Date.now()-t>120000||Date.now()/1000-v.now>120
@@ -354,7 +412,18 @@ function mount31(host){
     const fresh=slots(Object.fromEntries(Object.keys(specs34).map(k=>[k,ext.rows[k]]))), now=Date.now()/1000
     const stale=late||!(Math.abs(now-ext.at)<100&&Math.abs(now-ext.latest)<120)||ext.backlog>0||fresh!==880||!v.leverage?.v33
     info.className=stale||ext.gaps?'edwarn':''
-    info.textContent=(stale?'Check sync':'3.4 synced')+' · '+(v.leverage?.v33?'224 accounts / 2,240':'88 accounts / 880')+' configured paths · '+base+' legacy + '+fresh+' new rows received · '+Math.max(0,1360-base)+' legacy rows pending · '+new Date(ext.at*1000).toLocaleTimeString()+' · '+ext.backlog+' queued · '+ext.gaps+' new feed breaks · '+ext.excluded+' paths excluded · '+ext.skipped+' late baskets · '+(ext.minutes<21?'Volume warming':'Volume ready')
+    info.textContent=(stale?'Check sync':'3.4 synced')+' · '+(v.leverage?.v33?'Base + 3.4 · 224 accounts / 2,240':'88 accounts / 880')+' configured paths · '+base+' legacy + '+fresh+' new rows received · '+Math.max(0,1360-base)+' legacy rows pending · '+new Date(ext.at*1000).toLocaleTimeString()+' · '+ext.backlog+' queued · '+ext.gaps+' new feed breaks · '+ext.excluded+' paths excluded · '+ext.skipped+' late baskets · '+(ext.minutes<21?'Volume warming':'Volume ready')
+   }
+   const x=rows[0].validation35, box35=el('info35')
+   delete v.validation35
+   box35.className='';box35.textContent='3.5 awaiting first sync · 12 new forward accounts'
+   family33.querySelector('[value="Forward"]').disabled=!x?.rows
+   if(x?.version==='3.5'&&x.rows){
+    v.validation35=x
+    const n=slots(Object.fromEntries(Object.keys(specs35).map(k=>[k,x.rows[k]]))),now=Date.now()/1000
+    const stale=late||!(Math.abs(now-x.at)<100&&Math.abs(now-x.latest)<120&&Math.abs(now-x.lastScan)<120)||x.backlog>0||n!==120
+    box35.className=stale||x.gaps||x.excluded||x.skipped?'edwarn':''
+    box35.textContent=(stale?'Check 3.5 feed':'3.5 synced')+' · '+(ext?.rows&&v.leverage?.v33?'236 accounts / 2,360 configured paths · ':'')+n+'/120 new rows · '+x.regime+' · '+(x.trendReady?'EMA ready':'EMA warming')+' · '+x.backlog+' queued · '+x.gaps+' breaks · '+x.excluded+' excluded · '+x.skipped+' late · '+new Date(x.at*1000).toLocaleTimeString()
    }
    health.textContent=(v.v3?.feed?.version?'Worker '+v.v3.feed.version+' · ':'')+(late?'Stale · last report ':'Synced ')+t.toLocaleString()+' · '+(v.accounts.length+(v.autonomous?.accounts?.length||0)+(v.v3?.packed?108:0)+(v.study?.rows?.length||0)+Object.keys(v.leverage?.v33?.stats||{}).length)+' accounts'+' on base recorder'+(v.v3?' · '+v.v3.gaps+' interruptions':'')
    draw(v)

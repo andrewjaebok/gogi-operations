@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id),views=['Overview','Accounts','Winners','Lifecycle','Simulator','Research','Archive'],sizes=[10,20,50,100,200,500,1000];
+const $=id=>document.getElementById(id),views=['Overview','Accounts','Winners','Lifecycle','Simulator','Research','Archive','Batch A'],sizes=[10,20,50,100,200,500,1000];
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=(n,k=2)=>Number.isFinite(n)?n.toFixed(k):'—',usd=n=>Number.isFinite(n)?(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—',color=n=>'<span class="'+(n<0?'down':n>0?'up':'')+'">'+usd(n)+'</span>',stamp=t=>new Date(t*1000).toISOString().slice(5,19).replace('T',' '),rate=(n,t)=>t?num(100*n/t,1)+'%':'—';
 const title=t=>'<h2>'+esc(t)+'</h2>',note=t=>'<p>'+esc(t)+'</p>',cards=(...a)=>'<div class="cards">'+a.map(([k,v])=>'<article><small>'+esc(k)+'</small><b>'+v+'</b></article>').join('')+'</div>',table=(h,a)=>a.length?'<div class="scroll"><table><thead><tr>'+h.split('|').map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+a.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':note('No matching observations yet.');
 const select=(id,k,a,v)=>'<label>'+k+'<select id="'+id+'">'+a.map(([x,y])=>'<option value="'+x+'" '+(x===v?'selected':'')+'>'+y+'</option>').join('')+'</select></label>',pairs=a=>a.map((x,i)=>[i,x]),input=(id,k,v,a)=>'<label>'+k+'<input required type=number step=any min=.01 max=100000000 id="'+id+'" value="'+v+'" list="'+id+'list"><datalist id="'+id+'list">'+a.map(x=>'<option value="'+x+'">').join('')+'</datalist></label>';
@@ -79,7 +79,7 @@ function simulator(o,r){
 function trades(r){
  let wins=r.done.filter(z=>z.net>0),loss=r.done.filter(z=>z.net<0);
  const avg=(a,k)=>{let b=a.map(z=>z.e.x[k]).filter(Number.isFinite);return num(b.reduce((v,n)=>v+n,0)/b.length)};
- return title('Trade explorer')+'<input id=find placeholder="ID, date, setup, direction, exit…" value="'+esc(query)+'"> <button id=toggle>'+(all?'Winners only':'Include losses & flat')+'</button><div id=matches></div>'+title('Before entry  /  mean readings')+note('Price changes in bp. Depth in SOL. Persistence counts aligned intervals. Missing observations excluded.')+table('Signal|Winners ('+wins.length+')|Losses ('+loss.length+')',Object.keys(events[0].x).map(k=>[esc(k),avg(wins,k),avg(loss,k)]))
+ return winnerReview(r)+title('Trade explorer')+'<input id=find placeholder="ID, date, setup, direction, exit…" value="'+esc(query)+'"> <button id=toggle>'+(all?'Winners only':'Include losses & flat')+'</button><div id=matches></div>'+title('Before entry  /  mean readings')+note('Price changes in bp. Depth in SOL. Persistence counts aligned intervals. Missing observations excluded.')+table('Signal|Winners ('+wins.length+')|Losses ('+loss.length+')',Object.keys(events[0].x).map(k=>[esc(k),avg(wins,k),avg(loss,k)]))
 }
 const openLink=z=>'<button data-id="'+Number(z.e.id)+'">#'+Number(z.e.id)+'</button>';
 function matches(r){
@@ -110,13 +110,14 @@ function research(){
  return html+overlap()+title('Does BTC or ETH lead SOL?')+note('Pearson correlation of earlier one-second returns with SOL. At least 30 paired samples required. Correlation alone does not establish predictive value.')+table('Lead|BTC pairs|BTC r|ETH pairs|ETH r',d.leads[0].map(([n,v],i)=>[i+1+'s',n,num(v,4),d.leads[1][i][0],num(d.leads[1][i][1],4)]))
 }
 function render(){
- $('tabs').innerHTML=views.map((k,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+k+'</button>').join('');
- $('settings').hidden=[5,6].includes(tab);
- $('sizeBar').hidden=[5,6].includes(tab);
+ $('tabs').innerHTML=[0,1,2,7,3,4,5,6].map(i=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+views[i]+'</button>').join('');
+ $('settings').hidden=[5,6,7].includes(tab);
+ $('sizeBar').hidden=[5,6,7].includes(tab);
  window.sizePreview.describe($('mode').value,tab);
 
  const o=opts(),v=$('view');
  $('brief').textContent='Edit replay  ·  '+(o.mode==='pct'?o.pct+'% equity':usd(o.amount)+(o.mode==='risk'?' risk':' margin'))+'  /  '+usd(o.balance)+' balance  /  '+o.L+'×  /  '+(strategies[o.family]||'All setups')+'  /  '+exits[o.policy]+'  /  '+o.delay+'s'+(o.reverse?' · reversed':'')+'  /  '+$('extra').selectedOptions[0].text;
+ if(tab===7){v.innerHTML=batchPage();bindBatch();return}
  if(tab===6){v.innerHTML=title('Historical workspaces')+note('Existing workers and records stay separate. Each dashboard reads its own original results.')+[['v82','8.2 · Lifecycle'],['v80','8.0 · Lower leverage'],['v79','7.9 · Selective'],['archive','7.0 – 7.8 · Classic, research & exits']].map(([p,k])=>'<a href="'+p+'.html?v=902">'+k+' ↗</a>').join('');return}
  if(tab===5){v.innerHTML=d?research():note('Research will appear after the 9.0 worker syncs.');return}
  $('fundAll').hidden=true;$('spCoverage').textContent='';
@@ -130,7 +131,7 @@ function render(){
  if($('find')){$('find').oninput=e=>{query=e.target.value;matches(r)};matches(r)}
 }
 document.addEventListener('click',e=>{let b=e.target.dataset;if(b.tab!=null)tab=+b.tab;else if(b.id!=null){chosen=+b.id;tab=3}else if(e.target.id==='toggle')all=!all;else return;render();window.scrollTo(0,0)});
-$('view').onchange=e=>{if(e.target.id==='trade')chosen=+e.target.value;else if(e.target.id==='study')study=+e.target.value;render()};
+$('view').onchange=e=>{if(e.target.id==='batchCsv')return;if(e.target.id==='trade')chosen=+e.target.value;else if(e.target.id==='study')study=+e.target.value;render()};
 $('options').onchange=render;$('options').onsubmit=e=>{e.preventDefault();render();$('settings').open=false};
 function heartbeat(){
  const age=s=>Math.floor((Date.now()-Date.parse(s))/1000);

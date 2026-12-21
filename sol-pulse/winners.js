@@ -57,26 +57,29 @@ function winList(){
    }
   }
  }
+ if(ready105())for(const h of phases105)for(const p of profiles105)for(const f of filters105){
+   for(const [id,r] of Object.entries(data105.books[h][p][f]))add(id+' · '+(Number(p)?'':p+' · ')+filterLabel105(f),Number(p)||0,'10.5',h,r)
+ }
  return rows
 }
 function winDraw(){
  const all=winList(),q=winQuery.trim().toLowerCase();
  const active=all.filter(({id,source,period,r})=>matchesLab(r)&&(!winStress||(r.net>r.top3&&r.stress>0))&&
-  (winPeriod==='All'||(winPeriod==='Fresh'?['Forward','Validation'].includes(period):period===winPeriod))&&
+  (winPeriod==='All'||(winPeriod==='Fresh'?['Forward','Validation','Continuation'].includes(period):period===winPeriod))&&
   (id+' '+source+' '+period).toLowerCase().includes(q));
- const data=active.filter(x=>!winLevel||x.l===winLevel);
+ const data=active.filter(x=>!winLevel||(winLevel===-1?!x.l:x.l===winLevel));
  const score=({r})=>winSort==='Net'?r.net:winSort==='Win %'?(r.w??-r.n)/r.n:winSort==='Less top 3'?(Number.isFinite(r.top3)?r.net-r.top3:-Infinity):r.w??-1;
  data.sort((a,b)=>score(b)-score(a)||b.r.net-a.r.net||a.id.localeCompare(b.id));
  const buttons=(key,items,val)=>'<nav class="winChoices">'+items.map(([k,name])=>'<button type="button" data-win="'+key+'" data-choice="'+esc(k)+'" aria-pressed="'+(k===val)+'" class="'+(k===val?'on':'')+'">'+esc(name)+'</button>').join('')+'</nav>';
- const missing=[...winFeeds.map((k,i)=>!winArchive[k]&&['7.0','7.8','7.9','8.0'][i]),!feedPacket?.data&&'7.2',!prev&&'8.2',!d&&'9.0',!available92()&&'A–H',!ready10()&&'10.0',!ready101()&&'10.1',!ready102()&&'10.2',!ready103()&&'10.3',!ready104()&&'10.4'].filter(Boolean);
+ const missing=[...winFeeds.map((k,i)=>!winArchive[k]&&['7.0','7.8','7.9','8.0'][i]),!feedPacket?.data&&'7.2',!prev&&'8.2',!d&&'9.0',!available92()&&'A–H',!ready10()&&'10.0',!ready101()&&'10.1',!ready102()&&'10.2',!ready103()&&'10.3',!ready104()&&'10.4',!ready105()&&'10.5'].filter(Boolean);
  const head=title('Winners · '+data.length+' of '+all.length+' positive results')+
  '<div class="winTools"><input id="winSearch" type="search" placeholder="Find a strategy, e.g. TH7" aria-label="Find a winning strategy" value="'+esc(winQuery)+'"><button data-win="reset">Show all winners</button></div>'+
- buttons('period',[['All','All periods'],['Fresh','Forward + validation'],['History','History'],['Lifetime','Lifetime'],['Replay','Replay']],winPeriod)+
+ buttons('period',[['All','All periods'],['Fresh','Forward + validation'],['Continuation','After validation'],['History','History'],['Lifetime','Lifetime'],['Replay','Replay']],winPeriod)+
  buttons('sort',['Wins','Win %','Net','Less top 3'].map(k=>[k,'Sort by '+k]),winSort)+
  '<div class="labChecks"><label><input type="checkbox" id="winStress" '+(winStress?'checked':'')+'>Positive without top 3 and at +1 bp</label></div>'+
  (missing.length?note((winLoading?'Loading or waiting for ':'Unavailable · ')+missing.join(', ')):'')+
- note('Each row is one positive period at one requested leverage. History and validation stay separate. Wins count closed profitable trades. A dash means the source does not report that measure. Net % uses one $10 budget. Results overlap.');
- $('leverage92').innerHTML='<strong>LEVERAGE</strong>'+buttons('level',[0,...all93].map(l=>[l,(l?l+'×':'All')+' · '+(l?active.filter(x=>x.l===l).length:active.length)]),winLevel);
+ note('Each row is one positive period at one requested leverage. History and validation stay separate. Wins count closed profitable trades. A dash means the source does not report that measure. Net % uses one $10 budget. 10.5 includes separate filter and exposure comparisons. Results overlap.');
+ $('leverage92').innerHTML='<strong>LEVERAGE</strong>'+buttons('level',[0,-1,...all93].map(l=>[l,(l===-1?'Dynamic':l?l+'×':'All')+' · '+(l?active.filter(x=>l===-1?!x.l:x.l===l).length:active.length)]),winLevel);
  return head+'<div id="winResults">'+(data.length?table('Strategy|Wins|Trades|Win %|Net|Net %|Leverage|Period|Source|Less top 3|+1 bp|Liquidations|Avg ×',data.map(({id,l,source,period,r})=>[
  esc(id),r.w??'—',r.n,rate(r.w,r.n),money10(r.net),netPct(r.net),l?l+'×':'Dynamic',period,source,Number.isFinite(r.top3)?money10(r.net-r.top3):'—',Number.isFinite(r.stress)?money10(r.stress):'—',r.bust??'—',Number.isFinite(r.actual)?num(r.actual/r.n,1)+'×':'—'
  ])):note('No positive results match these filters. Choose Show all winners to reset.'))+'</div>'+

@@ -35,6 +35,7 @@ function labs(l){
  }
  add('Batch','Lifetime',available92()?levels92[l]?.stats:l===100?source91?.stats:null);
  if(ready10())add('Shadow',period10,snapshot10.books[period10][l].accounts);
+ if(ready105()&&profiles105.includes(String(l)))for(const f of filters105)add('10.5',phase105,Object.fromEntries(keys105.map(k=>['V105-'+k+' · '+filterLabel105(f),data105.books[phase105][l][f][k]])));
  if(ready104()&&levels104.includes(+l))add('10.4',phase104,Object.fromEntries(keys104.map(k=>['V104-'+k,data104.books[phase104][l][k]])));
  if(ready103()&&levels103.includes(+l))add('10.3',phase103,Object.fromEntries(keys103.map(k=>['V103-'+k,data103.books[phase103][l][k]])));
  if(ready102())add('10.2',phase102,Object.fromEntries(keys102.map(k=>['V102-'+k,data102.books[phase102][l][k]])));
@@ -44,7 +45,7 @@ function labs(l){
 function combinedLab(){
  const a=labs(selected92).sort((x,y)=>Number(!!y.r.n)-Number(!!x.r.n)||y.r.net-x.r.net||x.id.localeCompare(y.id));
  const closed=a.filter(x=>x.r.n);
- return (ready104()&&levels104.includes(+selected92)?'<strong>10.4 · Research</strong>'+phaseMenu104():'')+(ready103()&&levels103.includes(+selected92)?'<strong>10.3 · Validation</strong>'+phaseMenu103():'')+(ready102()?'<strong>10.2 · C03</strong>'+phaseMenu102():'')+title('All strategies · '+selected92+'×')+
+ return (ready105()&&profiles105.includes(String(selected92))?'<strong>10.5 · Fixed exposure</strong>'+phaseMenu105()+'<button data-tab="16">Dynamic comparisons</button>':'')+(ready104()&&levels104.includes(+selected92)?'<strong>10.4 · Research</strong>'+phaseMenu104():'')+(ready103()&&levels103.includes(+selected92)?'<strong>10.3 · Validation</strong>'+phaseMenu103():'')+(ready102()?'<strong>10.2 · C03</strong>'+phaseMenu102():'')+title('All strategies · '+selected92+'×')+
  cards(['Matching rows',a.length],['With trades',closed.length],['Positive after fees',closed.filter(x=>x.r.net>0).length])+
  '<div class="split"><div>Shadows'+picks10('period',['History','Forward'],period10)+'</div><div>Variants'+controls101('phase',['Forward','History','Combined'],phase101)+'</div></div>'+
  note('Batches A–H use lifetime results. Forward periods start at each lab’s installation. Signals can overlap. Dollar previews scale from $10. Some accounts cap leverage.')+

@@ -31,17 +31,17 @@ function performanceView(stats){
  }));
  const cash=v=>!Number.isFinite(v)?'—':Math.abs(v)<.005?'$0.00':color(v);
  const row=(label,cells,cls='')=>'<tr class="'+cls+'"><th scope="row">'+label+'</th>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>';
- const matrix=(label,heading,rows)=>'<div class="scroll"><table aria-label="'+label+'"><thead><tr><th scope="col">'+heading+'</th>'+holds.map(h=>'<th scope="col">'+h+'s</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
- const score=x=>x?cash(x[1])+'<small>'+x[0]+' closed</small>':'—';
- const overview=levels.map((L,i)=>row('<a id="jump'+L+'" href="#lev'+L+'">'+L+'× ↓</a>',totals[i].map(score))).join('');
+ const matrix=(label,heading,rows)=>'<div class="scroll"><table aria-label="'+label+'"><thead><tr><th scope="col">'+heading+'</th>'+holds.map(h=>'<th scope="col">'+h+'s</th>'+(label==='All leverage settings'||label.includes('net PnL')?'<th>Net %</th>':'')).join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+ const score=x=>x?[cash(x[1])+'<small>'+x[0]+' closed</small>',netPct(x[1])]:['—','—'];
+ const overview=levels.map((L,i)=>row('<a id="jump'+L+'" href="#lev'+L+'">'+L+'× ↓</a>',totals[i].flatMap(score))).join('');
  const intro='<article class="compare" id="overview"><h2>Net PnL by close time</h2><p>Each column sums closed paper trades across strategies at one exit time. Select a leverage to jump to its breakdown.</p>'+
  matrix('All leverage settings','Leverage',overview)+'<p>Each simulation uses $10. Results include modeled trading fees. Signals overlap, so compare columns separately. A dash means no settled trades.</p></article>';
  const cards=levels.map((L,i)=>{
   const all=totals[i];
   const summary=row('Net PnL',all.map(x=>cash(x?.[1])),'total')+
-    row('Closed',all.map(x=>x?.[0]??0))+row('Liquidations',all.map(x=>x?.[2]??'—'))+
+    row('Net %',all.map(x=>netPct(x?.[1])))+row('Closed',all.map(x=>x?.[0]??0))+row('Liquidations',all.map(x=>x?.[2]??'—'))+
     row('Exit 3¢ worse',all.map(x=>cash(x?.[3])),'stress');
-  const strategies=names.map(n=>row(n,holds.map(h=>score(lookup(n,L,h))))).join('');
+  const strategies=names.map(n=>row(n,holds.flatMap(h=>score(lookup(n,L,h))))).join('');
   const risk=names.map(n=>row(n,holds.map(h=>{
    const x=lookup(n,L,h);
    return x?money(x[5])+'<small>'+x[2]+' liq.</small>'+cash(x[3]):'—';
@@ -62,7 +62,7 @@ function render(){
   html=performanceView(d.stats);
  }else if(page===1){
  html=table('Active signals','Strategy|Side|Entry|Age|Variants left',names.filter(x=>d.active?.[x]).map(x=>{const [t,side,p,at,left]=d.active[x];return [false,x,side===1?'Long':'Short',p?money(p):'Pending',dur(now()-(at||t)),+left]}))+
- table('Recent closes · 500× · 120s','Time|Strategy|Side|Entry|Exit|Net|Reason',(d.recent||[]).map(([a,b,c,t,p,v,r])=>[false,new Date(t*1000).toLocaleTimeString(),names.includes(a)?a:'—',b===1?'Long':'Short',money(c),money(p),color(v),r==='timed'?'Timed':'Liquidation']));
+ table('Recent closes · 500× · 120s','Time|Strategy|Side|Entry|Exit|Net|Net %|Reason',(d.recent||[]).map(([a,b,c,t,p,v,r])=>[false,new Date(t*1000).toLocaleTimeString(),names.includes(a)?a:'—',b===1?'Long':'Short',money(c),money(p),color(v),netPct(v),r==='timed'?'Timed':'Liquidation']));
  }else if(page===5){html=lab78View()}else if(page===2){html=exitView()}else if(page===3){html=researchView(n,l)}else{
  html=lab78Health()+diagnostics()+table('EMA alignment','Timeframe|Direction|EMA 9|EMA 21|EMA 50',[1,5,60,300,600,900,3600].map((x,i)=>{const [dir,a,b,c]=d.lines?.[x]||[];return [false,['1s','5s','1m','5m','10m','15m','1h'][i],!a?'Warming':dir===1?'Up':dir===-1?'Down':'Mixed',money(a),money(b),money(c)]}))+
  '<article><h2>Workstation</h2><p>Last trade at report · '+(d.last?new Date(d.last*1000).toLocaleString():'—')+' · Feed resets '+(+d.breaks||0)+' · Worker restarts '+(+d.restarts||0)+' · Interrupted or expired signals '+(+d.excluded||0)+'</p><p>Entries · '+(d.view?.gate==='Observing'?'Monitoring signals':d.view?.gate?'Spread wide or book stale':'Warming up')+'</p><p>Earlier reports · '+['station','original','reverse'].map(k=>k+' '+(packet?.[k]?dur(age(k))+' ago':'unavailable')).join(' · ')+'</p></article>'+

@@ -39,7 +39,7 @@ function render(){
  const reason=!data?'Awaiting sync':data.state!=='Scanning'?safe(data.state):p?(p[1]>0?'Long':'Short')+' · '+safe(s.why):safe(s.why);
  return `<details id="a${j}" ${opened.has('a'+j)?'open':''}><summary><span><b>${String(j).padStart(3,'0')}</b> · ${names[f]}<small>${reason}</small></span>
  <span>${L}× · ${exits[f]}<small>${tiers[k]}</small></span><span>${s?.n??'—'}<small class="mob">Trades</small></span><span>${pct(s?.w,s?.n)}<small class="mob">Wins</small></span>
- <span class="${color(net)}">${cash(net)}<small class="mob">Net</small></span><span class="${color(z)}">${cash(z)}<small class="mob">${levelsCost[stress]} worse</small></span><span>${cash(has?s.dd:null)}</span></summary>
+ <span class="${color(net)}">${cash(net)}<small class="mob">Net</small></span><span>${netPct(net)}<small class="mob">Net %</small></span><span class="${color(z)}">${cash(z)}<small class="mob">${levelsCost[stress]} worse</small></span><span>${cash(has?s.dd:null)}</span></summary>
  <aside>Requires ${k+2} of 8 checks across EMA direction, distance, range and leader confirmation. ${k>=2?'Requires fresh BTC and ETH data and at least one aligned leader. ':''}${k>=3?'Requires higher timeframe support. ':''}${k===4?'Requires both leaders and two short timeframes.':''}
  ${s?`<p>${s.seen} setups · ${s.skip} rejected · ${s.missing} missing inputs · ${s.invalid} interrupted · ${s.nofill} missed pullbacks</p>
  Next timing · ${s.dip?'Wait for pullback':'Immediate'} (both simulate 2s latency) · Rolling advantage of waiting ${cash(s.observations?s.timing:null)}<br>

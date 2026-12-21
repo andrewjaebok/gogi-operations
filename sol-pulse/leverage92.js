@@ -63,7 +63,7 @@ function compare92(){
  const factor=window.sizePreview.amount/10,ks=groupIds(tab===2?winnerGroup:focus91);
  return '<details id="matrix92"><summary>Compare available leverages · '+(tab===2?(winnerGroup==='*'?'all batches':winnerGroup):focus91)+'</summary>'+
  note('Each cell shows net per strategy after modeled costs. A dash means no closes. Includes losing rules for comparison.')+
- table('Strategy|'+last92.levels.map(l=>l+'×').join('|'),ks.map(k=>[k+' · '+esc(catalog91[k].name),...last92.levels.map(l=>{const s=levels92[l].stats[k];return s.n?color(s.net*factor):'—'})]))+'</details>'
+ table('Strategy|'+last92.levels.map(l=>l+'×|Net %').join('|'),ks.map(k=>[k+' · '+esc(catalog91[k].name),...last92.levels.flatMap(l=>{const s=levels92[l].stats[k];return s.n?[color(s.net*factor),netPct(s.net)]:['—','—']})]))+'</details>'
 }
 document.addEventListener('click',e=>{
  const l=Number(e.target.dataset.lev);

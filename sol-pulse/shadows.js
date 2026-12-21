@@ -66,9 +66,9 @@ function picks10(key,options,sel){return '<nav style="margin:10px 0">'+options.m
 function list10(l,winners){
  const b=snapshot10.books[period10][l],a=Object.entries(b.accounts).filter(([k,r])=>winners?r.net>0:family10==='All'||k.startsWith(family10));
  if(winners)a.sort((a,b)=>b[1].net-a[1].net);
- return table('Account|Test|Stage|Net|Δ vs 01|Fills|Win %|Profit factor|Drawdown|Less best|Less top 3|+1 bp|+3 bp|Long|Short|Best|Worst|Liquidations|Avg ×|Signals|Unavailable|Skipped|Missed',a.map(([k,r])=>{
+ return table('Account|Test|Stage|Net|Net %|Δ vs 01|Fills|Win %|Profit factor|Drawdown|Less best|Less top 3|+1 bp|+3 bp|Long|Short|Best|Worst|Liquidations|Avg ×|Signals|Unavailable|Skipped|Missed',a.map(([k,r])=>{
   const ctrl=b.accounts[k.slice(0,3)+'-01'],m=x=>r.n?money10(x):'—';
-  return [k,esc(snapshot10.names[+k.slice(-2)-1]),stage10(k,r,l),m(r.net),r.missing?'—':m(r.net-ctrl.net),r.n,num(100*r.w/r.n,1),r.loss?num(r.gains/r.loss):r.gains?'No losses':'—',m(r.dd),m(r.net-r.best),m(r.net-r.top3),m(r.stress),m(r.severe),m(r.long),m(r.short),m(r.best),m(r.worst),r.bust,num(r.actual/r.n,1),r.signals,r.missing,r.skip,r.missed]
+  return [k,esc(snapshot10.names[+k.slice(-2)-1]),stage10(k,r,l),m(r.net),r.n?netPct(r.net):'—',r.missing?'—':m(r.net-ctrl.net),r.n,num(100*r.w/r.n,1),r.loss?num(r.gains/r.loss):r.gains?'No losses':'—',m(r.dd),m(r.net-r.best),m(r.net-r.top3),m(r.stress),m(r.severe),m(r.long),m(r.short),m(r.best),m(r.worst),r.bust,num(r.actual/r.n,1),r.signals,r.missing,r.skip,r.missed]
  }))
 }
 function winner10(){
@@ -86,12 +86,12 @@ function lab10(){
  if(['Accounts','Exits','Compare'].includes(panel10))html+=picks10('family',['All',...parents10],family10);
  if(panel10==='Accounts')return html+note('01 repeats the parent. Δ includes skipped trades at zero and is hidden if inputs were unavailable. 03 and 06 need 11 minutes of live trades before a signal. Unavailable is never counted as a rejection.')+list10(L,false);
  if(panel10==='Compare')return noteMatrix10(html,b);
- function vals(r){return [r.n,r.w,r.n?money10(r.net):'—',r.bust,money10(r.dd),r.n?money10(r.mfe/r.n):'—',r.n?money10(r.mae/r.n):'—']}
- const cols='|Fills|Wins|Net|Liquidations|DD|Mean peak|Mean low';
+ function vals(r){return [r.n,r.w,r.n?money10(r.net):'—',r.n?netPct(r.net):'—',r.bust,money10(r.dd),r.n?money10(r.mfe/r.n):'—',r.n?money10(r.mae/r.n):'—']}
+ const cols='|Fills|Wins|Net|Net %|Liquidations|DD|Mean peak|Mean low';
  if(panel10==='Rejected')return html+note('Baseline 2-second entry on filtered setups. C08 also includes missed retests. Counterfactual only.')+table('Parent'+cols,Object.entries(b.rejected).map(([k,r])=>[k,...vals(r)]));
  if(panel10==='Exits')return html+note('Same accepted parent entries. Timers include a modeled two-second exit delay.')+table('Parent|Exit'+cols,p.flatMap(k=>b.exits[k].map((r,i)=>[k,esc(s.exits[i]),...vals(r)])));
  if(panel10==='Protection')return html+note('One control per setup. Guard allows one open position, pauses five minutes after two losses and halts after $20 realized daily loss at the $10 baseline. UTC reset. Skipped '+b.guard.skip+'.')+table('Basket'+cols,[['Unprotected',...vals(b.raw)],['Guarded',...vals(b.guard)]]);
- return html+note('Last 20 accepted setups across both periods. Net is for the first listed parent. Full snapshots are in the local export.')+table('Setup|UTC|Parents|Side|Regime|RSI|Relative volume|Net',s.recent.filter(r=>r[3]===period10).reverse().map(([j,t,d,h,keys,reg,v,r,n])=>[j,new Date(t*1000).toISOString().slice(5,19),esc(keys.join(', ')),d>0?'Long':'Short',esc(reg),num(r,1),num(v),n[all93.indexOf(L)]===null?'Missed':money10(n[all93.indexOf(L)])]))
+ return html+note('Last 20 accepted setups across both periods. Net is for the first listed parent. Full snapshots are in the local export.')+table('Setup|UTC|Parents|Side|Regime|RSI|Relative volume|Net|Net %',s.recent.filter(r=>r[3]===period10).reverse().map(([j,t,d,h,keys,reg,v,r,n])=>[j,new Date(t*1000).toISOString().slice(5,19),esc(keys.join(', ')),d>0?'Long':'Short',esc(reg),num(r,1),num(v),n[all93.indexOf(L)]===null?'Missed':money10(n[all93.indexOf(L)]),netPct(n[all93.indexOf(L)])]))
 }
 document.addEventListener('click',e=>{
  const {shadow,value}=e.target.dataset;if(!shadow)return;
@@ -104,5 +104,5 @@ document.addEventListener('click',e=>{
 
 function noteMatrix10(html,b){
  const keys=Object.keys(b.accounts).filter(k=>family10==='All'||k.startsWith(family10));
- return html+note('Net across leverage settings. A dash means no completed fills. Account 14 caps leverage automatically.')+table('Account|'+all93.map(l=>l+'×').join('|'),keys.map(k=>[k,...all93.map(l=>{const r=snapshot10.books[period10][l].accounts[k];return r.n?money10(r.net):'—'})]))
+ return html+note('Net across leverage settings. A dash means no completed fills. Account 14 caps leverage automatically.')+table('Account|'+all93.map(l=>l+'×|Net %').join('|'),keys.map(k=>[k,...all93.flatMap(l=>{const r=snapshot10.books[period10][l].accounts[k];return r.n?[money10(r.net),netPct(r.net)]:['—','—']})]))
 }

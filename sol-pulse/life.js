@@ -24,11 +24,11 @@ function renderLife(data,names,levs,money,clr){
  const selected=s.choice==null?'Learning':s.choice<0?'Skip':levs[Math.floor(s.choice/7)]+'× '+labels[s.choice%7];
  let html=`<p>${names[f]} · ${num(s.n)} completed paths. Each accepted family setup counts once, using the immediate entry with modeled latency. This research runs separately from account P&amp;L.</p>
  <article><strong>Exit comparison</strong><p>Net P&amp;L on identical entries, with simulated fees. Paths need 190 seconds of follow-up.</p>
- ${table(['Leverage',...labels],levs.map((l,i)=>[l+'×',...s.exits[i].map(x=>usd(s.n?x:null))]))}</article>
+ ${table(['Leverage',...labels.flatMap(k=>[k,'Net %'])],levs.map((l,i)=>[l+'×',...s.exits[i].flatMap(x=>[usd(s.n?x:null),netPct(s.n?x:null)])]))}</article>
  <article><strong>Forward test</strong><p>The first 20 completed paths train the selector. It chooses the best net per unit of leverage among alternatives profitable in both halves, then holds that choice for 10 setups. A skip counts as $0.</p>
- ${table(['Last selection','Tests','Selected net','100× baseline'],[[selected,num(s.tests),usd(s.tests?s.net:null),usd(s.tests?s.baseline:null)]])}</article>
+ ${table(['Last selection','Tests','Selected net','Net %','100× baseline','Net %'],[[selected,num(s.tests),usd(s.tests?s.net:null),netPct(s.tests?s.net:null),usd(s.tests?s.baseline:null),netPct(s.tests?s.baseline:null)]])}</article>
  <article><strong>Market conditions</strong><p>100× reference · Higher timeframe EMA direction when the setup fired. Open an account for its peak, trough and loss breakdown.</p>
- ${table(['Trend','Paths','Losses','Net'],['Up','Down','Mixed'].map(k=>{const v=s.regimes[k]||[0,0,0];return [k,num(v[0]),num(v[2]),usd(v[0]?v[1]:null)]}))}</article>
+ ${table(['Trend','Paths','Losses','Net','Net %'],['Up','Down','Mixed'].map(k=>{const v=s.regimes[k]||[0,0,0];return [k,num(v[0]),num(v[2]),usd(v[0]?v[1]:null),netPct(v[0]?v[1]:null)]}))}</article>
  <article><strong>Entry timing</strong><p>Average change from the original 100× entry across matched paths. Earlier entries use hindsight and are never traded.</p>
  ${table(['Shift','Earlier N','Earlier Δ','Later N','Later Δ'],Array.from({length:15},(_,i)=>{const a=s.offsets[14-i],b=s.offsets[16+i];return [(i+1)+'s',num(a[0]),usd(a[0]?a[1]/a[0]:null),num(b[0]),usd(b[0]?b[1]/b[0]:null)]}))}</article>
  <article><strong>Strategy overlap</strong><p>Same-direction signals on the same scan. Correlation uses up to 300 active five-minute windows and requires 10 shared windows with varying P&amp;L.</p>

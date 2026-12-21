@@ -48,24 +48,24 @@ function researchView(n,l){
   const active=(d.active||[]).filter(x=>names.includes(x[1])).map(([id,key,side,t,p,variants])=>{
    const [mark,peak,low,action,closed]=variants[levels.indexOf(l)];
    const label=({hold:'Hold',closing:'Close requested',limit:'Loss exit',fade:'Fade exit',trail:'Trail exit',bust:'Liquidated',timer:'Timed exit'})[action]||'—';
-   return [key===n,key,side===1?'Long':'Short',dur(Math.max(0,d.last-t)),label,color(closed??mark),money(peak),money(low)];
+   return [key===n,key,side===1?'Long':'Short',dur(Math.max(0,d.last-t)),label,color(closed??mark),netPct(closed??mark),money(peak),money(low)];
   });
-  html+=table('Tracking · '+l+'× · all strategies','Strategy|Side|Age|Adaptive|Mark or exit|Peak|Low',active);
+  html+=table('Tracking · '+l+'× · all strategies','Strategy|Side|Age|Adaptive|Mark or exit|Net %|Peak|Low',active);
  }
  if(!num){
   const options=(old?Array.from({length:51},(_,i)=>String(i)):names).filter(k=>stats[k+'/'+l]);
   return html+'<div class="note">No complete comparisons for '+title+' yet. '+(options.length?'Available here · '+options.slice(0,4).map(k=>old?ruleName(+k):k).join(', '):'Allow time for all exits to settle.')+'</div>'+method();
  }
  const v=a[1],b=a[2],delta=v[6]-v[3],labels=['15 seconds','30 seconds','60 seconds','120 seconds','Trailing exit','Loss limit','Adaptive','Extra delay','Worse fills','Reverse'];
- html+='<div class="metrics">'+metric('Adaptive net',color(v[6]))+metric('vs. 120 seconds',color(delta))+metric('Matched entries',num)+metric('Max drawdown',money(a[6]))+'</div>';
+ html+='<div class="metrics">'+metric('Adaptive net',color(v[6])+' · '+netPct(v[6]))+metric('vs. 120 seconds',color(delta))+metric('Matched entries',num)+metric('Max drawdown',money(a[6]))+'</div>';
  if(num<100||v[8]<=0)html+='<div class="note warn">'+(num<100?'Small sample. ':'')+(v[8]<=0?'The adverse fill test was flat or negative. ':'')+'Research only. No rules are promoted automatically.</div>';
- const row=i=>[i===6,labels[i],color(v[i]),money(v[i]/num),+b[i],color(v[i]-v[3])];
- const cols='Exit|Net PnL|Per trade|Liquidations|vs. 120s';
+ const row=i=>[i===6,labels[i],color(v[i]),netPct(v[i]),money(v[i]/num),+b[i],color(v[i]-v[3])];
+ const cols='Exit|Net PnL|Net %|Per trade|Liquidations|vs. 120s';
  html+=table(title+' · '+l+'×',cols,[0,1,2,3,4,5,6].map(row))+
  '<p>Adaptive averages · '+(a[7]/num).toFixed(1)+'s held · '+money(a[3]/num)+' peak · '+money(a[4]/num)+' low · '+(+a[8])+' early closes</p>'+
- table('Execution and direction tests','Scenario|Net PnL|Per trade|Liquidations|vs. adaptive',[7,8,9].map(i=>[false,labels[i],color(v[i]),money(v[i]/num),+b[i],color(v[i]-v[6])]))+
+ table('Execution and direction tests','Scenario|Net PnL|Net %|Per trade|Liquidations|vs. adaptive',[7,8,9].map(i=>[false,labels[i],color(v[i]),netPct(v[i]),money(v[i]/num),+b[i],color(v[i]-v[6])]))+
  '<p>Extra delay adds 3s to each leg. Worse fills move both prices 1¢ against you. Reverse flips the entry direction.</p>'+
- table('Adaptive by leverage','Leverage|Net PnL|vs. 120s|Worse fills|Drawdown',levels.map(x=>{const r=stats[group+'/'+x]||[],u=r[1]||[];return [x===l,x+'×',color(u[6]),color(u[6]-u[3]),color(u[8]),money(r[6])]}));
+ table('Adaptive by leverage','Leverage|Net PnL|Net %|vs. 120s|Worse fills|Drawdown',levels.map(x=>{const r=stats[group+'/'+x]||[],u=r[1]||[];return [x===l,x+'×',color(u[6]),netPct(u[6]),color(u[6]-u[3]),color(u[8]),money(r[6])]}));
  return html+method();
 }
 function method(){

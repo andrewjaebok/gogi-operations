@@ -18,8 +18,8 @@ function lab78View(){
  const d=report78?.data||{},stats=d.stats||{},count=+d.count||0,choice=String(d.choice||'warmup'),[lev,policy]=choice.split('/');
  const mode=choice==='skip'?'Skip this block':levels.includes(+lev)&&Object.hasOwn(policies78,policy)?(+lev)+'× '+policies78[policy]:'Collecting data';
  const active=d.active,pretty=x=>Number.isFinite(x)?x.toFixed(2)+' bp':'—';
- const grid=(k,i)=>levels.map(l=>stats[l+'/'+k]?.[i]),net=k=>grid(k,1).map(color);
- const block=(label,rows)=>table(label,'Paper rule|'+levels.map(l=>l+'×').join('|'),rows);
+ const grid=(k,i)=>levels.map(l=>stats[l+'/'+k]?.[i]),net=k=>grid(k,1).flatMap(v=>[color(v),netPct(v)]);
+ const block=(label,rows)=>table(label,'Paper rule|'+levels.map(l=>l+'×'+(label==='Net PnL by leverage'?'|Net %':'')).join('|'),rows);
  let html='<div class="lab78"><p>Independent SOL reversal tests · $10 maximum per scenario · All six leverage levels</p>'+lab78Health();
  if(!report78?.data)return html+'<article><h2>What appears here</h2><p>After the first reversal settles, compare a single entry with scaling in, re-entry, a delayed entry and a reversed trade. The optimizer needs 80 complete cycles before its first forward test.</p></article></div>';
  html+='<div class="metrics">'+metric('Completed cycles',count)+metric('Current signal',active?(active.side===1?'Long':'Short'):'Scanning')+metric('Excluded cycles',+d.excluded||0)+metric('Optimizer',mode)+'</div>';
@@ -28,10 +28,10 @@ function lab78View(){
  '<p>One cycle starts with a reversal and ends when every scenario settles. The agreement rule stays in cash unless BTC and ETH both confirm. Each two-leg test reserves $5 for the second leg.</p>'+
  block('Difference from a single adaptive entry',['scale','reentry','aligned','wait','reverse'].map(k=>[false,policies78[k],...grid(k,1).map((v,i)=>color(v-grid('adaptive',1)[i]))]))+
  '<p>Second legs filled across leverage settings · Scale in '+(+d.extras?.[0]||0)+' · Re-entry '+(+d.extras?.[1]||0)+'</p>';
- const row=(k,label)=>{const a=stats[k]||[];return [false,label,+a[0]||0,color(a[1]),money(a[4])]};
- html+=table('Leverage and optimizer checks','Rule|Cycles|Net PnL|Max drawdown',[row('dynamic','Adaptive leverage'),row('500/adaptive','Fixed 500×'),row('optimizer','Optimizer · forward'),row('reference','500× · same window')])+
+ const row=(k,label)=>{const a=stats[k]||[];return [false,label,+a[0]||0,color(a[1]),netPct(a[1]),money(a[4])]};
+ html+=table('Leverage and optimizer checks','Rule|Cycles|Net PnL|Net %|Max drawdown',[row('dynamic','Adaptive leverage'),row('500/adaptive','Fixed 500×'),row('optimizer','Optimizer · forward'),row('reference','500× · same window')])+
  '<p>Adaptive leverage starts at 500× and uses prior results from the same move size. '+(count<80?(80-count)+' more cycles before optimizer testing.':'The optimizer refreshes every 20 cycles. '+(+d.skips||0)+' forward cycles stayed in cash.')+'</p>'+
- table('BTC and ETH at entry · SOL 500×','Context|Cycles|Net PnL|Max drawdown',['aligned','mixed','opposed','missing'].map((k,i)=>row('context/'+k,['Both agree','Mixed','Both oppose','Missing prices'][i])))+
+ table('BTC and ETH at entry · SOL 500×','Context|Cycles|Net PnL|Net %|Max drawdown',['aligned','mixed','opposed','missing'].map((k,i)=>row('context/'+k,['Both agree','Mixed','Both oppose','Missing prices'][i])))+
  block('Adaptive exit outcomes · cycle counts',[['positive','Positive'],['liquidation','Liquidated'],['giveback','Gave back $1+ peak'],['adverse','Never positive loss'],['smallLoss','Other loss'],['flat','Flat']].map(([k,label])=>[false,label,...levels.map(l=>+stats['reason/'+l+'/'+k]?.[0]||0)]))+
  '<details id="method"><summary>How these experiments work</summary><p>A reversal requires a prior 4 bp move, at least 1.5 bp recovery and confirming five-second trade flow. A scale-in tests adding once on strength. A re-entry needs renewed strength after the first exit. Delay and reverse use the same signal.</p><p>Leverage selection uses 20–40 prior cycles by move size. The optimizer ranks rules on 60 completed cycles, screens the winner on the next 20, then freezes it or stays in cash for 20 new cycles. The score subtracts half the drawdown and the largest winning cycle from net PnL.</p><p>Kraken prices, simulated fees and two-second delays approximate fills. Signals can overlap with other labs. No real orders, automatic promotion or changes to the other workers.</p></details></div>';
  return html;

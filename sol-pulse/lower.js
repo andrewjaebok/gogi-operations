@@ -38,7 +38,7 @@ function render(){
  const net=has?s.net:null,z=has?s.stress:null;
  return `<details id="a${j}" ${open.has('a'+j)?'open':''}><summary><span><b>${String(j).padStart(3,'0')}</b> · ${name}<small>${tiers[t]}${i%4===3&&data?' · replay pick':''}${p?' · '+(p[1]>0?'Long':'Short')+' pending':''}</small></span>
  <span>${L}×<small>${exits[h]||'At install'}</small></span><span>${s?.n??'—'}<small class="mob">Trades</small></span><span>${pct(s?.n,s?.sample)}<small class="mob">Accepted</small></span>
- <span class="${color(net)}">${cash(net)}<small class="mob">Net</small></span><span class="${color(z)}">${cash(z)}<small class="mob">Stress</small></span><span>${cash(has?s.dd:null)}</span></summary>
+ <span class="${color(net)}">${cash(net)}<small class="mob">Net</small></span><span>${netPct(net)}<small class="mob">Net %</small></span><span class="${color(z)}">${cash(z)}<small class="mob">Stress</small></span><span>${cash(has?s.dd:null)}</span></summary>
  <aside><p>${notes.slice(0,t+1).join(' ')}</p>Quality checks cover spread, trade flow, order flow, book depth, other SOL venues and EMA slope.
  ${s?`<p>Win rate ${pct(s.w,s.n)} · Avg ${cash(has?s.net/s.n:null)} · Max drawdown ${cash(has?s.dd:null)} · Liquidations ${s.bust}</p>
  Comparable ${s.sample} · Skipped ${s.skip} · Missing inputs ${s.unknown} · Unverified ${s.excluded}<br>Unfiltered ${cash(s.sample?s.base:null)} · Filter impact ${cash(s.sample?s.net-s.base:null)}<br>Historical unfiltered replay · ${n} trades · Net ${cash(n?hist:null)} · Stressed ${cash(n?stress:null)}${s.last?'<br>Last close '+date(s.last[0])+' · '+cash(s.last[1]):''}`:' Awaiting workstation.'}</aside></details>`;

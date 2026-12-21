@@ -21,7 +21,7 @@ function render(){
  return `<details id="a${j}" ${opened.has('a'+j)?'open':''}><summary><span><b>${String(j).padStart(2,'0')}</b> · ${title}<small>${name}${pending?' · '+(pending[1]>0?'Long':'Short')+' pending':''}</small></span>
  <span>${L}× <small>${['15s','30s','60s','120s','Trailing','Stop','Adaptive'][h]}</small></span>
  <span>${s?.n??'—'}<small class="mob">Trades</small></span><span>${has?(100*s.w/s.n).toFixed(1)+'%':'—'}<small class="mob">Wins</small></span>
- <span class="${color(net)}">${cash(net)}<small class="mob">Net</small></span><span class="${color(impact)}">${cash(impact)}<small class="mob">Impact</small></span><span>${cash(has?s.dd:null)}</span></summary>
+ <span class="${color(net)}">${cash(net)}<small class="mob">Net</small></span><span>${netPct(net)}<small class="mob">Net %</small></span><span class="${color(impact)}">${cash(impact)}<small class="mob">Impact</small></span><span>${cash(has?s.dd:null)}</span></summary>
  <aside><p>${rule} ${['btc','eth','leaders'].includes(k)?'Confirmation requires a 15-second move of at least 0.5 basis points in the trade direction. Both price samples must be within 5 seconds of their targets.':''}</p>
  ${s?`Comparable signals ${s.sample} · Skipped ${s.skip} · Missing evidence ${s.unknown} · Unverified ${s.excluded}<br>Unfiltered net ${cash(s.sample?s.base:null)} · Max drawdown ${cash(has?s.dd:null)} · Liquidations ${s.bust} · Average per trade ${cash(has?s.net/s.n:null)}${s.last?'<br>Last close '+date(s.last[0])+' · '+cash(s.last[1]):''}`:'No account data received.'}</aside></details>`
  }).join('')||'<p>No accounts meet this filter yet.</p>';

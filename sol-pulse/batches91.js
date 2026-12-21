@@ -65,18 +65,18 @@ function leaderboard91(keys,onlyWinners=false){
  const stats=lab91?.stats;
  const sorted=keys.slice();
  if(onlyWinners)sorted.sort((a,b)=>stats[b].net-stats[a].net);
- return table('Rule|'+(factor===1?'Net':'Projected net')+'|Closed|Wins|+1 bp/side|+3 bp/side|Excl. best|Max DD|Liquidations|Control|Skipped net|Filtered|Missing|No fill|Status|Entry|Exit',sorted.map(k=>{
+ return table('Rule|'+(factor===1?'Net':'Projected net')+'|Net %|Closed|Wins|+1 bp/side|+3 bp/side|Excl. best|Max DD|Liquidations|Control|Skipped net|Net %|Filtered|Missing|No fill|Status|Entry|Exit',sorted.map(k=>{
  const r=catalog91[k],s=stats?.[k],n=s?.n;
- return ['<b style="font-size:14px">'+k+' · '+esc(r.name)+'</b>',n?money(s.net):'—',s?n:'—',n?rate(s.w,n):'—',n?money(s.stress):'—',n?money(s.severe):'—',n>1&&s.best>0?money(s.net-s.best):'—',n?usd(s.dd*factor):'—',s?.bust??'—',s?.seen>s?.missing?money(s.control):'—',s?.filtered?money(s.rejected):'—',s?.filtered??'—',s?.missing??'—',s?.missed??'—',status91(k),(r.pull?'Pull '+r.pull+' bp + ':'')+r.delay+'s',exits[r.policy]]
+ return ['<b style="font-size:14px">'+k+' · '+esc(r.name)+'</b>',n?money(s.net):'—',n?netPct(s.net):'—',s?n:'—',n?rate(s.w,n):'—',n?money(s.stress):'—',n?money(s.severe):'—',n>1&&s.best>0?money(s.net-s.best):'—',n?usd(s.dd*factor):'—',s?.bust??'—',s?.seen>s?.missing?money(s.control):'—',s?.filtered?money(s.rejected):'—',s?.filtered?netPct(s.rejected):'—',s?.filtered??'—',s?.missing??'—',s?.missed??'—',status91(k),(r.pull?'Pull '+r.pull+' bp + ':'')+r.delay+'s',exits[r.policy]]
  }))
 }
 function recent91(key,letter,win){
  const a=[];
  for(const row of (lab91?.[key]||[]).slice().reverse()){
   const picks=(win?row[4]:[...row[4],...row[5]]).filter(([k])=>catalog91[k]&&(letter==='*'||k[0]===letter));
-  for(const [k,n,w] of picks)a.push(['#'+Number(row[0])+' · '+stamp(row[1]),esc(k),row[2]>0?'Long':'Short',esc(row[3]),color(n*window.sizePreview.amount/10),esc(({cost:'Costs',gave:'Gave back gain',never:'Never positive',flat:'Flat',win:'Win'})[w]||'Other')])
+  for(const [k,n,w] of picks)a.push(['#'+Number(row[0])+' · '+stamp(row[1]),esc(k),row[2]>0?'Long':'Short',esc(row[3]),color(n*window.sizePreview.amount/10),netPct(n),esc(({cost:'Costs',gave:'Gave back gain',never:'Never positive',flat:'Flat',win:'Win'})[w]||'Other')])
  }
- return table('Signal UTC|Rule|Side|Regime|'+(window.sizePreview.amount!==10?'Projected net':'Net')+'|Outcome',a)
+ return table('Signal UTC|Rule|Side|Regime|'+(window.sizePreview.amount!==10?'Projected net':'Net')+'|Net %|Outcome',a)
 }
 function tabs91(kind,active,all=false){
  return '<nav>'+(all?['*',...letters91]:letters91).map(k=>'<button data-'+kind+'="'+k+'" aria-pressed="'+(k===active)+'" class="'+(k===active?'on':'')+'">'+(k==='*'?'All':k)+'</button>').join('')+'</nav>'

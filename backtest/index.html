@@ -1,12 +1,12 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Backtest HQ · Reconstruction 1.2</title>
+<title>Backtest HQ · Reconstruction 1.2.1</title>
 <style>
 *{box-sizing:border-box}body{background:#0c1116;color:#ebf2f5;font:14px/1.55 system-ui;margin:0;font-variant-numeric:tabular-nums}main{max-width:1190px;margin:auto;padding:24px 4%}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #273039;padding-bottom:16px;margin-bottom:28px}a,.pos,b{color:#75e3c4;text-decoration:none}.neg{color:#ffa193}h1{font-size:clamp(29px,4vw,42px);letter-spacing:-1.6px;margin:0}h2{font-size:17px;margin:0 0 10px}small,label,p,th,summary{color:#a5b5c3;font-size:13px}p{margin:6px 0 14px}button,select,input,.btn{color:inherit;background:#1a252e;border:1px solid #36444e;border-radius:8px;padding:10px 13px;font:inherit;cursor:pointer;max-width:100%}button:hover,.btn:hover,select:hover{border-color:#75e3c4}label select,label input{display:block;width:100%;color:white;margin-top:5px}button.active,.btn{background:#85e5c9;color:#10211c;font-weight:650}section,details,.box{border:1px solid #293540;background:#121a21;border-radius:14px;padding:18px;margin:14px 0}summary{cursor:pointer}nav{justify-content:start;margin-top:20px}nav button{padding:7px 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:12px}label{min-width:0}#ruleLabel{grid-column:span 2}@media(max-width:360px){#controls{grid-template-columns:1fr 1fr}}.box{margin:0;padding:14px}.box strong{display:block;font-size:22px;letter-spacing:-.6px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}td,th{padding:10px 9px;border-bottom:1px solid #25303a}th:first-child,td:first-child{text-align:left}tr:hover{background:#192530}svg{display:block;width:100%;height:172px}#msg{color:#ffd494}#load{position:absolute;opacity:0;width:1px;height:1px}.btn:focus-within{outline:2px solid white}footer{margin:22px 0;color:#9cafbc;font-size:12px}@media(max-width:550px){section{padding:12px}.grid{grid-template-columns:1fr 1fr;gap:8px}.box strong{font-size:18px}.box{padding:10px}main{padding:16px 3%}header{margin-bottom:12px}select,input{padding:9px;min-width:0}label{min-width:0}}
 </style>
 <main>
-<header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.2</small></header>
+<header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.2.1</small></header>
 <div class=row><h1>Backtest HQ</h1><div class=row><button id=demo>Try demo</button><label class=btn>Open replay<input id=load type=file accept=".json"></label></div></div>
-<div class=row><b id=health>Connecting to HQ…</b><button id=sync>Refresh</button></div><p id=msg role=status>Use the synced workspace for automatic data or open a local replay.</p>
+<div class=row><b id=health>Connecting to HQ…</b><button id=sync>Refresh</button></div><div id=markets hidden><button class=active id=sol> SOL / USD </button> <button id=ether> ETH / USD </button><section id=quality></section><section hidden id=daily></section></div><p id=msg role=status>Use the synced workspace for automatic data or open a local replay.</p>
 <section id=start><h2>Replay a strategy against recorded prices</h2><p>Your paired workstation syncs completed UTC dates automatically. Local replay files are optional. Compare both directions, shorten exits and inspect losses under stressed fills. Try demo uses synthetic prices only.</p></section>
 <div id=app hidden>
 <section><div class=row style="margin-bottom:14px" id=presets><small>Test a preset on this rule</small><button data-mode="Range">Range · reverse</button><button data-mode="Trend">Trend · original</button><button data-mode="Fast">Fast · quick exit</button><button data-mode="All">Clear filters</button></div><div class=grid id=controls></div><div class=row style="margin-top:14px"><small id=coverage></small><button id=download>Export trades ↓</button></div></section>
@@ -14,7 +14,7 @@
 <nav id=tabs></nav><section id=view></section></div>
 <details><summary>How to test another strategy</summary><p>Use the Windows archive kit to convert signal times and 500 ms quotes to replay JSON. Choose a named rule or start with all signals. Filter by market, direction, maximum spread and minimum 60 s range. Spread and range use basis points. Zero disables the filter. A fixed exit replaces each leg’s timer while preserving its allocation.</p>
 <p>Each signal uses $10 reference margin. Entries cross the spread after the selected delay. Exits and stops incur 2 s latency. Liquidation can precede a stop fill. Stress adds 3 bp on each side. Net includes modeled impact, 1 bp exposure costs and nonlinear gain charges. No funding or network fees. Independent trades can overlap. Drawdown follows signal order. Results are simulations.</p>
-<p>Winners require a local archive with every joint half-second slot, no interrupted signals, at least 100 fills across 20 days, positive net in both chronological halves, positive stressed net without the three largest gains, and zero modeled liquidations in both cases. These research thresholds do not establish independent forward performance.</p></details>
+<p>ETH impulse remains research-only. SOL winners require a local archive with every joint half-second slot, no interrupted signals, at least 100 fills across 20 days, positive net in both chronological halves, positive stressed net without the three largest gains, and zero modeled liquidations in both cases. These research thresholds do not establish independent forward performance.</p></details>
 <footer>Research only · No orders or account access · UTC dates · Files clear on reload</footer></main>
 <script>
 'use strict'
@@ -53,7 +53,7 @@ function run(c){
  }
  let hours=Object.entries(data.hours).filter(([k])=>k>=date(start)&&k<data.end+'Z').map(x=>x[1])
  let complete=data.source==='Local archive'&&hours.length===+c.days&&hours.every(x=>x===24)&&data.cut===0
- if(data.source==='HQ archive')complete=hours.length===+c.days&&hours.every(x=>x===24)&&Object.entries(data.detail).filter(([day])=>day>=date(start)).every(([,v])=>v.local&&v.cut===0)
+ if(data.source==='HQ archive')complete=data.asset==='SOL'&&hours.length===+c.days&&hours.every(x=>x===24)&&Object.entries(data.detail).filter(([day])=>day>=date(start)).every(([,v])=>v.local&&v.cut===0)
  return {rows,start,end,hours,complete,...summarize(rows,start,end,complete)}
 }
 function summarize(rows,start,end,complete){
@@ -90,7 +90,7 @@ function render(){
  }
  if(tab===4)v='<h2>Simulated trades</h2>'+table(['Signal UTC','Market','Side','Leverage','Entry','Last exit from signal','Net','Stress','Outcome'],r.map(x=>[new Date(x.e.t*1000).toISOString(),esc(x.e.regime),x.d>0?'Long':'Short',x.L+'×',x.entry.toFixed(5),x.last+'s',dollars(x.net),dollars(x.stress),x.liq?'Liquidation':x.stop?'Stop':'Timer']))
  if(tab===5){
- v='<h2>Coverage by UTC day</h2><p>'+(data.source==='Local archive'?'Joint grid · '+data.cut+' interrupted paths in file':'Historical hours measure SOL quotes. Workstation hours require joint quotes. Missing dates are never filled.')+'</p>'+table(['Date','Source','Hours','Selected trades'],Array.from({length:+c.days},(_,i)=>{let k=date(a.start+i*86400);return [k,esc(data.detail?.[k]?.origin||(data.hours[k]?'File':'—')),data.hours[k]?.toFixed(3)||'Missing',r.filter(x=>date(x.e.t)===k).length]}))
+ v='<h2>Coverage by UTC day</h2><p>'+(data.source==='Local archive'?'Joint grid · '+data.cut+' interrupted paths in file':'Historical hours measure the selected asset. SOL workstation replays require joint quotes. ETH uses independent quotes. Missing dates are never filled.')+'</p>'+table(['Date','Source','Hours','Excluded paths or signals','Selected trades'],Array.from({length:+c.days},(_,i)=>{let k=date(a.start+i*86400);return [k,esc(data.detail?.[k]?.origin||(data.hours[k]?'File':'—')),data.hours[k]?.toFixed(3)||'Missing',esc(data.detail?.[k]?.cut??'—'),r.filter(x=>date(x.e.t)===k).length]}))
  if(data.legacy?.length&&+c.days<=60)v+='<h2>Legacy print replay · fixed 400×</h2><p>Original timers and costs only. Strategy controls do not apply.</p>'+table(['Rule','Trades','Net'],data.legacy.filter(x=>x.window==c.days).map(x=>[esc(x.row),esc(x.n),dollars(+x.net)]))
  }
  $('view').innerHTML=v
@@ -126,14 +126,35 @@ $('download').onclick=()=>{
 }
 $('demo').onclick=()=>{let end=Date.parse('2026-01-30T12:00Z')/1000
  openData({source:'Synthetic demo',end:date(end),span:30,names:['Example · 30s'],hours:{},events:Array.from({length:48},(_,i)=>({t:end-(48-i)*600,regime:['Range','Fast','Trend','Thin'][i%4],x:{spread:1,range:5+i%20,trend:i%11-5},plans:{0:{30:1}},path:Array.from({length:291},(_,j)=>{let p=100+.13*Math.sin(j/50+i)+.002*j*Math.sin(i*4);return [p,p+.01,100,100]})}))})}
+let asset='SOL'
+function diagnostics(r){
+ const m=r.monitor,d=m?.details
+ if(!d){$('quality').innerHTML='<p>Per-feed monitoring starts with the 1.2.1 workstation upgrade.</p>';return}
+ const stale=Date.now()-Date.parse(m.seen)>90000
+ $('quality').innerHTML='<h2>Live coverage · '+(stale?'stale snapshot':'1.2.1')+'</h2><small>Since '+(d.first?new Date(d.first*500).toISOString().slice(11,19)+' UTC':'startup')+' today · 500 ms intervals</small>'+table(['Feed','Coverage','Missing','Last sample UTC'],['SOL','BTC','ETH','Joint'].map(c=>{
+ let n=d.counts[c],last=d.last[c]
+ return [c,d.expected?(100*n/d.expected).toFixed(2)+'%':'—',d.expected-n,last?new Date(last*500).toISOString().slice(11,23):'—']
+ }))+'<p>Connected streams · '+esc(d.sources.join(' + ')||'waiting')+' · Retries since startup '+Number(d.retries)+' · Late slots recovered '+Number(d.late)+' · Joint rows restored '+Number(d.repaired)+'</p><small>'+esc(Object.entries(d.errors).map(([k,v])=>k+' '+v).join(' · ')||'A gap means no eligible quote within five seconds or a recorder interruption. The joint row requires all three feeds.')+'</small>'
+}
+function daily(c){
+ $('daily').hidden=asset!=='ETH'
+ if(asset!=='ETH')return
+ let a=Object.entries(c||{}).sort(([a],[b])=>a.localeCompare(b))
+ if(!a.length){$('daily').textContent='Daily candles unavailable';return}
+ const max=Math.max(...a.map(x=>x[1][1])),min=Math.min(...a.map(x=>x[1][2])),y=n=>155-145*(n-min)/(max-min||1)
+ $('daily').innerHTML='<h2>ETH / USD · '+a.length+' daily candles</h2><small>Kraken · '+esc(a[0][0])+' – '+esc(a.at(-1)[0])+' · Low $'+min.toFixed(2)+' · High $'+max.toFixed(2)+'</small><svg viewBox="0 0 960 165" preserveAspectRatio="none">'+a.map(([day,[o,h,l,c]],i)=>{
+  let x=4+8*(119-Math.round((Date.parse(a.at(-1)[0])-Date.parse(day))/86400000))
+  return '<g stroke="'+(c>=o?'#75e3c4':'#ffa193')+'"><title>'+esc(day)+' · $'+Number(c).toFixed(2)+'</title><path d="M'+x+' '+y(h)+'V'+y(l)+'"/><path stroke-width="5" d="M'+x+' '+y(o)+'V'+y(c)+'"/></g>'
+ }).join('')+'</svg><details><summary>Daily prices · UTC</summary>'+table(['Date','Open','High','Low','Close'],a.reverse().map(([k,v])=>[esc(k),...v.map(n=>Number(n).toFixed(2))]))+'</details><p>Replay uses only complete quote paths. ETH impulse tests the direction of a move of at least 8 bp over 60 seconds, scanning every 5 seconds with 30 minutes between signals. These exploratory rules are separate from ETH Desk.</p>'
+}
 const host=window.parent===window?null:window.parent.backtestHost
 let cache={},polling=false,onlineMode=!!host,epoch=0
-function manual(){onlineMode=false;epoch++;$('sync').textContent='Return to synced archive';$('health').textContent='Local preview · automatic refresh paused'}
+function manual(){$('markets').hidden=true;onlineMode=false;epoch++;$('sync').textContent='Return to synced archive';$('health').textContent='Local preview · automatic refresh paused'}
 function merge(cache,end){
  const entries=Object.entries(cache).filter(([day])=>day<=end&&day>=date(Date.parse(end+'T00:00Z')/1000-119*86400)).sort(([a],[b])=>a.localeCompare(b))
  if(!entries.length)return null
  const names=entries[0][1].pack.names
- let z={source:'HQ archive',names,span:120,end,hours:{},events:[],detail:{},cut:0}
+ let z={asset,source:'HQ archive',names,span:120,end,hours:{},events:[],detail:{},cut:0}
  for(let [day,{pack:p,tag}] of entries){
   if(JSON.stringify(p.names)!==JSON.stringify(names)||!(p.hours>=0&&p.hours<=24)||!p.events.every(e=>date(e.t)===day))throw Error('Incompatible replay')
   z.hours[day]=p.hours;z.detail[day]={origin:p.origin,cut:p.cut,local:tag.startsWith('station-')};z.cut+=p.cut
@@ -146,7 +167,7 @@ async function sync(force=false){
  if(!host||polling||!onlineMode||document.hidden)return
  polling=true;let ticket=epoch
  try{
-  const r=await host.read(Object.fromEntries(Object.entries(cache).map(([k,v])=>[k,v.tag])))
+  const r=await host.read(Object.fromEntries(Object.entries(cache).map(([k,v])=>[k,v.tag])),asset)
   if(ticket!==epoch)return
   let next={},changed=false
   for(let item of r.days){
@@ -157,27 +178,38 @@ async function sync(force=false){
    next[item.day]={tag:item.tag,pack};changed=true
   }
   if(ticket!==epoch)return
+  $('markets').hidden=false;diagnostics(r)
+  if(force||changed||!data||data?.asset!==asset)daily(r.candles)
   const end=date(Date.parse(r.today+'T00:00Z')/1000-86400)
   if(force||changed||Object.keys(next).length!==Object.keys(cache).length||data?.end!==end){
    const z=merge(next,end)
    if(z){
-    const save=data?.source==='HQ archive'?config():null,last=tab
+    const save=data?.asset===asset&&data?.source==='HQ archive'?config():null,last=tab
     openData(z)
     if(save){for(let [k,v] of Object.entries(save))$(k).value=v;tab=last;render()}
-    $('msg').textContent='Synced · '+z.events.length+' complete paths through '+end+' UTC · Current day pending close'
+    $('msg').textContent=asset+' · Synced · '+z.events.length+' complete paths through '+end+' UTC · Current day pending close'
    }else{$('app').hidden=true;$('msg').textContent='Waiting for a completed replay day.'}
    cache=next
   }
   const h=r.health,age=h?(Date.now()-Date.parse(h.seen))/1000:Infinity
-  $('health').textContent=(!h?'Workstation · awaiting 1.2 installation':age>150?'Workstation offline · last sync '+new Date(h.seen).toLocaleString():Date.now()/1000-h.last_tick>30?'Workstation connected · quote feed stale':'Workstation online · '+h.samples.toLocaleString()+' joint samples today')+' · Checked '+new Date().toLocaleTimeString()
+  $('health').textContent=(!h?'Workstation · waiting for workstation':age>150?'Workstation offline · last sync '+new Date(h.seen).toLocaleString():Date.now()/1000-h.last_tick>30?'Workstation connected · quote feed stale':'Workstation online · '+h.samples.toLocaleString()+' joint samples today')+' · Checked '+new Date().toLocaleTimeString()
  }catch(e){if(ticket===epoch)$('health').textContent='Refresh failed · Check HQ sign-in or connection. Displayed data may be stale.'}
  finally{polling=false}
 }
 if(host){
+ for(const [id,coin] of [['sol','SOL'],['ether','ETH']])$(id).onclick=async()=>{
+  epoch++;onlineMode=true;asset=coin;cache={};data=null
+  $('sol').className=coin==='SOL'?'active':'';$('ether').className=coin==='ETH'?'active':''
+  $('app').hidden=true;$('daily').hidden=true;$('msg').textContent='Loading '+coin+' history…'
+  const ticket=epoch
+  while(polling)await new Promise(resolve=>setTimeout(resolve,80))
+  if(ticket===epoch)sync(true)
+ }
+
  $('home').onclick=e=>{e.preventDefault();host.close()}
  $('sync').onclick=()=>{onlineMode=true;$('sync').textContent='Refresh';sync(true)}
  $('demo').addEventListener('click',manual,true);$('load').addEventListener('change',manual,true)
- setInterval(sync,45000);document.addEventListener('visibilitychange',()=>sync());sync()
+ setInterval(sync,30000);document.addEventListener('visibilitychange',()=>sync());sync()
 }else{
  $('health').innerHTML='<a href="../?backtest=open">Open synced workspace →</a> &nbsp; · &nbsp; Uses your HQ sign-in'
  $('sync').hidden=true

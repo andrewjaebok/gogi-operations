@@ -40,7 +40,7 @@
 #eth20 #familyView33{font:16px system-ui;padding:9px 12px;border-radius:8px;border:1px solid #425963;background:#142634;color:white;max-width:100%}#eth20 #accountView33{margin:16px 0}#eth20 [hidden]{display:none!important}#eth20 .compare32{margin:14px 0 22px;min-width:0}#eth20 .filters32,#eth20 .sizes32{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0}#eth20 .filters32 label{color:#bfd2e3;font-size:14px}#eth20 .filters32 select,#eth20 .find32{min-width:0;max-width:100%;padding:9px;border:1px solid #34495d;background:#162334;color:white;border-radius:8px;font:inherit;font-size:16px}#eth20 .sizes32 button{font-size:14px;padding:7px 11px}#eth20 .sizes32 [aria-pressed=true]{background:#91e7cd;color:#132338}#eth20 .scroll32{max-height:60vh;overflow:auto;border:1px solid #314359;border-radius:12px;margin:9px 0;isolation:isolate}#eth20 .scroll32 table{border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:#eff5ff}#eth20 .scroll32 :is(th,td){padding:11px 12px;border-bottom:1px solid #293846;text-align:right}#eth20 .scroll32 th{background:#162334;position:sticky}#eth20 .scroll32 thead th{top:0;z-index:2;color:#c4d8ea}#eth20 .scroll32 th:first-child{left:0;text-align:left;z-index:1}#eth20 .scroll32 thead th:first-child{z-index:3}#eth20 .scroll32 small{display:block;color:#a9bed2;font-weight:400;max-width:130px;white-space:normal;font-size:12px}#eth20 .gain32{color:#87e5be}#eth20 .loss32{color:#ffa5a4}#eth20 .scroll32 tr:hover td{background:#17283a}#eth20 .count32{margin-top:12px}@media(max-width:600px){#eth20 .scroll32 :is(th,td){padding:9px 7px}#eth20 .scroll32 small{max-width:100px}#eth20 .filters32 select{flex:1}#eth20 .find32{width:100%}}
 </style>
 <div class="edbar"><h2 id="eth20-title">ETH Desk 3.3 <span class="edgroup">Paper</span></h2><div><button id="edreload" type="button">Refresh</button> <button id="edback" type="button">Back to HQ</button></div></div>
-<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><div class="edswitch" role="group" aria-label="ETH Desk views"><button id="edhub" aria-pressed="true">Accounts</button><button id="edwin" aria-pressed="false">Winners</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div>
+<div class="edwrap"><div class="edgroup">ETH / USDT · Binance spot</div><div id="edprice" class="edpnl">—</div><p id="edhealth" role="status"></p><details id="quality332" style="margin:12px 0;padding:12px;border:1px solid #425963;border-radius:12px"><summary style="cursor:pointer;font-weight:600">Data quality</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px 22px;margin-top:14px"></div><p style="font-size:13px;line-height:1.5"></p></details><div class="edswitch" role="group" aria-label="ETH Desk views"><button id="edhub" aria-pressed="true">Accounts</button><button id="edwin" aria-pressed="false">Winners</button><button id="edstudy" aria-pressed="false">Size &amp; replay</button></div>
 <div id="accountView33"><label for="familyView33">Account view </label><select id="familyView33"><option value="all">All accounts</option><option value="original">Original · A–J</option><option value="market">ETH Market · MA–MJ</option><option value="research">Research · 108</option><option value="variants">Variants · 5</option></select></div>
 <div hidden id="variants33"></div><div id="rollup33"></div><div hidden id="win32"></div><div hidden id="study31"></div><div class="r3" hidden id="r3hq"></div><div id="edinfo"></div><div id="edaccounts"></div><p style="margin-top:18px">Simulated balances only. Each starts at $1,000. A–I use $5 per position. J sizes proportionally in Original and uses simulated tiers in ETH Market. Both J accounts cap margin at $100. Realized net includes modeled costs. Drawdown uses closed positions. Gaps can affect results.</p></div>
 </dialog>
@@ -271,6 +271,18 @@ function mount31(host){
  choose('all')
  function draw(v){
   last=v
+  const box=el('quality332'),grid=box.querySelector('div'),note=box.querySelector('p'),f=v.v3?.feed,q=f?.quality,run=v.study?.run332
+  grid.replaceChildren()
+  box.querySelector('summary').textContent='Data quality'+(q?' · '+(Date.now()/1000-v.now>120?'Stale':q.pending?'Recovering':f.paused?'Paused':'Monitoring'):'')
+  note.textContent='Session counts require ETH Desk 3.3.2 on the workstation.'
+  if(q){
+   const metric=(k,n)=>{const row=document.createElement('div'),name=document.createElement('span'),b=document.createElement('b');row.className='edrow';name.textContent=k;b.textContent=n??'—';row.append(name,b);grid.append(row)}
+   metric('Sequences repaired',q.recovered);metric('Unresolved feed breaks',q.breaks);metric('Skipped trade IDs',q.skipped);metric('Late quotes isolated',q.late);metric('Recovery quotes used',q.rest);metric('Spot reconnect attempts',q.reconnects)
+   metric('Queue depth / drops',q.queue+' / '+q.overflow);metric('Peak wait / work (ms)',q.peakWait+' / '+q.peakWork)
+   metric('Clock offset (ms)',q.clock);metric('Clock probe RTT (ms)',q.rtt)
+   metric('Replay checks',run?.[0]);metric('New mismatches',run?.[1]);metric('Unmatched orders',run?.[2])
+   note.textContent='Since '+new Date(q.since*1000).toLocaleString()+'. Feed counts cover this session only. Replay checks cover X041–X050. Size & replay retains lifetime results. Late quotes cannot trigger fills.'
+  }
   if(!el('rollup33').hidden){el('edprice').textContent=money(v.price);overview33(v);return}
   if(!el('variants33').hidden){el('edprice').textContent=money(v.price);paint33(v);return}
   if(!el('win32').hidden){el('edprice').textContent=money(v.price);winners32(v);return}
@@ -305,7 +317,7 @@ function mount31(host){
    if(expanded.includes('ed-'+id))box.querySelector('details').open=true
   }
  }
- function clear(){last=null;overview33(null);paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
+ function clear(){last=null;el('quality332').open=false;el('quality332').querySelector('div').replaceChildren();el('quality332').querySelector('p').textContent='';el('quality332').querySelector('summary').textContent='Data quality';overview33(null);paint33(null);winners32(null);paint31(null);paint3(null);el('edinfo').textContent='';el('edprice').textContent='—';el('edaccounts').replaceChildren()}
  async function sync(){
   if(!dlg.open||loading||document.hidden)return
   const g=generation;loading=true

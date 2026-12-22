@@ -542,10 +542,11 @@ function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').
   const r=await request('/rest/v1/rpc/bt130_study','POST',{},await token())
   if(!session||session!==user||!panel.open||pick.hidden||frame!==el)throw Error('Session changed')
   return r
- },async research(asset){
+ },async research(asset,release='p1-1220'){
+  if(!['SOL','ETH'].includes(asset)||!/^p[12]-1220(?:-[1-9][0-9]?)?$/.test(release))throw Error('Unknown research selection')
   if(!session||pick.hidden||!panel.open)throw Error('Session inactive')
   const user=session,el=frame
-  const r=await request('/rest/v1/rpc/bt_research_read_v1','POST',{p_asset:asset,p_release:'p1-1220'},await token())
+  const r=await request('/rest/v1/rpc/bt_research_read_v1','POST',{p_asset:asset,p_release:release},await token())
   if(!session||session!==user||!panel.open||pick.hidden||frame!==el)throw Error('Session changed')
   return r
  },async read(known,asset='SOL'){
@@ -555,10 +556,10 @@ function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').
   if(!session||!panel.open||pick.hidden||frame!==el)throw Error('Session changed')
   return r
  }})
- function launch(){
+ function launch(phase){
   if(!session||pick.hidden||panel.open)return
   frame=document.createElement('iframe')
-  frame.title='Backtest HQ';frame.src='backtest/?v=130r1'
+  frame.title='Backtest HQ';frame.src='backtest/?v=130r2'+(phase==='p2'?'&phase=p2':'')
   frame.style.cssText='display:block;width:100%;height:100%;border:0'
   panel.replaceChildren(frame);panel.showModal()
  }
@@ -568,7 +569,7 @@ function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').
  function check(){
   if(pick.hidden||!session){if(panel.open)close();return}
   const u=new URL(location.href)
-  if(u.searchParams.get('backtest')==='open'){u.searchParams.delete('backtest');history.replaceState(null,'',u);launch()}
+  if(u.searchParams.get('backtest')==='open'){const phase=u.searchParams.get('phase');if(phase==='p2')u.searchParams.delete('phase');u.searchParams.delete('backtest');history.replaceState(null,'',u);launch(phase)}
  }
  new MutationObserver(check).observe(pick,{attributes:true,attributeFilter:['hidden']})
  setTimeout(check,100);setInterval(check,2500)

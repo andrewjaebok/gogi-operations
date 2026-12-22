@@ -37,6 +37,36 @@
 .btName>span:last-child{min-width:0;flex:1}.btID{display:inline-flex;align-items:center;white-space:nowrap}
 @media(max-width:370px){.btName{gap:2px}.btRankNo{font-size:11px;min-width:14px}.btID{font-size:12px}.btID:after{margin-left:3px}.btMetrics span{font-size:10px}.btTools select{font-size:12px}}
 #rs[hidden],#rs [hidden]{display:none!important}
+#pTwo{border:1px solid var(--rsLine);border-radius:13px;margin:0 0 12px;padding:0 16px;background:#101820;max-width:100%;min-width:0;font-size:14px;color:#edf4f8}
+#pTwo>summary{cursor:pointer;padding:15px 0;color:var(--rsC);font-size:15px;line-height:1.55}#pTwoCaption{font-size:13px;color:#bbcad5;margin-left:12px;font-weight:400}
+#pTwo :is(a,summary,button){cursor:pointer}#pTwo :is(button,select,input){color:#e6f1f8;background:#13202b;border:1px solid #354857;border-radius:7px;padding:8px 10px;font:inherit;max-width:100%;min-width:0;height:auto}
+#pTwo :is(button,summary):hover{border-color:var(--rsC);color:var(--rsC)}#pTwo :focus-visible{outline:2px solid var(--rsC);outline-offset:2px}#pTwo button:disabled{opacity:.45;cursor:default}
+#pTwoLive:not(:empty){padding:4px 0 17px}#pTwo :is(p,small,label),#pTwoLive{color:#b4c5d2}#pTwo p{font-size:13px;line-height:1.6;margin:7px 0 13px}#pTwo small{font-size:12px;display:block}#pTwo h3{margin:0;font-size:18px;line-height:1.4}
+#pTwo :is(.pLine,.pGrid,.pCards,.pTests){display:grid;gap:10px;margin:10px 0 14px}#pTwo .pLine{grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid #283845;padding:14px 0}#pTwo .pLine b{font-size:21px;letter-spacing:-.5px}
+#pTwo .pGrid{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}#pTwo .pCards{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}#pTwo .pCards button{text-align:left;display:flex;flex-direction:column;gap:4px;padding:13px;overflow-wrap:anywhere;align-items:flex-start}#pTwo .pCards b{font-size:20px}#pTwo .pCards strong{font-size:12px;color:var(--rsC)}
+#pTwo .pTests{grid-template-columns:1.15fr 1fr 1fr auto;align-items:end}#pTwo label{font-size:12px;min-width:0}#pTwo label :is(input,select){margin-top:4px;display:block;width:100%;font-size:14px}
+#pTwo .pGain{color:#81e4c3}#pTwo .pLoss{color:#ffaba0}#pTwo .pTag{color:var(--rsC);font-size:12px;font-weight:650}#pTwo .pBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:10px 0}#pTwo .pAction{display:flex;flex-wrap:wrap;gap:6px}
+#pTwo details{background:transparent;border:0;border-top:1px solid #2a3945;padding:10px 0;border-radius:0;margin:0}#pTwo summary{font-weight:600}#pTwo .pRow{border-top:1px solid #30404f;display:block;padding:11px 0;margin:0}
+#pTwo .pRow>summary{list-style:none;display:grid;grid-template-columns:2.2fr repeat(5,minmax(0,1fr));align-items:center;gap:6px;letter-spacing:0}#pTwo summary::-webkit-details-marker{display:none}
+#pTwo .pRow>summary>div{min-width:0;overflow-wrap:anywhere;line-height:1.5}#pTwo .pRow>summary>div:first-child:before{content:'＋ ';color:var(--rsC)}#pTwo .pRow[open]>summary>div:first-child:before{content:'− '}#pTwo .pRow>summary small{font-weight:400}#pTwo .pRow[open]{background:#13202b;padding:12px;border-radius:9px}
+#pTwo .pGrid>div{min-width:0;overflow-wrap:anywhere;border-left:2px solid #354958;padding-left:9px}#pTwo .pGrid b{font-size:14px}#pTwo .pEmpty{padding:16px;border:1px dashed #3d505f;border-radius:9px}#pTwo .pNotice{padding:12px 14px;border-left:3px solid var(--rsC);background:#182532;border-radius:0 8px 8px 0;margin:10px 0 14px}#pTwo .pNotice p{margin:4px 0}#pTwo .pNotice b{font-size:15px}
+#pTwo .pTrack{display:flex;gap:3px;height:7px;margin:10px 0 14px;background:#304251;border-radius:3px;overflow:hidden}#pTwo .pTrack>i{background:var(--rsC)}
+@media(max-width:820px){#pTwo .pRow>summary{grid-template-columns:repeat(3,minmax(0,1fr))}#pTwo .pRow>summary>div:first-child{grid-column:span 2}#pTwo .pLine,#pTwo .pTests{grid-template-columns:repeat(2,minmax(0,1fr))}#pTwoCaption{display:block;margin-left:0}#pTwo .pTests label:first-child{grid-column:1/-1}#pTwo .pTests button{justify-self:start}}
+@media(max-width:480px){#pTwo{padding:0 10px}#pTwo .pGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#pTwo .pCards{grid-template-columns:1fr}#pTwo .pLine b{font-size:18px}#pTwo .pRow>summary{font-size:13px}#pTwo .pTests{grid-template-columns:1fr}#pTwo label :is(input,select){font-size:16px}}
+#rs #pTwo{background:#0e171e;border-color:#354957;padding:0 17px 0;margin-bottom:13px}
+#rs #pTwo[open]{padding-bottom:14px}
+#rs #pTwo>summary{padding:15px 24px 15px 0;position:relative;color:var(--rsC);list-style:none}
+#rs #pTwo>summary::after{content:'＋';position:absolute;right:0;top:14px;font-size:17px;color:var(--rsC)}
+#rs #pTwo[open]>summary::after{content:'−'}
+#rs #pTwoPanel>details{margin:0;padding:11px 0;border:0;background:none;border-top:1px solid var(--rsLine);border-radius:0}
+#rs #pTwoPanel>details>summary{display:block;list-style:none;color:#d1e0e8}
+#rs #pTwoPanel>details>summary::before{content:'+ ';color:var(--rsC)}
+#rs #pTwoPanel>details[open]>summary::before{content:'− '}
+#rs #pTwoPanel .pRow{margin:0;padding:12px 0;border:0;background:none;border-top:1px solid var(--rsLine);border-radius:0}
+#rs #pTwoPanel .pRow[open]{padding:12px;border-radius:8px;background:#15212b}
+#rs #pTwoPanel .pCards>button{border-radius:10px;line-height:1.45}
+@media(max-width:510px){#rs #pTwo{padding-inline:12px}#rs #pTwoPanel .pRow[open]{padding:8px}}
+
 #rs{--rsC:#80e5c5;--rsLine:#2c3a46;--rsMuted:#a9bbc9;border-top:1px solid var(--rsLine);margin-top:16px;font-variant-numeric:tabular-nums}
 #rs.eth{--rsC:#b6c1ff}#rs .btSeg button.active{background:var(--rsC);color:#101921}#rs .btSeg button{min-width:84px}
 #rs h2{margin:0 0 4px;font-size:24px}#rs h3{font-size:18px;margin:0}#rs small,#rs label{font-size:12px;color:var(--rsMuted);line-height:1.5}#rs small{display:block}#rs .rsTitle{padding:18px 0}
@@ -71,13 +101,19 @@
 <header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.3</small></header>
 <div class="row btHead"><h1>Backtest HQ</h1>
 <nav class="btSeg" aria-label="Workspace view"><button id="btReplay" class="active" aria-pressed="true">Replay lab</button><button id="btLeaders" aria-pressed="false">Top strategies</button><button id="rsOpen" aria-pressed="false">Research</button></nav></div><section id="rs" hidden aria-label="Strategy research">
- <div class="row rsTitle"><div><h2 id="rsHeading">Strategy research</h2><small>Phase 1 · Aug 23 – Dec 20, 2026 UTC · 120 days · $10 per position</small></div>
+ <div class="row rsTitle"><div><h2 id="rsHeading">Strategy research</h2><small>Aug 23 – Dec 20, 2026 UTC · 120 days · Historical studies</small></div>
  <div class="btSeg" role="group" aria-label="Research market"><button data-market="SOL" aria-pressed="true">SOL</button><button data-market="ETH" aria-pressed="false">ETH</button></div></div>
+ <details id="pTwo">
+ <summary><strong>Phase 2 · Strategy optimization</strong><span id="pTwoCaption">Historical replays · 40% net target</span></summary>
+ <div id="pTwoLive" role="status"></div>
+ <div id="pTwoPanel"></div>
+</details>
+
  <details id="rsWX">
   <summary><span>Winner research · WX1</span><small id="rsWXCaption">Compare selected variants with their original setups</small></summary>
   <div id="rsWXNotice" role="status"></div><div id="rsWXBody"></div>
  </details>
- <div id="rsNote" role="status"></div>
+ <h3 style="margin:20px 0 6px">Phase 1 · Original study</h3><small>70 setups · $10 per position</small><div id="rsNote" role="status"></div>
  <div id="rsShell" hidden>
  <div id="rsSummary"></div>
  <div id="rsProgress"></div>
@@ -841,6 +877,199 @@ function makeWXPanel(shell,root,wxChoose){
 ;(()=>{
  const rs=$('rs'),tab=$('rsOpen'),shell=$('rsShell'),note=$('rsNote'),rows=$('rsResults')
  let k='SOL',ticket=0,data=null,all=[],filtered=[],page=0
+function phaseTwo(){
+ const box=$('pTwo'),body=$('pTwoPanel'),notice=$('pTwoLive'),caption=$('pTwoCaption')
+ let active='SOL',stamp=0,cleanup=()=>{}
+ function reset(){stamp++;cleanup();cleanup=()=>{};body.replaceChildren();notice.replaceChildren()}
+ function market(asset){reset();active=asset;caption.textContent=asset+' · All variants, controls and walk-forward results';if(box.open)load()}
+ async function load(){
+  reset()
+  const mark=stamp,asset=active
+  const alive=()=>mark===stamp&&box.open&&!$('rs').hidden
+  async function read(i){
+   const release='p2-1220'+(i?'-'+i:'')
+   const packet=await host.research(asset,release)
+   if(!alive())return
+   if(!packet?.data||packet.release!==release)throw Error('Incomplete response')
+   const s=atob(packet.data),bytes=new Uint8Array(s.length)
+   for(let j=0;j<s.length;j++)bytes[j]=s.charCodeAt(j)
+   const v=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+   if(v.asset!==asset||(i?v.chunk!==i:v.release!==release))throw Error('Different study')
+   return v
+  }
+  try{
+   notice.textContent='Reading the private '+asset+' research index…'
+   const info=await read(0);if(!alive())return
+   const rows={}
+   const audit=await read(9);if(!alive())return
+   info.audit=audit.results
+   for(let i=1;i<=info.parts;i+=2){
+    notice.textContent='Loading '+asset+' results · '+Math.min(info.parts,i+1)+' of '+info.parts+' sections'
+    const parts=await Promise.all((i===info.parts?[i]:[i,i+1]).map(read))
+    if(!alive())return
+    for(const part of parts)Object.assign(rows,part.rows)
+   }
+   notice.textContent=''
+   cleanup=panel(info,rows)
+  }catch(e){
+   if(!alive())return
+   body.replaceChildren()
+   notice.innerHTML='Could not load the full study. <button type="button">Retry</button>'
+   notice.querySelector('button').onclick=load
+  }
+ }
+ box.addEventListener('toggle',()=>{if(box.open)load();else reset()})
+ function panel(info,rows){
+  const A=info.asset,all=[],byid=new Map(),families=new Set(),venues=new Set(),parents=new Set(),indexes=Object.fromEntries(info.keys.map((v,i)=>[v,i]))
+  const get=(r,key)=>{const t=r.val[indexes[key]];return t==null||t===-900000000000000?null:t/1000}
+  const s=(r,key)=>get(r,key)??-Infinity
+  const short=(n,l=2)=>n==null||!isFinite(n)?'—':n.toLocaleString('en-US',{maximumFractionDigits:l,minimumFractionDigits:l})
+  const qty=n=>short(n,0),pct=n=>n==null?'—':short(n)+'%',usd=n=>n==null?'—':(n<0?'−':'')+'$'+short(Math.abs(n))
+  const col=(n,f=pct)=>'<span class="'+(n>0?'pGain':n<0?'pLoss':'')+'">'+f(n)+'</span>'
+  const tile=(l,v)=>'<div><small>'+esc(l)+'</small><b>'+v+'</b></div>'
+  const opts=items=>items.map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')
+  const select=(id,l,list)=>'<label>'+esc(l)+'<select id="pt'+id+'">'+opts(list)+'</select></label>'
+  const sortList=t=>[['','All'],...Array.from(t).sort().map(n=>[n,n])]
+  for(const [root,[spec,ids,bins,folds]] of Object.entries(rows)){
+   for(const [u,v,w] of ids){
+    const [code,family,rule,product]=info.spec[u],id='P2-'+root+'-'+code
+    const r={id,code,root,rule,family,product,meta:spec,val:bins[v],why:info.labels[w],folds}
+    byid.set(id,r);all.push(r);families.add(family);venues.add(product);parents.add(spec[1])
+   }
+  }
+  if(all.length!==info.n)throw Error('Missing records')
+  const views=[['pace','Pace and stress screen'],['main','100+ trades'],['improve','Higher mean · 100+'],['walk','Selected before final 30 days'],['small','40%+ · under 100 trades'],['control','Untouched benchmarks'],['validated','Validated top 10'],['all','All records']]
+  const sorting=[['score','Consistency'],['Mean','Average net %'],['Net','Total net'],['Delta','Increase in mean'],['Tail','Final 30 days'],['Stress3','Stress less three wins'],['DD','Lowest drawdown'],['N','Trade count'],['WR','Win rate']]
+  const fields=[['WR','Min win %'],['Mean','Min mean net %'],['N','Min trades'],['Days','Min active days'],['MinL','Min leverage'],['MaxL','Max leverage'],['PF','Min profit factor'],['RR','Min payoff'],['DD','Max drawdown ($)'],['Liq','Max liquidations']]
+  const bar=info.folds.map(([type,from,n,w,st,better,noLiq])=>'<div>'+tile(type==='Final'?'Locked · Nov 21 – Dec 20':({75:'Nov 6–20',90:'Nov 21 – Dec 5',105:'Dec 6–20'})[from],qty(w)+' / '+qty(n)+' positive')+'<small>'+qty(st)+' positive in stress · '+qty(better)+' beat parent net · '+qty(noLiq)+' without liquidation</small></div>').join('')
+  const checks=all.filter(r=>r.code!=='Original'&&r.meta[4]!=='Wallet'&&r.product!=='Paper only'&&s(r,'Mean')>=40&&s(r,'WR')>=70&&s(r,'RR')>=2&&s(r,'PF')>=2&&get(r,'Liq')===0&&get(r,'SLiq')===0&&s(r,'Ex3')>0&&s(r,'Stress3')>0).sort((x,y)=>s(y,'N')-s(x,'N')||s(y,'score')-s(x,'score'))
+  if(checks.length){
+   const i=info.leads.findIndex(([t])=>t==='Small sample')
+   if(i>=0)info.leads[i]=['40% + payoff · small sample',checks[0].id]
+  }
+  const lead=info.leads.map(([label,id])=>{const r=byid.get(id);return '<button type="button" data-see="'+esc(id)+'"><strong>'+esc(label)+'</strong><b>'+col(get(r,'Mean'))+' mean</b><span>'+esc(r.meta[1])+' · '+qty(get(r,'N'))+' closes · '+usd(get(r,'Net'))+'</span><small>'+esc(id)+' · '+qty(get(r,'Liq'))+' liquidations ›</small></button>'}).join('')
+  const title=A==='SOL'?'32 Phase 1 controls and 7 SOL Pulse configurations':'38 Phase 1 controls, 100 ETH Desk accounts and 3 leverage settings'
+  const notes=A==='SOL'?'SOL Pulse uses Binance spot prints in place of Kraken. Phase 1 uses perpetual prints and earlier minute benchmarks.':'Only Dec 14–20 has verified wallet positions. Forced orders lack 15 hours. The Proxy group changes a liquidation cutoff or uses slower open interest. Earlier account balances can stop the opportunity stream.'
+  const failure=Object.entries(info.why).sort((a,b)=>b[1]-a[1]).map(([k,n])=>tile(k,qty(n))).join('')
+  body.innerHTML='<div class="pTag">HISTORICAL SIMULATION &nbsp; · &nbsp; AUG 23 – DEC 20, 2026 UTC</div><h3>'+esc(A)+' · '+qty(info.hit)+' variants averaged 40% over 100+ trades</h3><p>'+title+'. The 100-trade screen excludes short wallet records and hypothetical leverage settings. The mean counts losing trades. Returns use trade margin.</p>'+
+   '<div class="pLine">'+tile('Originals',qty(info.base))+tile('New variants',qty(info.tests))+tile('100+ closes',qty(info.n100))+tile('Independently validated','0 / 10')+'</div>'+
+   '<div class="pCards">'+lead+'</div><p>'+qty(info.stress)+' met the pace and stress screen. This screen measures consistency separately from the 40% goal. The largest eligible sample averaging 40% had '+qty(info.maxn)+' trades. In all of those screen passes the filters kept the same trades as the reference replay. Any difference from the original reflects execution assumptions. All highlights are retrospective. Choose a card to see the comparison.</p>'+
+   '<details><summary>Walk-forward checks and the final 30 days</summary><div class="pGrid">'+bar+'</div><p>One choice per benchmark, with overlapping trades across benchmarks. Counts show positive results among selected rules. Unselected accounts stayed flat. Each selection used 60 or more earlier days, then checked the next 15. The last 30-day decision was fixed using the first 90 days. Earlier studies had used these dates. Independent live paper results remain unavailable.</p><p>Eligibility required 30 training closes, positive trimmed profit and no liquidation in both cost scenarios, plus six check trades with positive net and no liquidation in both. Choices maximize the weaker stressed daily result. Crossing trades are excluded.</p></details>'+
+   '<details><summary>Research log · '+qty(info.tests)+' of '+qty(info.tests)+' completed</summary><div class="pTrack"><i style="width:100%"></i></div><p>100% of this phase’s grid is complete. No jobs are running or queued in this snapshot. No completion estimate for future data. '+qty(info.parents)+' original closes, '+qty(info.distinct)+' distinct nonempty variant paths, '+qty(info.improved)+' higher means, '+qty(info.empty)+' without fills. '+qty(info.passed)+' passed the historical target. No live paper account was added. Workstation CPU and memory were unavailable.</p><h4>First reason for exclusion</h4><div class="pGrid">'+failure+'</div><p>Each row retains its research ID. Settings can produce identical trades. A higher mean can still represent a loss. Each path counts at most one open trade at a time in new tests.</p></details>'+
+   '<details><summary>Execution, coverage and limits</summary><p>'+notes+' Depth snapshots are absent on Oct 8. '+(A==='SOL'?'98.1':'97.7')+'% of parent signals had recent futures depth. Subsecond tests use observed aggregate trades in the 70 Phase 1 setups only. No interpolated execution prices.</p>'+
+   '<p>All new settings use $10 margin per signal. The original settings retain their source margin and costs. The new Classic reference uses 500×, two seconds to enter, 60 seconds to submit an exit and one second to fill. Classic can request a manual close after 15 seconds. Locked positions can only double from age five seconds, liquidate or settle at 24 hours. Unresolved trades are omitted. Paper-only leverage is hypothetical.</p>'+
+   '<p>Modeled fees, costs and delays use spot proxies for new Jupiter comparisons. In stress, those runs add two seconds per order and two basis points per side. Phase 1 paths retain their original stress rules. Real order queues, Pyth Pro prices, failed fills, venue funding, borrowing and news histories are incomplete. No new results qualify for live trading.</p>'+
+   '<p>For the pace screen require 120 or more closes, 1–50 trades per day, three green 30-day blocks, positive results without the three best wins, day or eight-hour session, positive stressed profit without its top three wins, no liquidation and positive net in the final 30 days under both costs. Ranking uses the weaker trimmed return, block consistency, drawdown, sample size and liquidation frequency. The research goal also requires 40% mean, 70% wins, 2× payoff and profit factor, plus independent paper evidence.</p></details>'+
+   '<div class="pBar"><h3>Explore experiments</h3><div class="pAction"><button id="ptReset">Reset</button><button id="ptCSV">Export filtered CSV ↓</button></div></div>'+
+   '<div class="pTests"><label>Strategy, condition or indicator<input id="ptQuery" type="search" placeholder="ID, EMA, busy hour…"></label>'+select('View','Show',views)+select('Sort','Rank by',sorting)+'<button id="ptAll">View all</button></div>'+
+   '<details id="ptOptions"><summary>Filters · conditions, timeframes and performance</summary><div class="pGrid">'+select('Parent','Parent ID',sortList(parents))+select('Product','Model',sortList(venues))+select('Family','Condition',sortList(families))+select('State','Status',sortList(new Set([...info.labels,'Independently validated'])))+
+   '<label>Indicator<input id="ptIndicator" placeholder="RSI"></label><label>Timeframe<input id="ptClock" placeholder="5m or 30s"></label>'+fields.map(([k,n])=>'<label>'+n+'<input type="number" step="any" id="pt'+k+'"></label>').join('')+'</div></details>'+
+   '<div class="pBar" id="ptTop"><small id="ptCount" role="status"></small><div class="pAction"><button id="ptPrev" aria-label="Previous research page">←</button><button id="ptNext" aria-label="Next research page">→</button></div></div><div id="ptRows"></div><p>Select a row for original results, costs and validation. Gross gains and losses group profitable and losing net closes. All dollar values are USD.</p>'
+  const el=id=>$('pt'+id),value=id=>el(id).value,control=r=>byid.get('P2-'+r.root+'-Original')
+  function entry(r){
+   const code=r.code,prod=r.product
+   if(prod==='Original')return 'Source settings and exits. '+r.meta[2]
+   if(prod==='Phase 1 replay')return 'Phase 1 market and bracket rules. '+(r.rule.includes('ms bp')?'Negative means movement against the parent direction. Positive means alignment. ':'')+(code[0]==='P'?'Require the specified vote count and apply the named path.':'Use the one-second replay with the stated gate.')
+   const win=r.family==='Entry delay'?r.rule:'First traded second at or after +2s, up to 3s additional wait.'
+   if(prod==='Double or Nothing')return 'Locked · '+win+' Auto target from 5s, liquidation or expiry only.'
+   if(prod==='JLP proxy')return 'JLP approximation · '+win+' '+(r.family==='JLP timer'?r.rule:'15-minute timer')+'.'
+   if(r.family==='Interruption')return r.rule+' · 60s timer.'
+   return win+' '+(r.family==='Classic exit'||r.family==='Classic timer'?r.rule:'60s exit request')+'. '+(prod==='Paper only'?'Unsupported leverage test.':'Classic proxy.')
+  }
+  function detail(r){
+   const m=z=>get(r,z),o=control(r),mark=r.code==='Original',delta=m('Delta'),same=r.meta[4]==='Wallet'
+   const table=(keys)=>'<div class="pGrid">'+keys.map(([label,name,format])=>tile(label,(format||short)(m(name)))).join('')+'</div>'
+   const fold=r.folds.find(x=>x[0]==='Final'),side=m('N')===0?'No fills':m('Long')===m('N')?'Long':m('Long')===0?'Short':'Long and short'
+   const vote=/votes|Consensus|Ablation|[0-5]\/5/.test(r.family+' '+r.rule)?' Votes require aligned five-second trade imbalance above 0.10, positive signed 30s BTC return, aligned one-minute EMA 9/21, aligned depth imbalance above 0.05 or positive signed five-second acceleration. Missing votes count as zero.':''
+   const rt=m('N')/(same?7:120)
+   const check=info.audit?.[r.id]
+   const follow=check?'<div class="pNotice"><b>Matched execution check</b><p>'+esc(check.diff===0&&r.product==='Phase 1 replay'?'No change to the reference trade set. ':'')+'Reference mean '+pct(check.ref)+' · '+qty(check.diff)+' membership changes. The original fills on the selected signals averaged '+pct(check.kept)+'.</p><p>Seven-day block interval for the mean · '+pct(check.low)+' to '+pct(check.high)+'. Selection uncertainty is additional.</p>'+(check.same?'<p>Phase 1 had the same base and stress trades under '+esc(check.same)+'.</p>':'')+(check.alts.length?'<details><summary>Change one input</summary><div class="pGrid">'+check.alts.map(([label,n,net,wr,mean,liq,stress])=>tile(label,pct(mean)+'<small>'+qty(n)+' closes · '+usd(stress)+' stressed</small>')).join('')+'</div></details>':'')+'</div>':''
+   return '<div class="pNotice"><b>'+esc(r.product)+' · '+esc(r.family)+'</b><p>'+esc(r.rule)+' · '+esc(side)+'</p><p>'+esc(entry(r)+vote)+'</p><p>Parent '+esc(r.meta[1])+' · '+esc(r.meta[3])+' · '+esc(r.meta[2])+' · '+esc(r.meta[4])+'</p>'+
+   (mark?'<p>Preserved benchmark. Certain parent comparisons have no balance cap. Original source sizing applies.</p>':'<p>Original '+esc(o.id)+' averaged '+pct(get(o,'Mean'))+' on '+qty(get(o,'N'))+' closes, '+usd(get(o,'Net'))+' net. Change of '+col(delta,x=>short(x)+' points')+' and '+col(m('Change'),usd)+'. Costs, margin and timing can differ.</p>')+
+   '<p>Historical · '+esc(r.why)+'. '+(same?'Verified wallet activity only from Dec 14–20.':'Aug 23 – Dec 20, 2026 UTC.')+' Independent paper trades pending.</p></div>'+follow+
+   '<div class="pGrid">'+tile('Wins / losses',qty(m('Wins'))+' / '+qty(m('Losses')))+tile('Trades per day',short(rt))+tile('Net per day',usd(m('Net')/(same?7:120)))+tile('Active days',qty(m('Days')))+tile('Green / red days',qty(m('Green'))+' / '+qty(m('Red')))+tile('Leverage range',short(m('MinL'),1)+'–'+short(m('MaxL'),1)+'×')+'</div>'+
+   table([['Mean win','Win',pct],['Mean loss','Loss',pct],['Gross gains','Gains',usd],['Gross losses','LossUSD',usd],['Explicit costs','Fees',usd],['Payoff','RR'],['Profit factor','PF'],['Drawdown','DD',usd],['Liquidations','Liq',qty],['Loss streak','Streak',qty],['Mean hold (s)','Hold'],['Mean MFE','MFE',pct],['Mean MAE','MAE',pct],['Seconds to peak','Peak'],['Seconds to low','Trough'],['Best day','Best',usd],['Worst day','Worst',usd],['Excl. top 3','Ex3',usd],['Excl. best day','ExDay',usd],['Excl. best 8h','ExSession',usd],['Stress net','Stress',usd],['Stress less top 3','Stress3',usd],['Stress closes','SN',qty],['Stress liquidations','SLiq',qty],['Stress drawdown','SDD',usd],['Mean 95% low','Low',pct],['Mean 95% high','High',pct]])+
+   '<p>Excursions measure leveraged price moves during the trade. They do not guarantee executable returns. Intervals cluster by close date and exclude the effect of choosing among many tests.</p>'+
+   (same?'':table([['First 60d','Train',usd],['Check 30d','Check',usd],['Final 30d','Tail',usd],['Final mean','TailMean',pct],['Final closes','TailN',qty],['Final stress','TailStress',usd]]))+
+   '<p>Selection for this parent before Nov 21 · '+esc(fold[3])+'. '+(fold[3]===r.id?'This rule was selected.':'This row was not chosen for the final 30-day check.')+'</p>'
+  }
+  const area=el('Rows')
+  let search=[],page=0,timeout=0
+  const size=18
+  function draw(){
+   area.replaceChildren()
+   const max=Math.max(1,Math.ceil(search.length/size))
+   el('Count').textContent=qty(search.length)+' results · page '+(page+1)+' of '+qty(max)
+   el('Prev').disabled=page===0;el('Next').disabled=page+1>=max
+   el('CSV').disabled=!search.length
+   if(!search.length){area.innerHTML='<p class="pEmpty">'+(value('View')==='validated'||value('State')==='Independently validated'?'0 of 10 places filled. No setting has both the required historical record and independent live paper evidence.':'No matches. Reset or choose All records to explore the full history.')+'</p>';return}
+   for(const r of search.slice(page*size,(page+1)*size)){
+    const row=document.createElement('details'),m=z=>get(r,z)
+    row.className='pRow'
+    row.innerHTML='<summary><div>'+esc(r.meta[1])+' · '+esc(r.product)+'<small>'+esc(r.id)+'</small></div>'+tile('Mean net',col(m('Mean')))+tile('Closes',qty(m('N')))+tile('Win rate',pct(m('WR')))+tile('Net',col(m('Net'),usd))+tile('Stress',col(m('Stress'),usd))+'</summary><small>'+esc(r.rule)+' · '+esc(r.why)+'</small>'
+    row.ontoggle=()=>{if(row.open&&row.childElementCount===2)row.insertAdjacentHTML('beforeend',detail(r))}
+    area.append(row)
+   }
+  }
+  function filter(){
+   clearTimeout(timeout);page=0
+   const q=['Query','Indicator','Clock'].map(i=>value(i).trim().toLowerCase()).filter(Boolean),fv=['Family','Product','State','Parent'].map(value)
+   const f=fields.map(([n])=>n).filter(n=>value(n)!=='').map(n=>[n,Number(value(n))])
+   const view=value('View'),sort=value('Sort')
+   search=all.filter(r=>{
+    if(view==='validated')return false
+    if(view==='pace'&&!get(r,'screen'))return false
+    if(view==='control'&&r.code!=='Original')return false
+    if(view==='walk'&&!get(r,'earlyCheck'))return false
+    if((view==='main'||view==='improve'||view==='small')&&(r.code==='Original'||r.product==='Paper only'||r.meta[4]==='Wallet'))return false
+    if((view==='main'||view==='improve')&&s(r,'N')<100)return false
+    if(view==='small'&&(s(r,'N')>=100||s(r,'Mean')<40))return false
+    if(view==='improve'&&s(r,'Delta')<=0)return false
+    if(fv[0]&&r.family!==fv[0]||fv[1]&&r.product!==fv[1]||fv[2]&&r.why!==fv[2]||fv[3]&&r.meta[1]!==fv[3])return false
+    for(const [key,val] of f){
+     const x=get(r,key);if(x==null||(['DD','MaxL','Liq'].includes(key)?x>val:x<val))return false
+    }
+    if(q.length){
+     const hay=(r.id+' '+r.meta.join(' ')+' '+r.family+' '+r.rule+' '+r.product+' '+entry(r)).toLowerCase()
+     if(!q.every(v=>hay.includes(v)))return false
+    }
+    return true
+   })
+   search.sort((a,b)=>(s(b,'N')>0)-(s(a,'N')>0)||(sort==='DD'?s(a,sort)-s(b,sort):s(b,sort)-s(a,sort))||s(b,'N')-s(a,'N'))
+   draw()
+  }
+  function clear(){
+   body.querySelectorAll('input').forEach(n=>n.value='')
+   body.querySelectorAll('select').forEach(n=>n.selectedIndex=0)
+  }
+  function focusTable(){el('Top').scrollIntoView({block:'start',behavior:'instant'})}
+  for(const n of body.querySelectorAll('input'))n.oninput=()=>{clearTimeout(timeout);timeout=setTimeout(filter,180)}
+  for(const n of body.querySelectorAll('select'))n.onchange=filter
+  el('Reset').onclick=()=>{clear();filter()}
+  el('All').onclick=()=>{clear();el('View').value='all';filter()}
+  el('Prev').onclick=()=>{page--;draw();focusTable()}
+  el('Next').onclick=()=>{page++;draw();focusTable()}
+  body.querySelectorAll('[data-see]').forEach(n=>n.onclick=()=>{
+   clear();el('Query').value=n.dataset.see;el('View').value='all';filter()
+   if(area.firstElementChild)area.firstElementChild.open=true
+   focusTable()
+  })
+  el('CSV').onclick=()=>{
+   const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"'
+   const head=['Asset','ID','Parent','Source','Setup','Family','Rule','Product','Status','Live','Coverage','Entry and exit','Trades per day',...info.keys]
+   const items=[head.join(',')+'\r\n']
+   for(let i=0;i<search.length;i+=1500){
+    items.push(search.slice(i,i+1500).map(r=>[A,r.id,r.meta[1],r.meta[3],r.meta[2],r.family,r.rule,r.product,r.why,'Pending',r.meta[4],entry(r),get(r,'N')/(r.meta[4]==='Wallet'?7:120),...info.keys.map(key=>get(r,key))].map(quote).join(',')).join('\r\n')+'\r\n')
+   }
+   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(items,{type:'text/csv;charset=utf-8'}));link.download=A+'-research-p2.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+  }
+  filter()
+  return ()=>{clearTimeout(timeout);byid.clear();all.length=0;search.length=0}
+ }
+ return {reset,market}
+}
+
+ const addStudy=phaseTwo()
  const wx=$('rsWX'),wxNote=$('rsWXNotice')
  const winners=makeWXPanel(wx,$('rsWXBody'))
  let wxStudy=null,wxSeq=0
@@ -882,6 +1111,7 @@ function makeWXPanel(shell,root,wxChoose){
  }
  function leave(){
   if(rs.hidden)return
+  addStudy.reset()
   wxSeq++;wxStudy=null;winners.reset();wxNote.replaceChildren()
   clear();rs.hidden=true;tab.classList.remove('active');tab.setAttribute('aria-pressed','false')
  }
@@ -894,6 +1124,7 @@ function makeWXPanel(shell,root,wxChoose){
  }
  async function load(assetName){
    clear();k=assetName;const token=ticket
+   addStudy.market(k)
    caption()
    if(wx.open)loadWinners()
    rs.classList.toggle('eth',k==='ETH')
@@ -1003,6 +1234,7 @@ function makeWXPanel(shell,root,wxChoose){
  $('rsPrev').onclick=()=>{page--;render();$('rsTotal').scrollIntoView({block:'center'})}
  $('rsView').onchange=()=>{$('rsSort').value=$('rsView').value==='watch'?'N':'Score';filter()};$('rsSort').onchange=filter;$('rsFind').oninput=filter;$('rsReset').onclick=reset
  rs.querySelectorAll('[data-market]').forEach(el=>el.onclick=()=>{if(el.dataset.market!==k)load(el.dataset.market)})
+ if(host&&new URLSearchParams(location.search).get('phase')==='p2'){tab.click();$('pTwo').open=true}
 })()
 </script></html>
 

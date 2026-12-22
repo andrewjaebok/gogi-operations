@@ -559,7 +559,7 @@ function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').
  function launch(phase){
   if(!session||pick.hidden||panel.open)return
   frame=document.createElement('iframe')
-  frame.title='Backtest HQ';frame.src='backtest/?v=130ph1'+(['p2','phantom'].includes(phase)?'&phase='+phase:'')
+  frame.title='Backtest HQ';frame.src='backtest/?v=130ph1w'+(['p2','phantom','winner-eth','winner-sol'].includes(phase)?'&phase='+phase:'')
   frame.style.cssText='display:block;width:100%;height:100%;border:0'
   panel.replaceChildren(frame);panel.showModal()
  }
@@ -569,7 +569,7 @@ function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').
  function check(){
   if(pick.hidden||!session){if(panel.open)close();return}
   const u=new URL(location.href)
-  if(u.searchParams.get('backtest')==='open'){const phase=u.searchParams.get('phase');if(['p2','phantom'].includes(phase))u.searchParams.delete('phase');u.searchParams.delete('backtest');history.replaceState(null,'',u);launch(phase)}
+  if(u.searchParams.get('backtest')==='open'){const phase=u.searchParams.get('phase');if(['p2','phantom','winner-eth','winner-sol'].includes(phase))u.searchParams.delete('phase');u.searchParams.delete('backtest');history.replaceState(null,'',u);launch(phase)}
  }
  new MutationObserver(check).observe(pick,{attributes:true,attributeFilter:['hidden']})
  setTimeout(check,100);setInterval(check,2500)

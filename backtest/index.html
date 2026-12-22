@@ -202,6 +202,36 @@
  #phStudy .phList .rsLine{gap:8px 5px;padding:12px 5px}
  #phStudy .phTop h3{font-size:16px}
 }
+
+#rs #wvrReview{background:#0e171e;padding:0 16px;margin:12px 0;border-color:#354957}
+#rs #wvrReview>summary{position:relative;color:var(--rsC);font-size:15px;padding:15px 24px 15px 0}
+#rs #wvrReview>summary:after{content:'＋';position:absolute;right:0;top:12px;font-size:18px}
+#rs #wvrReview[open]>summary:after{content:'−'}
+#wvrCaption{font-weight:400;margin-left:14px;color:#bbcad5}
+#wvrReview :focus-visible{outline:2px solid var(--rsC);outline-offset:-2px}
+#wvrStatus:not(:empty),#wvrPanel:not(:empty){padding-bottom:16px}
+#wvrReview .wvrTabs{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--rsLine);padding-top:14px}
+#wvrReview button{font-weight:600;font-size:13px;padding:9px 12px}
+#wvrReview button[aria-pressed=true]{background:var(--rsC);border-color:var(--rsC);color:#0c141e}
+#wvrReview .wvrTabs button:last-child{margin-left:auto}
+#wvrReview .wvrNote{border-left:2px solid #d7ab67;padding:3px 12px;color:#e1d6bd;background:#201f1e;line-height:1.5}
+#wvrReview .wvrGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px 16px}
+#wvrReview .wvrGrid>div{min-width:0;border-left:2px solid #304556;padding-left:9px}
+#wvrReview small{font-weight:400;line-height:1.4;font-size:12px}
+#wvrReview b{color:#eef4fb;display:block;font-size:15px;font-variant-numeric:tabular-nums}
+#wvrReview .wvrRule{color:var(--rsC);overflow-wrap:anywhere}
+#wvrReview .wvrRow>summary,#wvrReview .wvrResult{display:grid;grid-template-columns:minmax(200px,2.5fr) repeat(5,minmax(0,1fr));gap:10px;align-items:center;padding:12px}
+#wvrReview .wvrRow>summary:hover{background:#1b2a37}
+#wvrReview .wvrRow>summary>div:first-child b:before{content:'＋ ';font-size:13px}
+#wvrReview .wvrRow[open]>summary>div:first-child b:before{content:'− '}
+#wvrReview .wvrDetail{background:#0c151d;border-top:1px solid var(--rsLine);padding:0 14px 12px;overflow-wrap:anywhere}
+#wvrReview .wvrMeta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+#wvrReview .wvrMeta label{min-width:140px;flex:1}
+#wvrReview .wvrResult{padding:10px 0;border-top:1px solid var(--rsLine)}
+#wvrReview .wvrResult+.wvrGrid{font-size:12px}
+#wvrReview .wvrResultWrap{padding:0 0 15px}
+#wvrReview .wvrSub{margin:6px 0 0;display:block}
+@media(max-width:850px){#wvrCaption{display:block;margin:3px 0 0}#rs #wvrReview{padding:0 10px}#wvrReview .wvrRow>summary,#wvrReview .wvrResult{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#wvrReview .wvrRow>summary>div:first-child,#wvrReview .wvrResult>div:first-child{grid-column:span 3}#wvrReview .wvrGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#wvrReview b{font-size:14px}#wvrReview .wvrTabs button:last-child{margin-left:0}#wvrReview .wvrMeta label{min-width:110px}#wvrReview button{padding:9px;font-size:12px}}
 </style>
 <main>
 <header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.3</small></header>
@@ -213,6 +243,10 @@
   <summary><strong>Phantom · Winner validation</strong><span id="phTitle">120-day comparisons and small-sample checks</span></summary>
   <div id="phStatus" role="status"></div>
   <div id="phPanel"></div>
+ </details>
+ <details id="wvrReview">
+  <summary><strong>Winner variations · 120 days</strong><small id="wvrCaption">Compare original signals, filtered results and execution costs</small></summary>
+  <div id="wvrStatus" role="status"></div><div id="wvrPanel"></div>
  </details>
  <details id="pTwo">
  <summary><strong>Phase 2 · Strategy optimization</strong><span id="pTwoCaption">Historical replays · 40% net target</span></summary>
@@ -1233,6 +1267,117 @@ function phaseTwo(){
  return {reset,market}
 }
 
+
+ function winnerVariations(){
+  const box=$('wvrReview'),body=$('wvrPanel'),status=$('wvrStatus'),release='p2-1220-84'
+  let active='SOL',serial=0
+  function reset(){serial++;body.replaceChildren();status.replaceChildren()}
+  function market(asset){
+   reset();active=asset
+   $('wvrCaption').textContent=asset==='ETH'?'ETH · Profitable filters, small samples and model comparisons':'SOL · Original signals and filtered comparisons'
+   if(box.open)read()
+  }
+  async function read(){
+   if(rs.hidden||!box.open)return
+   const asset=active,seq=++serial
+   const valid=()=>seq===serial&&asset===active&&!rs.hidden&&box.open
+   status.textContent='Loading private comparisons…'
+   try{
+    const response=await host.research(asset,release)
+    if(!valid())return
+    if(!response?.data||response.release!==release)throw Error()
+    const bytes=Uint8Array.from(atob(response.data),ch=>ch.charCodeAt(0))
+    const z=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+    if(!valid())return
+    if(z.study!=='phantom-winners-120'||z.asset!==asset||z.release!==release||!z.rows?.length||!z.controls?.length)throw Error()
+    render(z)
+    status.replaceChildren()
+   }catch{
+    if(!valid())return
+    body.replaceChildren()
+    status.innerHTML='Unable to load these comparisons. Check the HQ sign-in. <button type="button">Retry</button>'
+    status.querySelector('button').onclick=read
+   }
+  }
+  box.ontoggle=()=>{if(box.open)read();else reset()}
+  function render(z){
+   const eth=z.asset==='ETH',large=z.rows.filter(r=>r.n>=100),small=z.rows.filter(r=>r.n<100)
+   const cell=(name,value)=>'<div><small>'+esc(name)+'</small><b>'+value+'</b></div>'
+   const grid=items=>'<div class="wvrGrid">'+items.map(x=>cell(...x)).join('')+'</div>'
+   const amount=v=>color(v,money),percent=v=>color(v,pct)
+   const label=t=>t==='Locked'?'Double or Nothing':t
+   const original=r=>z.controls.find(c=>c.parent===r.parent&&c.baseL===r.baseL)
+   const row=r=>{
+    const b=original(r)
+    const names={'60s RSI divergence aligned':'1m RSI divergence · 14 bars, 13-bar lag','600s RSI simple 21 extremes opposed':'10m RSI(21) · opposing extreme','900s Bollinger 20 x2 aligned':'15m Bollinger · 20 bars, 2σ','86400s RSI simple 21 extremes aligned':'Daily RSI(21) · aligned extreme','3s Williams R 14 opposed':'3s Williams %R(14) · opposing','15s Bollinger 20 x2 aligned':'15s Bollinger · 20 bars, 2σ','900s EMA cross 9/21 opposed':'15m EMA 9/21 crossover · opposing','5s RSI simple 21 center opposed':'5s RSI(21) · opposite side of 50','04 UTC':'04:00–04:59 UTC','US first hour':'09:30–10:30 New York'}
+    const why=[r.n<100?'fewer than 100 trades':'',r.avg<40?'mean below 40%':'',r.win<70?'win rate below 70%':'',r.rr<2?'payoff below 2:1':'',r.pf<2?'profit factor below 2':'',r.liq?'liquidations':'',r.ex3<=0?'loss without top three':'',r.stress<=0?'loss under stress':''].filter(Boolean)
+    return '<details class="wvrRow"><summary><div><b class="wvrRule">'+esc(r.parent)+' · '+r.baseL+'×</b><small>'+esc(names[r.setting]||r.setting)+'</small></div>'+
+     cell('Mean net',percent(r.avg))+cell('Win rate',pct(r.win))+cell('Trades',r.n)+cell('Net P&L',amount(r.net))+cell('Stress P&L',amount(r.stress))+
+     '</summary><div class="wvrDetail"><p>'+esc(r.key)+' · v'+esc(r.version)+' · '+esc(r.direction)+' · Paper model · '+money(z.margin)+' margin per trade</p>'+
+     grid([['Original mean',percent(b.avg)],['Filtered mean',percent(r.avg)],['Change',(r.gain>0?'+':'')+num(r.gain)+' pp'],['Original trades',b.n],['Original net',amount(b.net)],['Original win rate',pct(b.win)]])+
+     '<p>Filtered results · '+r.wins+' wins and '+r.losses+' losses</p>'+
+     grid([['Average win',percent(r.avgWin)],['Average loss',percent(r.avgLoss)],['Profit factor',num(r.pf)],['Payoff ratio',num(r.rr)],['Liquidations',r.liq],['Drawdown',money(r.dd)],['Trading days',r.days],['Green / red days',r.green+' / '+r.red],['Trades per day',num(r.pace)],['Average hold',num(r.hold,1)+'s'],['Modeled fees',money(r.fees)],['Net per day',amount(r.dayMean)]])+
+     '<p>Historical checks</p>'+grid([['Days 1–60',amount(r.train)],['Days 61–90',amount(r.valid)],['Days 91–120',amount(r.late)],['Without top 3',amount(r.ex3)],['Without best day',amount(r.exDay)],['Without best session',amount(r.exSession)],['Stressed mean',percent(r.stressavg)],['Stress without top 3',amount(r.stress3)]])+
+     '<p class="wvrNote">Did not qualify · '+esc(why.join(', '))+'</p></div></details>'
+   }
+   body.innerHTML='<div class="wvrTabs" role="group" aria-label="Winner comparison view"><button data-view="large">'+(eth?'Profitable · 100+ trades':'Filtered comparisons')+'</button>'+
+    (eth?'<button data-view="small">40%+ · small samples</button><button data-view="models">Compare exit models</button>':'')+
+    '<button id="wvrExport">Export CSV ↓</button></div><div id="wvrList"></div>'+
+    '<small class="wvrSub">Aug 23 – Dec 20, 2026 UTC · '+z.tests.toLocaleString('en-US')+' primary comparisons · '+z.n100.toLocaleString('en-US')+' with 100+ closes. No independent forward validation.</small>'+
+    '<small class="wvrSub">Mean net includes wins and losses after modeled costs on '+money(z.margin)+' margin. Stress adds 1 bp per side, 1 second per order and $0.002. '+(eth?'Four 30-day runs reset parent risk.':'SOL spot trades approximate Kraken quotes.')+' These retrospective tests share signals. Do not add their profits.</small>'
+   const list=$('wvrList'),tabs=[...body.querySelectorAll('[data-view]')]
+   let download=[],mode='large'
+   function exportRows(){
+    if(!download.length)return
+    const fields=Object.keys(download[0])
+    const csv=[fields,...download.map(r=>fields.map(f=>r[f]))].map(a=>a.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));link.download=z.asset+'-winner-variations-'+mode+'.csv';link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+   }
+   $('wvrExport').onclick=exportRows
+   function models(){
+    const select=(id,name,values,chosen)=>'<label>'+name+'<select id="wvr'+id+'">'+values.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===chosen?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>'
+    const focus=small[0]
+    list.innerHTML='<p class="wvrNote">'+esc(focus.parent)+' at '+focus.baseL+'× · '+z.models.length+' additional model checks. Each comparison reuses the same history. None met the full requirements.</p>'+
+     '<div class="wvrMeta">'+select('Type','Signal',[['BB','Bollinger Bands'],['RSI divergence','RSI divergence']],'BB')+select('Time','Chart',[10,15,30,60].map(t=>[t,t===60?'1 min':t+'s']),15)+'<label id="wvrPeriodBlock"></label><label id="wvrWidthBlock"></label></div><div id="wvrModels"></div>'+
+     '<small class="wvrSub">Paper uses the original rules. Classic models a 15-second minimum for manual exits. Double or Nothing has no discretionary close. Export includes every model setting.</small>'
+    download=z.models.map(r=>({asset:z.asset,parent:focus.parent,leverage:focus.baseL,margin:z.margin,...r}))
+    function show(){
+     const rows=z.models.filter(r=>r.seconds===+$('wvrTime').value&&r.indicator===$('wvrType').value&&r.period===+$('wvrPeriod').value&&r.width_or_lag===+$('wvrWidth').value)
+     $('wvrModels').innerHTML=rows.map(r=>'<div class="wvrResultWrap"><div class="wvrResult"><div><b class="wvrRule">'+esc(label(r.product))+'</b><small>'+r.n+' trades · '+r.liq+' liquidations</small></div>'+cell('Mean net',percent(r.avg))+cell('Win rate',pct(r.win))+cell('Net P&L',amount(r.net))+cell('Stress mean',percent(r.stressAvg))+cell('Stress P&L',amount(r.stressNet))+'</div>'+
+       grid([['Without top 3',amount(r.ex3)],['Stress trades',r.stressN],['Stress win rate',pct(r.stressWin)],['Stress liquidations',r.stressLiq],['Stress without top 3',amount(r.stressEx3)]])+'</div>').join('')
+    }
+    function settings(){
+     const bb=$('wvrType').value==='BB'
+     const add=(id,name,a)=>{
+      const el=$('wvr'+id+'Block');el.textContent=name
+      const sel=document.createElement('select');sel.id='wvr'+id
+      a.forEach(x=>sel.add(new Option(x,x)));sel.selectedIndex=1;sel.onchange=show;el.append(sel)
+     }
+     add('Period','Period',bb?[18,20,22]:[12,14,16])
+     add('Width',bb?'Width (σ)':'Lag (bars)',bb?[1.8,2,2.2]:[11,13,15])
+     $('wvrTime').value=bb?'15':'60';show()
+    }
+    $('wvrType').onchange=settings;$('wvrTime').onchange=show;settings()
+   }
+   function openView(view){
+    mode=view
+    tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===mode)))
+    if(view==='models'){models();return}
+    const rows=view==='large'?large:small
+    const message=!eth?'No SOL variation with 100+ trades made money. These filters had the highest mean returns at their original leverage. They remain loss-making comparisons.':
+     view==='large'?'All '+large.length+' profitable filters with 100+ trades lost money under stress. Each also lost money after removing its three largest wins.':
+     'These '+small.length+' filters averaged at least 40% net with 70%+ wins on 5–15 trades. Every filter had a liquidation. These samples are too small to qualify.'
+    download=rows.map(r=>({asset:z.asset,margin:z.margin,model:'Paper',...r,original_avg:original(r).avg,original_n:original(r).n,original_net:original(r).net,validated:false}))
+    list.innerHTML='<p class="wvrNote">'+message+'</p><small>Sorted by mean net within this group. Expand any row to see its original and the reasons it failed.</small>'+rows.map(row).join('')
+   }
+   tabs.forEach(b=>b.onclick=()=>openView(b.dataset.view));openView('large')
+  }
+  return {market,reset}
+ }
+ const wvrStudy=winnerVariations()
+
  const addStudy=phaseTwo()
  const wx=$('rsWX'),wxNote=$('rsWXNotice')
  const winners=makeWXPanel(wx,$('rsWXBody'))
@@ -1277,6 +1422,7 @@ function phaseTwo(){
   if(rs.hidden)return
   phantom.reset()
   addStudy.reset()
+  wvrStudy.reset()
   wxSeq++;wxStudy=null;winners.reset();wxNote.replaceChildren()
   clear();rs.hidden=true;tab.classList.remove('active');tab.setAttribute('aria-pressed','false')
  }
@@ -1291,6 +1437,7 @@ function phaseTwo(){
    clear();k=assetName;const token=ticket
    phantom.market(k)
    addStudy.market(k)
+   wvrStudy.market(k)
    caption()
    if(wx.open)loadWinners()
    rs.classList.toggle('eth',k==='ETH')
@@ -1402,6 +1549,8 @@ function phaseTwo(){
  rs.querySelectorAll('[data-market]').forEach(el=>el.onclick=()=>{if(el.dataset.market!==k)load(el.dataset.market)})
  if(host&&new URLSearchParams(location.search).get('phase')==='phantom'){tab.click();$('phStudy').open=true}
  if(host&&new URLSearchParams(location.search).get('phase')==='p2'){tab.click();$('pTwo').open=true}
+ const wvrLink=new URLSearchParams(location.search).get('phase')
+ if(host&&(wvrLink==='winner-eth'||wvrLink==='winner-sol')){k=wvrLink==='winner-eth'?'ETH':'SOL';tab.click();$('wvrReview').open=true}
 })()
 </script></html>
 

@@ -78,13 +78,13 @@
  <div id="rsSummary"></div>
  <div id="rsProgress"></div>
  <div class="row rsBar"><h3>Experiment history</h3><button id="rsDownload">Export results ↓</button></div>
- <div class="rsSearch"><label>View<select id="rsView"><option value="screen">Passed stress screen</option><option value="orig">Original setups</option><option value="close">30+ trades · no base liquidation</option><option value="all">All experiments</option><option value="live">Independently validated top 10</option></select></label>
+ <div class="rsSearch"><label>View<select id="rsView"><option value="screen">Passed stress screen</option><option value="watch">40% watchlist · small samples</option><option value="orig">Original setups</option><option value="close">30+ trades · no base liquidation</option><option value="all">All experiments</option><option value="live">Independently validated top 10</option></select></label>
  <label>Search<input id="rsFind" type="search" placeholder="ID, EMA, volume, 5m…" autocomplete="off"></label>
  <label>Rank by<select id="rsSort"><option value="Score">Consistency</option><option value="Avg">Mean net %</option><option value="Delta">Change in mean</option><option value="Net">Total net</option><option value="WR">Win rate</option><option value="Stress3">Stress ex top 3</option><option value="N">Trade count</option><option value="DD">Smallest drawdown</option></select></label>
  <button id="rsReset">Reset</button></div>
  <details id="rsFilters"><summary>Filters · performance, leverage and conditions</summary><div id="rsFields"></div></details>
  <div class="row rsCount"><small id="rsTotal"></small><div><button id="rsPrev" aria-label="Previous page">←</button> <button id="rsNext" aria-label="Next page">→</button></div></div>
- <div id="rsResults"></div>
+ <p id="rsExplain" hidden></p><div id="rsResults"></div>
  <details class="rsInfo"><summary>Walk-forward results and selection rules</summary><div id="rsWalk"></div></details>
  <details class="rsInfo"><summary>Research progress, coverage and limits</summary><div id="rsLog"></div></details>
  </div>
@@ -736,19 +736,23 @@ if(host){
   const tests=['rsFind','rsIndicator','rsCondition'].map(id=>$(id).value.toLowerCase().trim()).filter(Boolean)
   const fam=$('rsFamily').value,vals=Object.keys(fields).map(n=>[n,$('rsF'+n).value]).filter(x=>x[1]!=='')
   filtered=all.filter(r=>{
+   if(view==='watch'&&!(r.N>=10&&r.Avg>=40&&r.WR>=70&&r.PF>=2&&r.RR>=2&&!r.Liq&&!r.SLiq&&r.Ex3>0&&r.Stress3>0))return false
    if(view==='live'||(view==='orig'&&r.family!=='Original')||(view==='screen'&&!r.Guard)||(view==='close'&&(r.N<30||r.Liq)))return false
    if(fam&&r.family!==fam)return false
    if(frame&&!r.search.split(/[^a-z0-9]+/).includes(frame))return false
    if(tests.some(q=>!r.search.includes(q)))return false
    return vals.every(([n,v])=>r[n]!=null&&(['DD','MaxL'].includes(n)?r[n]<=Number(v):r[n]>=Number(v)))
   }).sort((a,b)=>a[sort]==null?b[sort]==null?0:1:b[sort]==null?-1:sort==='DD'?a[sort]-b[sort]:b[sort]-a[sort])
+  $('rsExplain').hidden=view!=='watch'
+  if(view==='watch')set('rsExplain','Exploratory only. At least 10 closes, 40% average net, 70% wins, 2:1 realized payoff and 2.0 profit factor. Positive after dropping the best three wins at base and stressed costs, with no modeled liquidation. All miss the minimum sample and pace. Related variants can repeat trades.')
   page=0;render()
  }
  function expand(r){
   const [parent,vol,fr,tool,venue,exit]=r.spec
+  const more=r.family==='Confidence'?'A classifier refits on prior closes every 15 days after a 30-day warm-up. The net estimate uses prior win and loss sizes. Probabilities are poorly calibrated.':r.rule.startsWith('Flow BTC')?'Votes use aligned five-second taker flow, 30-second BTC movement, one-minute EMA 9/21 and depth imbalance within 0.2%. A missing book adds no vote.':r.family==='Original'?'No changes to the original rules.':'The parent setup supplies the signal. The named test changes its filter or execution.'
   const g=(l,v)=>metric(l,v),m=(l,v)=>g(l,color(v)),p=(l,v)=>g(l,pct(v))
   const change=r.family==='Original'?'Untouched historical control.':'Variant of '+esc(r.root)+'. Mean change vs original '+num(r.Delta)+' percentage points. Net change '+money(r.NetDelta)+'. Mean change vs one-second replay '+num(r.ModelDelta)+' points.'
-  return '<p>'+esc([r.desc,'parent '+parent,vol+' volume / activity',fr,tool,venue,exit+' exit'].join(' · '))+'</p><p>'+esc(r.family+' · '+r.rule)+'. '+change+'</p><div class="rsGrid">'+
+  return '<p>'+esc([r.desc,'parent '+parent,vol+' volume / activity',fr,tool,venue,exit+' exit'].join(' · '))+'</p><p>'+esc(r.family+' · '+r.rule)+'. '+more+' '+change+'</p><div class="rsGrid">'+
    p('Mean winner',r.AvgWin)+p('Mean loser',r.AvgLoss)+g('Reward / risk',num(r.RR))+g('Profit factor',num(r.PF))+
    g('Wins / losses',r.W+' / '+r.Losses)+g('Long / short',r.Long+' / '+(r.N-r.Long))+g('Trades / day',num(r.Rate))+g('Green / red days',r.Up+' / '+r.Down)+
    m('Winners combined',r.Profit)+m('Losers combined',r.Loss)+g('Fees and carry',money(r.Fees))+g('Est. execution impact',money(r.Impact))+
@@ -777,7 +781,7 @@ if(host){
  }
  $('rsNext').onclick=()=>{page++;render();$('rsTotal').scrollIntoView({block:'center'})}
  $('rsPrev').onclick=()=>{page--;render();$('rsTotal').scrollIntoView({block:'center'})}
- $('rsView').onchange=filter;$('rsSort').onchange=filter;$('rsFind').oninput=filter;$('rsReset').onclick=reset
+ $('rsView').onchange=()=>{$('rsSort').value=$('rsView').value==='watch'?'N':'Score';filter()};$('rsSort').onchange=filter;$('rsFind').oninput=filter;$('rsReset').onclick=reset
  rs.querySelectorAll('[data-market]').forEach(el=>el.onclick=()=>{if(el.dataset.market!==k)load(el.dataset.market)})
 })()
 </script></html>

@@ -96,6 +96,66 @@
 #rs .rsBody b{display:block;margin-top:3px}
 #rs .rsLine:before{display:none!important}
 #rsSummary>div>span{display:block}
+
+#rsWX{font:14px/1.5 system-ui,sans-serif;color:#dfebef;border:1px solid #34454d;border-radius:13px;padding:15px;margin:8px 0 18px;background:#101920;font-variant-numeric:tabular-nums;min-width:0}
+#rsWX[hidden],#rsWX [hidden]{display:none!important}
+#rsWX>summary{cursor:pointer;font-weight:680;color:#87ebcc;list-style:revert;display:list-item;font-size:16px}
+#rsWX .wxL{display:flex;flex-wrap:wrap;gap:9px;align-items:end;margin:12px 0}
+#rsWX .wxTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:13px}
+#rsWX .wxTiles div{background:#192630;border-radius:8px;padding:14px}
+#rsWX b{font-weight:660;color:#f2f6f8}
+#rsWX .wxTiles b{font-size:clamp(20px,2.4vw,28px);display:block;letter-spacing:-.7px}
+#rsWX small,#rsWX p,#rsWX label{display:block;color:#b0c4ce;font-size:13px;line-height:1.5}
+#rsWX p{margin:9px 0}
+#rsWX label{font-size:12px}
+#rsWX button,#rsWX input,#rsWX select{display:block;font:inherit;color:#e2eeee;border-radius:6px;padding:8px 10px;background:#16232d;border:1px solid #354a56;min-height:35px;width:auto;max-width:100%;margin:3px 0 0}
+#rsWX button,#rsWX select{cursor:pointer}
+#rsWX button:hover,#rsWX button.on{background:#183d39;border-color:#46b797;color:#8af2d2}
+#rsWX input[type=number]{width:85px}
+#rsWX .wxBox{overflow:auto;border-radius:8px;border:1px solid #2b414b;max-width:100%;margin-top:11px}
+#rsWX table{font-size:13px;width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap}
+#rsWX td,#rsWX th{background:#111c24;padding:10px 11px;border:0;border-bottom:1px solid #263944;text-align:right;vertical-align:middle}
+#rsWX th{color:#9eb8c4;background:#1b2b36;font-size:12px;text-transform:none;letter-spacing:normal}
+#rsWX td:first-child,#rsWX th:first-child{position:sticky;left:0;text-align:left;box-shadow:1px 0 #2d4149}
+#rsWX td:nth-child(2),#rsWX th:nth-child(2){text-align:left;white-space:normal;min-width:155px;max-width:270px}
+#rsWX td button{padding:0;background:none;color:#84dbbf;border:0;min-height:0;font-weight:650;text-align:left}
+#rsWX td small{font-size:11px}
+#rsWX tr.active td{background:#19332f}
+#rsWX .wxHelp{border-left:3px solid #dfb067;padding:9px 12px;background:#24251f;color:#efd8b6}
+#rsWX .wxD{border-top:1px solid #2e4650;margin:12px 0;padding:11px 0}
+#rsWX .wxD h3{font-size:17px;margin:6px 0}
+#rsWX .wxStats{display:grid;grid-template-columns:repeat(auto-fill,minmax(139px,1fr));gap:9px}
+#rsWX .wxStats div{padding:8px;background:#17232c;border-radius:5px}
+#rsWX .wxStats small{font-size:11px}
+#rsWX .g{color:#77e3be}#rsWX .r{color:#fca89f}
+#rsWX svg{width:100%;display:block;max-height:180px}
+#rsWX details{padding:10px;margin-top:10px;border:1px solid #2b424c;border-radius:7px}
+#rsWX details summary{cursor:pointer;font-size:14px;color:#c5e4e9}
+@media(max-width:720px){#rsWX{padding:10px}#rsWX .wxTiles{grid-template-columns:repeat(2,minmax(0,1fr))}#rsWX .wxTiles div{padding:10px}#rsWX .wxL{gap:7px}#rsWX td,#rsWX th{padding:8px}#rsWX input[type=number]{width:75px}}
+
+#rs #rsWX{padding:0 14px;margin:0 0 18px;border-color:#3a505b;background:#101b24;overflow:visible}
+#rs #rsWX>summary{list-style:none;display:grid;align-items:center;grid-template-columns:1fr auto;gap:3px 15px;padding:14px 0;color:var(--rsC);font-size:16px}
+#rsWX>summary small{grid-column:1;font-size:12px;font-weight:450}
+#rsWX>summary:after{content:'＋';grid-area:1/2/3/3;font-size:20px}
+#rsWX[open]>summary:after{content:'−'}
+#rsWX[open]>summary{border-bottom:1px solid var(--rsLine)}
+#rsWX[open]{padding-bottom:12px!important}
+#rsWXNotice:not(:empty){padding:12px 0}
+#rsWX details summary{padding:0}#rsWX details summary:after{content:' ＋';color:var(--rsC)}
+#rsWX details[open] summary:after{content:' −'}
+#rsWX .wxStats div{min-width:0;overflow-wrap:anywhere}
+#rsWX .wxPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:10px;border:0;overflow:visible}
+#rsWX .wxPicks button{width:100%;margin:0;text-align:left;white-space:normal;padding:13px;border-radius:10px;line-height:1.45;background:#15222c}
+#rsWX .wxPicks button:is(:hover,[aria-pressed=true]){border-color:var(--rsC);background:#1a2a35}
+#rsWX .wxPicks strong{color:var(--rsC);font-size:16px}
+#rsWX .wxPicks span{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;align-items:baseline}
+#rsWX .wxPicks .wxMoney{font-size:22px;letter-spacing:-.6px;margin:8px 0 4px}
+#rsWX .wxPicks .wxCompare{padding-top:8px;border-top:1px solid #344857;margin-top:9px}
+#rsWX .wxPicks small{font-size:12px}
+#rsWX #wxDetail .wxInsight{border-left:2px solid var(--rsC);padding:3px 10px;color:#d0dfe8}
+#rsWX input,#rsWX select{min-width:0;max-width:100%;height:auto}
+#rsWX .wxL>*{max-width:100%}
+@media(max-width:490px){#rs #rsWX{padding:0 10px}#rsWX .wxTiles b{font-size:18px}#rsWX .wxTiles div{min-width:0}#rsWX .wxStats{grid-template-columns:repeat(2,minmax(0,1fr))}#rsWX .wxL label{flex:1 1 116px}#rsWX .wxL input,#rsWX .wxL select{width:100%}#rsWX .wxD h3{overflow-wrap:anywhere}}
 </style>
 <main>
 <header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.3</small></header>
@@ -135,68 +195,6 @@
  <div class="btSeg" role="group" aria-label="Select market"><button data-coin="SOL" aria-pressed="true" class="active">SOL</button><button data-coin="ETH" aria-pressed="false">ETH</button></div></div>
  <div id="btStatus" role="status"></div>
  <div id="btResults" hidden>
-<style>
-:is(#wx,#rsWX){font:14px/1.5 system-ui,sans-serif;color:#dfebef;border:1px solid #34454d;border-radius:13px;padding:15px;margin:8px 0 18px;background:#101920;font-variant-numeric:tabular-nums;min-width:0}
-:is(#wx,#rsWX)[hidden],:is(#wx,#rsWX) [hidden]{display:none!important}
-:is(#wx,#rsWX)>summary{cursor:pointer;font-weight:680;color:#87ebcc;list-style:revert;display:list-item;font-size:16px}
-:is(#wx,#rsWX) .wxL{display:flex;flex-wrap:wrap;gap:9px;align-items:end;margin:12px 0}
-:is(#wx,#rsWX) .wxTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:13px}
-:is(#wx,#rsWX) .wxTiles div{background:#192630;border-radius:8px;padding:14px}
-:is(#wx,#rsWX) b{font-weight:660;color:#f2f6f8}
-:is(#wx,#rsWX) .wxTiles b{font-size:clamp(20px,2.4vw,28px);display:block;letter-spacing:-.7px}
-:is(#wx,#rsWX) small,:is(#wx,#rsWX) p,:is(#wx,#rsWX) label{display:block;color:#b0c4ce;font-size:13px;line-height:1.5}
-:is(#wx,#rsWX) p{margin:9px 0}
-:is(#wx,#rsWX) label{font-size:12px}
-:is(#wx,#rsWX) button,:is(#wx,#rsWX) input,:is(#wx,#rsWX) select{display:block;font:inherit;color:#e2eeee;border-radius:6px;padding:8px 10px;background:#16232d;border:1px solid #354a56;min-height:35px;width:auto;max-width:100%;margin:3px 0 0}
-:is(#wx,#rsWX) button,:is(#wx,#rsWX) select{cursor:pointer}
-:is(#wx,#rsWX) button:hover,:is(#wx,#rsWX) button.on{background:#183d39;border-color:#46b797;color:#8af2d2}
-:is(#wx,#rsWX) input[type=number]{width:85px}
-:is(#wx,#rsWX) .wxBox{overflow:auto;border-radius:8px;border:1px solid #2b414b;max-width:100%;margin-top:11px}
-:is(#wx,#rsWX) table{font-size:13px;width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap}
-:is(#wx,#rsWX) td,:is(#wx,#rsWX) th{background:#111c24;padding:10px 11px;border:0;border-bottom:1px solid #263944;text-align:right;vertical-align:middle}
-:is(#wx,#rsWX) th{color:#9eb8c4;background:#1b2b36;font-size:12px;text-transform:none;letter-spacing:normal}
-:is(#wx,#rsWX) td:first-child,:is(#wx,#rsWX) th:first-child{position:sticky;left:0;text-align:left;box-shadow:1px 0 #2d4149}
-:is(#wx,#rsWX) td:nth-child(2),:is(#wx,#rsWX) th:nth-child(2){text-align:left;white-space:normal;min-width:155px;max-width:270px}
-:is(#wx,#rsWX) td button{padding:0;background:none;color:#84dbbf;border:0;min-height:0;font-weight:650;text-align:left}
-:is(#wx,#rsWX) td small{font-size:11px}
-:is(#wx,#rsWX) tr.active td{background:#19332f}
-:is(#wx,#rsWX) .wxHelp{border-left:3px solid #dfb067;padding:9px 12px;background:#24251f;color:#efd8b6}
-:is(#wx,#rsWX) .wxD{border-top:1px solid #2e4650;margin:12px 0;padding:11px 0}
-:is(#wx,#rsWX) .wxD h3{font-size:17px;margin:6px 0}
-:is(#wx,#rsWX) .wxStats{display:grid;grid-template-columns:repeat(auto-fill,minmax(139px,1fr));gap:9px}
-:is(#wx,#rsWX) .wxStats div{padding:8px;background:#17232c;border-radius:5px}
-:is(#wx,#rsWX) .wxStats small{font-size:11px}
-:is(#wx,#rsWX) .g{color:#77e3be}:is(#wx,#rsWX) .r{color:#fca89f}
-:is(#wx,#rsWX) svg{width:100%;display:block;max-height:180px}
-:is(#wx,#rsWX) details{padding:10px;margin-top:10px;border:1px solid #2b424c;border-radius:7px}
-:is(#wx,#rsWX) details summary{cursor:pointer;font-size:14px;color:#c5e4e9}
-@media(max-width:720px){:is(#wx,#rsWX){padding:10px}:is(#wx,#rsWX) .wxTiles{grid-template-columns:repeat(2,minmax(0,1fr))}:is(#wx,#rsWX) .wxTiles div{padding:10px}:is(#wx,#rsWX) .wxL{gap:7px}:is(#wx,#rsWX) td,:is(#wx,#rsWX) th{padding:8px}:is(#wx,#rsWX) input[type=number]{width:75px}}
-
-#rs #rsWX{padding:0 14px;margin:0 0 18px;border-color:#3a505b;background:#101b24;overflow:visible}
-#rs #rsWX>summary{list-style:none;display:grid;align-items:center;grid-template-columns:1fr auto;gap:3px 15px;padding:14px 0;color:var(--rsC);font-size:16px}
-#rsWX>summary small{grid-column:1;font-size:12px;font-weight:450}
-#rsWX>summary:after{content:'＋';grid-area:1/2/3/3;font-size:20px}
-#rsWX[open]>summary:after{content:'−'}
-#rsWX[open]>summary{border-bottom:1px solid var(--rsLine)}
-#rsWX[open]{padding-bottom:12px!important}
-#rsWXNotice:not(:empty){padding:12px 0}
-#rsWX details summary{padding:0}#rsWX details summary:after{content:' ＋';color:var(--rsC)}
-#rsWX details[open] summary:after{content:' −'}
-#rsWX .wxStats div{min-width:0;overflow-wrap:anywhere}
-#rsWX .wxPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:10px;border:0;overflow:visible}
-#rsWX .wxPicks button{width:100%;margin:0;text-align:left;white-space:normal;padding:13px;border-radius:10px;line-height:1.45;background:#15222c}
-#rsWX .wxPicks button:is(:hover,[aria-pressed=true]){border-color:var(--rsC);background:#1a2a35}
-#rsWX .wxPicks strong{color:var(--rsC);font-size:16px}
-#rsWX .wxPicks span{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;align-items:baseline}
-#rsWX .wxPicks .wxMoney{font-size:22px;letter-spacing:-.6px;margin:8px 0 4px}
-#rsWX .wxPicks .wxCompare{padding-top:8px;border-top:1px solid #344857;margin-top:9px}
-#rsWX .wxPicks small{font-size:12px}
-#rsWX #wxDetail .wxInsight{border-left:2px solid var(--rsC);padding:3px 10px;color:#d0dfe8}
-#rsWX input,#rsWX select{min-width:0;max-width:100%;height:auto}
-#rsWX .wxL>*{max-width:100%}
-@media(max-width:490px){#rs #rsWX{padding:0 10px}#rsWX .wxTiles b{font-size:18px}#rsWX .wxTiles div{min-width:0}#rsWX .wxStats{grid-template-columns:repeat(2,minmax(0,1fr))}#rsWX .wxL label{flex:1 1 116px}#rsWX .wxL input,#rsWX .wxL select{width:100%}#rsWX .wxD h3{overflow-wrap:anywhere}}
-</style>
-<details id="wx" hidden><summary>Winner research · WX1 · 40% net per trade</summary><div id="wxBody"></div></details>
 
   <div class="row btTools">
    <label>Ranking<select id="btList"><option value="net">Top 10 by net profit</option><option value="unique">One per strategy ID</option><option value="daily">1+ trade per day</option><option value="repeat">Profitable across periods</option></select></label>
@@ -632,17 +630,16 @@ if(host){
 }
 
 
-// Both tabs read the same private WX1 snapshot. Only the active view mounts its controls.
-function makeWXPanel(shell,root,wxChoose){
- const research=shell.id==='rsWX'
+// WX1 is loaded on demand under Research.
+function makeWXPanel(shell,root){
  let picks={}
  const el=id=>root.querySelector('#wx'+id)
  const txt=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
- const n=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—',pct=v=>Number.isFinite(v)?n(v,research?2:1)+'%':'—',usd=v=>Number.isFinite(v)?(v<0?'−':'')+'$'+n(Math.abs(v)):'—',color=(v,fn=usd)=>'<span class="'+(v>0?'g':v<0?'r':'')+'">'+fn(v)+'</span>'
+ const n=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'—',pct=v=>Number.isFinite(v)?n(v,2)+'%':'—',usd=v=>Number.isFinite(v)?(v<0?'−':'')+'$'+n(Math.abs(v)):'—',color=(v,fn=usd)=>'<span class="'+(v>0?'g':v<0?'r':'')+'">'+fn(v)+'</span>'
  let packet,source,asset,full,offset=0,selected='',matches=[],version=0
  const mapRows=(fields,rows)=>rows.map(v=>Object.fromEntries(fields.map((k,i)=>[k,v[i]])))
  const metrics='Mean WR Win Loss Frequency N Wins Losses Active Green Red Daily Net Gains LossUSD PF RR Leverage Trim Stress Stress3 ExDay ExSession DD Streak BestDay WorstDay Liq SLiq Seconds Costs MFE MAE Longs B1Net B2Net B3Net B4Net B4N B4Trim B4Stress3 VsParent OriginalNet RankScore Unpaired Missed'.split(' ')
- function reset(){version++;packet=source=asset=full=null;offset=0;selected='';matches=[];picks={};root.replaceChildren();shell.hidden=!research;shell.open=false}
+ function reset(){version++;packet=source=asset=full=null;offset=0;selected='';matches=[];picks={};root.replaceChildren();shell.open=false}
  async function show(payload,coin,notes={}){
   if(!payload){reset();return}
   if(payload===source&&asset===coin)return
@@ -655,10 +652,10 @@ function makeWXPanel(shell,root,wxChoose){
   }
   asset=coin;offset=0;selected='';shell.hidden=false
   picks=notes||{}
-  const featured=research&&packet.items.some(x=>x.Asset===asset&&picks[x.Variant])
+  const featured=packet.items.some(x=>x.Asset===asset&&picks[x.Variant])
   const firstOption=featured?'<option value="featured">Highlighted variants</option>':''
   const v=packet.counts[asset],sf=i=>v[i].toLocaleString('en-US')
-  root.innerHTML='<div class="wxL"><button id="wxSOL">SOL</button><button id="wxETH">ETH</button><small>23 Aug – 20 Dec 2026 UTC · Fixed $10 margin · USD after modeled costs</small></div>'+
+  root.innerHTML='<div class="wxL"><small>23 Aug – 20 Dec 2026 UTC · Fixed $10 margin · USD after modeled costs</small></div>'+
   '<div class="wxTiles"><div><small>Tests incl. controls</small><b>'+sf(0)+'</b><small>'+sf(1)+' with trades</small></div><div><small>Higher net than parent</small><b>'+sf(3)+'</b><small>Before screening</small></div><div><small>100+ trades</small><b>'+sf(6)+'</b><small>With 40% mean net · 0</small></div><div><small>Independently validated</small><b>0 / 10</b><small>Paper evidence pending</small></div></div>'+
   '<p class="wxHelp">Research only. Returns use all completed wins and losses. None passed the full test. '+(asset==='ETH'?'15 hourly liquidation files missing. No qualifying trigger on Dec 21.':'The Dec 21 futures archive was unavailable. The prior SOL fee schedule is modeled.')+'</p>'+
   '<div class="wxL"><label>Results<select id="wxMode">'+firstOption+'<option value="top">10 research candidates</option><option value="v">Validated top 10</option><option value="100">100+ trades · resilient</option><option value="f">Selected on first 90 days</option><option value="c">Benchmarks</option><option value="all">All loaded rows</option></select></label><label>Search ID or condition<input id="wxFind" placeholder="Rule, parent, venue"></label><label>Rank by<select id="wxOrder"><option value="RankScore">Overall</option><option value="Mean">Mean net %</option><option value="Net">Total net</option><option value="Stress3">Stressed less three</option><option value="WR">Win rate</option><option value="B4Trim">Last 30d less three</option><option value="N">Trade count</option></select></label><button id="wxClear">Reset</button></div>'+
@@ -666,14 +663,6 @@ function makeWXPanel(shell,root,wxChoose){
   '<p id="wxLabel"></p><div class="wxBox" id="wxBox"></div><div class="wxL"><button id="wxPrev">Previous</button><button id="wxNext">Next</button><button id="wxCSV">Export current page</button></div><div class="wxD" id="wxDetail"></div>'+
   '<details><summary>Experiment progress and validation</summary><p>Phase 1 · '+sf(0)+' / '+sf(0)+' rows complete. '+sf(2)+' profitable, '+(v[1]-v[2]).toLocaleString()+' flat or negative and '+sf(4)+' inactive. No remaining runs in this batch. Further validation is open. CPU and memory telemetry for this separate replay were unavailable.</p><p>'+sf(7)+' selections were locked by day 90. Over the next 30 days, '+sf(8)+' survived deleting their three best wins and '+sf(9)+' survived that test with increased costs. Parent selection already used these dates. No independently validated live paper results are available for the new versions.</p><p>Ranking rewards positive net after removing three wins, activity, profitable 30-day blocks and a conservative daily profit estimate. It penalizes drawdowns. Research lists require 30 or more trades, positive base and stress profit after the three largest wins, and zero modeled liquidations. Related configurations overlap.</p><p>ETH spot and SOL perpetual observations approximate venue prices. JLP, Beta, Classic and Double or Nothing have separate modeled costs. Market depth uses Binance futures bands. Exact Jupiter fills and queue position are unknown. Subsecond charts use observed aggregate trades. A loaded condition can reflect a parent’s entry filter or a new rule. “Inactive” means a condition did not hold, including flat bars. For rule definitions see the evidence notes.</p></details>'+
   '<details><summary>Load the complete test history</summary><p>Initially shows audited rows. Extract All-tests.csv.gz from the evidence ZIP and select it here to filter every test. Data remains in this browser tab. Large files can take several seconds to index.</p><input type="file" accept=".gz" id="wxLoad"><p id="wxMessage"></p></details>'
-  if(research){
-   el('ETH').remove()
-   el('SOL').remove()
-  }else for(const a of ['SOL','ETH']){
-   el(a).classList.toggle('on',a===asset)
-   el(a).setAttribute('aria-pressed',String(a===asset))
-   el(a).onclick=()=>{if(a!==asset)wxChoose(a)}
-  }
   root.querySelectorAll('input[type=number],#wxFind,select').forEach(e=>e.oninput=()=>{offset=0;selected='';render()})
   el('Clear').onclick=()=>{root.querySelectorAll('input:not([type=file])').forEach(x=>x.value='');root.querySelectorAll('select').forEach(x=>x.selectedIndex=0);offset=0;selected='';render()}
   el('Prev').onclick=()=>{offset=Math.max(0,offset-12);render()};el('Next').onclick=()=>{offset+=12;render()}
@@ -748,7 +737,7 @@ function makeWXPanel(shell,root,wxChoose){
    chart='<small>Closed profit over 120 calendar days · '+usd(m)+' to '+usd(b)+'</small><svg viewBox="0 0 810 132" role="img" aria-label="Cumulative daily USD after costs"><path d="M6 '+Y(0)+' H804" stroke="#55717c"/><polyline points="'+y.map((z,i)=>(6+6.65*i)+','+Y(z)).join(' ')+'" stroke="#6ce4c1" stroke-width="2.8" fill="none"/></svg>'
   }
   box.innerHTML='<h3>'+txt(x.Asset+' · '+x.Seed+' · '+x.Variant)+' <small>WX1 · '+txt(x.Status)+'</small></h3><p>Parent '+txt(x.Parent)+' · '+txt(packet.rules[x.Parent])+'<br>Tested '+txt(x.Change)+' · '+txt(x.Direction)+' · '+txt(x.Venue)+'</p>'+insight+chart+
-  '<div class="wxStats">'+[...(research?[['Parent net',usd(x.Net-x.VsParent)],['Variant net',usd(x.Net)],['Net per trade',usd(x.N?x.Net/x.N:null)],['Daily net',usd(x.Daily)],['Win rate',pct(x.WR)],['Mean winner',pct(x.Win)],['Mean loser',pct(x.Loss)],['Active days',x.Active]]:[]),['Vs parent',usd(x.VsParent)],['Upstream net',usd(x.OriginalNet)],['Margin mean',pct(x.Mean)],['Net / $1,000',pct(x.Net/10)],['Wins / losses',x.Wins+' / '+x.Losses],['Positive / negative days',x.Green+' / '+x.Red],['Best day',usd(x.BestDay)],['Worst day',usd(x.WorstDay)],['Trades per day',n(x.Frequency)],['Profit factor',n(x.PF)],['Reward / risk',n(x.RR)],['Positive closes',usd(x.Gains)],['Negative closes',usd(-x.LossUSD)],['Explicit costs',usd(x.Costs)],['Less three wins',usd(x.Trim)],['Higher costs',usd(x.Stress)],['Stress less three',usd(x.Stress3)],['Less best day',usd(x.ExDay)],['Less best session',usd(x.ExSession)],['Liquidations / stress',x.Liq+' / '+x.SLiq],['Loss streak',x.Streak],['Mean hold',n(x.Seconds/60,1)+' min'],['Mean MFE',usd(x.MFE)],['Mean MAE',usd(x.MAE)],['Last 30d closes',x.B4N],['Last 30d net',usd(x.B4Net)],['Last 30d less three',usd(x.B4Trim)],['Last 30d stress less 3',usd(x.B4Stress3)],['Independent paper','Pending'],['Unpaired stress rows',x.Unpaired],['Skipped / overlap',x.Missed]].map(([k,v])=>'<div><small>'+k+'</small><b>'+txt(v)+'</b></div>').join('')+'</div>'+
+  '<div class="wxStats">'+[['Parent net',usd(x.Net-x.VsParent)],['Variant net',usd(x.Net)],['Net per trade',usd(x.N?x.Net/x.N:null)],['Daily net',usd(x.Daily)],['Win rate',pct(x.WR)],['Mean winner',pct(x.Win)],['Mean loser',pct(x.Loss)],['Active days',x.Active],['Vs parent',usd(x.VsParent)],['Upstream net',usd(x.OriginalNet)],['Margin mean',pct(x.Mean)],['Net / $1,000',pct(x.Net/10)],['Wins / losses',x.Wins+' / '+x.Losses],['Positive / negative days',x.Green+' / '+x.Red],['Best day',usd(x.BestDay)],['Worst day',usd(x.WorstDay)],['Trades per day',n(x.Frequency)],['Profit factor',n(x.PF)],['Reward / risk',n(x.RR)],['Positive closes',usd(x.Gains)],['Negative closes',usd(-x.LossUSD)],['Explicit costs',usd(x.Costs)],['Less three wins',usd(x.Trim)],['Higher costs',usd(x.Stress)],['Stress less three',usd(x.Stress3)],['Less best day',usd(x.ExDay)],['Less best session',usd(x.ExSession)],['Liquidations / stress',x.Liq+' / '+x.SLiq],['Loss streak',x.Streak],['Mean hold',n(x.Seconds/60,1)+' min'],['Mean MFE',usd(x.MFE)],['Mean MAE',usd(x.MAE)],['Last 30d closes',x.B4N],['Last 30d net',usd(x.B4Net)],['Last 30d less three',usd(x.B4Trim)],['Last 30d stress less 3',usd(x.B4Stress3)],['Independent paper','Pending'],['Unpaired stress rows',x.Unpaired],['Skipped / overlap',x.Missed]].map(([k,v])=>'<div><small>'+k+'</small><b>'+txt(v)+'</b></div>').join('')+'</div>'+
   '<p>30-day blocks · '+[x.B1Net,x.B2Net,x.B3Net,x.B4Net].map(usd).join(' / ')+'<br>'+(x.WF90?'Chosen before the last 30-day check.':'Exploratory full-sample result.')+(x.Lo!=null?' Estimated 95% mean range '+pct(x.Lo)+' to '+pct(x.Hi)+'. These estimates exclude selection bias.':'')+'</p>'
  }
  return {show,reset}
@@ -756,9 +745,6 @@ function makeWXPanel(shell,root,wxChoose){
 
 // Rankings are snapshots held in the signed-in study, separate from the rolling archive.
 ;(()=>{
- const wxPanel=makeWXPanel($('wx'),$('wxBody'),wxChoose)
- let wxPacket=null
- function wxChoose(a){coin=a;render()}
  const board=$('btRank'), lab=$('btLab'), status=$('btStatus'), results=$('btResults')
  const money=n=>n==null?'—':(n<0?'−':'')+'$'+Math.abs(n).toFixed(2)
  const pct=n=>n==null?'—':(n<0?'−':'')+Math.abs(n).toFixed(2)+'%'
@@ -832,7 +818,6 @@ function makeWXPanel(shell,root,wxChoose){
     '<p>EMA compares 9 and 21 bars. RSI uses 14 bars and a midpoint of 50 unless marked extreme. MACD uses the 12/26/9 histogram. TSI uses 25 and 13 bars against '+(sol?'zero':'its 7-bar signal')+'. Opposed means the indicator points against the original trade. The setup code below each ID distinguishes variants.</p>'+
     '<p>These historical snapshots are separate from live paper accounts and the synced replay. Positions use fixed $10 margin. Results share signals and were selected with hindsight. No configuration proved a $4 average per trade at daily frequency. Sorting changes order within the list, preserving the original rank.</p>'
   results.hidden=false
-  wxPanel.show(wxPacket,coin)
  }
  async function refresh(){
   const ticket=++generation
@@ -843,7 +828,7 @@ function makeWXPanel(shell,root,wxChoose){
    if(ticket!==generation)return
    const b=r?.report?.strategyBoard
    if(!b?.SOL?.lists?.net?.length||!b?.ETH?.lists?.net?.length)throw Error()
-   wxPacket=r.report?.winnerResearchWX1;dataset=b;status.textContent='';render()
+   dataset=b;status.textContent='';render()
   }catch{
    if(ticket!==generation)return
    dataset=null;results.hidden=true
@@ -854,7 +839,7 @@ function makeWXPanel(shell,root,wxChoose){
  function change(on){
   lab.hidden=on;board.hidden=!on
   for(const [id,v] of [['btReplay',!on],['btLeaders',on]]){$(id).classList.toggle('active',v);$(id).setAttribute('aria-pressed',String(v))}
-  if(!on){wxPanel.reset();wxPacket=null;generation++;dataset=null;list=[];results.hidden=true;$('btRows').replaceChildren();return}
+  if(!on){generation++;dataset=null;list=[];results.hidden=true;$('btRows').replaceChildren();return}
   if(!host?.study){status.innerHTML='<a href="../?backtest=open">Open the signed-in HQ</a> to view private strategy rankings.';return}
   refresh()
  }

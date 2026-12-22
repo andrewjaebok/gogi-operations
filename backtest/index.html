@@ -156,13 +156,64 @@
 #rsWX input,#rsWX select{min-width:0;max-width:100%;height:auto}
 #rsWX .wxL>*{max-width:100%}
 @media(max-width:490px){#rs #rsWX{padding:0 10px}#rsWX .wxTiles b{font-size:18px}#rsWX .wxTiles div{min-width:0}#rsWX .wxStats{grid-template-columns:repeat(2,minmax(0,1fr))}#rsWX .wxL label{flex:1 1 116px}#rsWX .wxL input,#rsWX .wxL select{width:100%}#rsWX .wxD h3{overflow-wrap:anywhere}}
+
+#rs #phStudy{background:#0e171e;border-color:#354957;margin:0 0 13px;padding:0 17px;color:#e6edf4;font-size:14px}
+#rs #phStudy>summary{position:relative;padding:15px 26px 15px 0;line-height:1.5;font-size:15px;color:var(--rsC)}
+#phTitle{font-weight:400;font-size:13px;margin-left:12px;color:#b9c9d5}
+#phStudy>summary:after{content:'＋';position:absolute;right:0;top:14px}
+#phStudy[open]>summary:after{content:'−'}
+#phStudy .phTop{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+#phStudy .phTop span{font-weight:600;color:#efc18e;background:#35291f;padding:5px 10px;border-radius:7px;font-size:12px}
+#phStudy .phTools{display:grid;grid-template-columns:1.2fr 1.3fr 1fr auto;gap:10px;align-items:end;margin:0 0 12px}
+#phStudy button{border:1px solid #385064;background:#162733;color:#deedf6;padding:9px 12px;min-height:40px;font-size:13px;border-radius:8px;cursor:pointer}
+#phStudy button:disabled{opacity:.5;cursor:default}
+#phStudy .phList{margin:6px 0 14px}
+#phStudy .phList details{background:transparent;border:0;border-top:1px solid var(--rsLine);margin:0;border-radius:0}
+#phStudy .phList details[open]{background:#15232d;border-radius:9px}
+#phStudy .phList .rsLine{padding:12px 8px;grid-template-columns:minmax(0,2.6fr) repeat(5,minmax(0,1fr))}
+#phStudy .phList .rsLine>div{min-width:0;overflow-wrap:anywhere}
+#phStudy .phList .rsLine>div:first-child b:after{content:' ＋';font-size:12px}
+#phStudy .phList details[open]>.rsLine>div:first-child b:after{content:' −'}
+#phStudy .phList .rsLine small{font-weight:400}
+#phStudy .phList .phBadge{font-size:11px;font-weight:600;color:var(--rsC)}
+#phStudy .phList .phWarn{color:#efc18e}
+#phStudy .phPos{color:#81e4c3}
+#phStudy .phNeg{color:#ffaba0}
+#phStudy .rsBody{overflow-wrap:anywhere}
+#phStudy .rsBody p{margin:4px 0 10px}
+#phStudy .phNote{border-left:3px solid var(--rsC);background:#182630;border-radius:0 8px 8px 0;padding:10px 14px}
+#phStudy .phNote strong{color:#ecf3f7}
+#phStudy .phInfo{margin:0 0 15px}
+#phStudy .phInfo p{padding:0 15px}
+#phStudy .phInfo summary:before{content:'+ ';color:var(--rsC)}
+#phStudy .phInfo[open] summary:before{content:'− '}
+#phStudy [role=status]:not(:empty){padding:0 0 13px}
+@media(max-width:820px){
+ #phTitle{display:block;margin:3px 0 0}
+ #phStudy .phTools{grid-template-columns:1fr 1fr}
+ #phStudy .phList .rsLine{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #phStudy .phList .rsLine>div:last-child{grid-column:span 1}
+}
+@media(max-width:540px){
+ #rs #phStudy{padding:0 10px}
+ #phStudy .phTools label:nth-child(-n+2){grid-column:1/-1}
+ #phStudy .phTools{grid-template-columns:1fr auto;gap:8px}
+ #phStudy .phTools select,#phStudy .phTools input{font-size:16px}
+ #phStudy .phList .rsLine{gap:8px 5px;padding:12px 5px}
+ #phStudy .phTop h3{font-size:16px}
+}
 </style>
 <main>
 <header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.3</small></header>
 <div class="row btHead"><h1>Backtest HQ</h1>
 <nav class="btSeg" aria-label="Workspace view"><button id="btReplay" class="active" aria-pressed="true">Replay lab</button><button id="btLeaders" aria-pressed="false">Top strategies</button><button id="rsOpen" aria-pressed="false">Research</button></nav></div><section id="rs" hidden aria-label="Strategy research">
- <div class="row rsTitle"><div><h2 id="rsHeading">Strategy research</h2><small>Aug 23 – Dec 20, 2026 UTC · 120 days · Historical studies</small></div>
+ <div class="row rsTitle"><div><h2 id="rsHeading">Strategy research</h2><small>120-day historical studies · UTC dates shown for each study</small></div>
  <div class="btSeg" role="group" aria-label="Research market"><button data-market="SOL" aria-pressed="true">SOL</button><button data-market="ETH" aria-pressed="false">ETH</button></div></div>
+ <details id="phStudy">
+  <summary><strong>Phantom · Winner validation</strong><span id="phTitle">120-day comparisons and small-sample checks</span></summary>
+  <div id="phStatus" role="status"></div>
+  <div id="phPanel"></div>
+ </details>
  <details id="pTwo">
  <summary><strong>Phase 2 · Strategy optimization</strong><span id="pTwoCaption">Historical replays · 40% net target</span></summary>
  <div id="pTwoLive" role="status"></div>
@@ -173,7 +224,7 @@
   <summary><span>Winner research · WX1</span><small id="rsWXCaption">Compare selected variants with their original setups</small></summary>
   <div id="rsWXNotice" role="status"></div><div id="rsWXBody"></div>
  </details>
- <h3 style="margin:20px 0 6px">Phase 1 · Original study</h3><small>70 setups · $10 per position</small><div id="rsNote" role="status"></div>
+ <h3 style="margin:20px 0 6px">Phase 1 · Original study</h3><small>Aug 23 – Dec 20, 2026 UTC · 70 setups · $10 per position</small><div id="rsNote" role="status"></div>
  <div id="rsShell" hidden>
  <div id="rsSummary"></div>
  <div id="rsProgress"></div>
@@ -862,6 +913,134 @@ function makeWXPanel(shell,root){
 ;(()=>{
  const rs=$('rs'),tab=$('rsOpen'),shell=$('rsShell'),note=$('rsNote'),rows=$('rsResults')
  let k='SOL',ticket=0,data=null,all=[],filtered=[],page=0
+function phantomPanel(){
+ const box=$('phStudy'),body=$('phPanel'),status=$('phStatus'),caption=$('phTitle'),release='phantom-1221'
+ let asset='SOL',epoch=0,busy=false
+ function reset(){epoch++;busy=false;body.replaceChildren();status.replaceChildren()}
+ function market(m){
+  reset();asset=m;caption.textContent=m+' · 120-day results, early signals and final checks'
+  if(box.open)load()
+ }
+ function draw(d){
+  const rows=d.rows,A=d.asset,lev=v=>v?v+'×':'Dynamic',number=v=>Number.isFinite(v)?v.toFixed(2):'—'
+  const tint=(v,f=pct)=>'<span class="'+(v>0?'phPos':v<0?'phNeg':'')+'">'+f(v)+'</span>'
+  const title=r=>r.parent+' · '+lev(r.L),isOriginal=r=>r.kind==='Original'
+  const early=r=>r.kind==='Small sample',later=r=>early(r)||r.kind==='Duration'
+  const eligible=r=>!isOriginal(r)&&!r.diagnostic
+  const testLabel=r=>r.testN?tint(r.testAvg):'No trades'
+  const group=[
+   ['focus','Highlights',r=>!!r.feature,'Selected for sample size, improvement, or an unusually high early return. Open a row for the original comparison, costs and reasons it fell short.'],
+   ['improve','Higher mean · 100+ trades',r=>eligible(r)&&r.trades>=100&&r.delta>0,'Full-window mean above the parent benchmark. An improvement can still lose money. Diagnostic leverage is excluded.'],
+   ['main','100+ trades',r=>eligible(r)&&r.trades>=100,'At least 100 completed trades over the full period. Original settings and diagnostic leverage have separate views.'],
+   ['small','40%+ early · small samples',early,'These variants averaged 40% or more over 10–99 development trades. Each row shows the full 120-day outcome. These follow-up checks used previously reviewed history.'],
+   ['clean','30+ trades · no liquidation',r=>!isOriginal(r)&&r.trades>=30&&r.liq===0,'Zero modeled base liquidations with at least 30 closes. The extra-cost scenario can differ.'],
+   ['fixed','Selected before final 30 days',r=>['Filter','Classic','Locked'].includes(r.kind),'These rules were selected on the first 90 days. A missing final sample means there were no qualifying trades. The earlier strategy research had already seen this history.'],
+   ['end','Positive final 30 days',r=>!isOriginal(r)&&r.testN>0&&r.testAvg>0,'The last 30 days were profitable. Check the number of trades and the sensitivity to higher costs before interpreting the return.'],
+   ['diagnostic','Diagnostic leverage',r=>!!r.diagnostic,'These settings fall outside the modeled 500×–1,000× product increments. They are retained for historical comparison only.'],
+   ['base','Untouched benchmarks',isOriginal,'Original simulation results. Parent accounts can stop generating signals before the end of the period.'],
+   ['valid','Independently validated top 10',()=>false,'No row reached the 40% mean target over the full window with 100 trades. Independent paper evidence is also required.'],
+   ['all','All selected results',()=>true,'The selected benchmarks, one filtered rule and one Classic check per parent, the strongest fixed locked result and the follow-up checks. Shared signals can repeat across rows.']
+  ]
+  body.innerHTML='<div class="phTop"><h3>'+esc(A)+' · '+rows.length+' selected results</h3><span>Historical only · 0 validated</span></div>'+
+   '<p>'+esc(d.start)+' – '+esc(d.end)+' UTC · $'+d.margin+' margin per trade · '+Number(d.tests).toLocaleString('en-US')+' individual tests screened. Mean net includes all winning and losing trades after modeled costs.</p>'+
+   '<div class="phTools"><label>Category<select id="phView">'+group.map(([key,label,test])=>'<option value="'+key+'">'+esc(label)+' ('+rows.filter(test).length+')</option>').join('')+'</select></label>'+
+   '<label>Find a setup<input type="search" id="phFind" placeholder="Strategy, ID, leverage, RSI…" autocomplete="off"></label>'+
+   '<label>Order by<select id="phSort"><option value="pick">Study order</option><option value="avgNet">Mean net</option><option value="delta">Improvement</option><option value="testAvg">Final mean</option><option value="winRate">Win rate</option><option value="no3">Net ex top 3</option><option value="trades">Trade count</option><option value="ddUSD">Lowest drawdown</option></select></label>'+
+   '<button id="phCSV" type="button">Export CSV ↓</button></div>'+
+   '<p class="phNote" id="phTip"></p><small id="phCount" aria-live="polite"></small><div class="phList" id="phRows"></div>'+
+   '<details class="phInfo"><summary>Selection, overlap and execution limits</summary>'+
+   '<p>Each asset keeps its own window and fixed margin. The selected rows come from the Phantom study. The mean is the average percentage return on position margin. The original comparison uses the same leverage if available, otherwise the nearest available original. Changes in execution or leverage can affect the difference.</p>'+
+   '<p>For both markets the development sample uses days 1–90. The last 30 days are a retrospective check. Split results exclude trades near the boundary to prevent overlap. Filter and fixed execution checks were chosen on the first 90 days. Early 40% and duration follow-ups were reviewed later using the same rules. They are separate from the initial selection.</p>'+
+   '<p>New execution checks use observed Binance spot trades, estimated spread and slippage, product fees and a network allowance. The stress comparison adds one basis point per side, except for SOL 8.2 benchmarks and their filters, which add one cent to the adverse exit price. Missing stress results are shown as dashes. Historical routing, full depth and exact Jupiter fills remain unverified.</p>'+
+   '<p>Equivalent trade paths can appear in related strategies. The ETH hourly RSI follow-up combines two identical paths into one row. The SOL Reclaim Classic checks at 500× share fills. Never add the dollar results across settings. A dash means unavailable or undefined.</p></details>'
+  const view=$('phView'),find=$('phFind'),order=$('phSort'),area=$('phRows'),save=$('phCSV')
+  let current=[]
+  function reasons(r){
+   const flags=[]
+   if(r.avgNet<40)flags.push('mean below 40%')
+   if(r.trades<100)flags.push('under 100 trades')
+   if(r.winRate<70)flags.push('win rate below 70%')
+   if(r.RR==null||r.RR<2)flags.push('payoff below 2× or unmeasured')
+   if(r.PF==null||r.PF<2)flags.push('profit factor below 2 or unmeasured')
+   if(r.liq)flags.push('liquidations')
+   if(r.no3<=0)flags.push('nonpositive without three best wins')
+   if(!r.testN)flags.push('no final sample')
+   else if(r.testAvg<=0)flags.push('nonpositive final period')
+   if(r.cost1!=null&&r.cost1<=0)flags.push('nonpositive stress mean')
+   return flags.join(' · ')
+  }
+  function details(r){
+   const unit=r.cent?'1¢ adverse exit':'+1 bp per side'
+   return '<small class="rsTag">'+esc(r.id)+' · '+esc(r.kind)+(r.alias?' · Same fills as '+esc(r.alias):'')+'</small>'+
+    '<p>'+esc(r.description)+'</p>'+
+    (isOriginal(r)?'':'<p>Original '+esc(r.parent)+' at '+lev(r.baseL)+' averaged '+pct(r.baseMean)+' over '+r.baseN+' trades ('+money(r.baseUSD)+'). The change was '+tint(r.delta,x=>number(x)+' percentage points')+'.</p>')+
+    '<div class="rsGrid">'+metric('First 90 days',tint(r.devAvg))+metric('Early trades',r.devN??'—')+metric('Final 30 days',testLabel(r))+metric('Final trades',r.testN)+
+     metric('Mean win',pct(r.avgWin))+metric('Mean loss',pct(r.avgLoss))+metric('Payoff ratio',number(r.RR))+metric('Profit factor',number(r.PF))+
+     metric('Active days',r.activeDays)+metric('Green / red days',r.upDays+' / '+r.downDays)+metric('Trades per day',number(r.trades/120))+metric('Max drawdown',money(r.ddUSD))+
+     metric('Net ex top 3',tint(r.no3,money))+metric('Net ex best day',tint(r.noDay,money))+metric(unit,tint(r.cost1))+metric('Stress ex top 3',tint(r.stressNo3,money))+
+     (r.devWin!=null?metric('Early win rate',pct(r.devWin))+metric('Early liquidations',r.devLiq)+metric('Early net ex top 3',money(r.devNo3))+metric('Stress liquidations',r.stressLiq):'')+'</div>'+
+    '<small class="phWarn">'+esc(reasons(r))+'</small>'+
+    '<p>'+(later(r)?'Retrospective follow-up. ':isOriginal(r)?'Original historical comparison. ':'Selected from the first 90 days. ')+(r.diagnostic?'Diagnostic leverage only. ':'')+'Independent paper validation unavailable.</p>'
+  }
+  function render(){
+   const [id,,test,help]=group.find(g=>g[0]===view.value),q=find.value.trim().toLowerCase().split(/\s+/)
+   $('phTip').textContent=help
+   current=rows.filter(r=>test(r)&&q.every(w=>[r.parent,r.id,r.alias,r.feature,r.kind,lev(r.L),r.condition,r.description].join(' ').toLowerCase().includes(w)))
+   const key=order.value==='pick'?(id==='focus'?'priority':id==='improve'?'delta':id==='end'?'testAvg':id==='small'?'devAvg':'avgNet'):order.value
+   const sign=['priority','ddUSD'].includes(key)?1:-1
+   current.sort((a,b)=>a[key]==null?(b[key]==null?0:1):b[key]==null?-1:(a[key]-b[key])*sign||b.trades-a.trades)
+   $('phCount').textContent=current.length+' of '+rows.length+' results · 120-day figures unless marked early or final'
+   save.disabled=!current.length
+   area.replaceChildren()
+   if(!current.length){area.textContent=id==='valid'?'No independently validated strategies.':'No matches for this category and search.';return}
+   for(const r of current){
+    const line=document.createElement('details')
+    const note=(r.feature&&id==='focus'?r.feature:r.kind)+(r.diagnostic?' · Diagnostic':'')
+    line.innerHTML='<summary class="rsLine"><div><span class="phBadge">'+esc(note)+'</span><b>'+esc(title(r))+'</b><small>'+esc(r.condition)+'</small></div>'+
+     metric('Mean net',tint(r.avgNet))+metric('Win rate',pct(r.winRate))+metric('Trades',r.trades)+metric('Liquidations',r.liq)+metric('Total net',tint(r.netUSD,money))+'</summary><div class="rsBody"></div>'
+    const noteEl=line.querySelector('small')
+    if(later(r))noteEl.textContent+=' · Early '+pct(r.devAvg)+' on '+r.devN+' trades'
+    else if(r.feature&&id==='focus')noteEl.textContent+=' · '+(r.testN?'Final '+pct(r.testAvg):'No final trades')
+    line.ontoggle=()=>{if(line.open&&!line.lastChild.hasChildNodes())line.lastChild.innerHTML=details(r)}
+    area.append(line)
+   }
+  }
+  view.onchange=()=>{order.value='pick';find.value='';render()}
+  order.onchange=render;find.oninput=render
+  save.onclick=()=>{
+   const keys=Array.from(new Set(current.flatMap(r=>Object.keys(r))))
+   const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"'
+   const lines=[['asset','startUTC','endUTC','marginUSD',...keys,'limitations'],...current.map(r=>[A,d.start,d.end,d.margin,...keys.map(k=>r[k]),reasons(r)])]
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([lines.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+   a.download=A+'-phantom-'+view.value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+  }
+  render()
+ }
+ async function load(){
+  if(!box.open||rs.hidden||busy||body.hasChildNodes())return
+  const token=++epoch,m=asset,alive=()=>token===epoch&&box.open&&!rs.hidden
+  busy=true;status.textContent='Loading private '+m+' comparisons…'
+  try{
+   const packet=await host.research(m,release)
+   if(!alive())return
+   if(!packet?.data||packet.release!==release)throw Error('Missing release')
+   const bytes=Uint8Array.from(atob(packet.data),x=>x.charCodeAt(0))
+   const result=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+   if(!alive())return
+   if(result.release!==release||result.asset!==m||!result.rows?.length)throw Error('Invalid research data')
+   draw(result);status.textContent=''
+  }catch{
+   if(!alive())return
+   body.replaceChildren();status.innerHTML='Private comparisons unavailable. Check your HQ session or refresh the workspace. <button type="button">Retry</button>'
+   status.querySelector('button').onclick=load
+  }finally{if(epoch===token)busy=false}
+ }
+ box.ontoggle=()=>box.open?load():reset()
+ return {market,reset}
+}
+const phantom=phantomPanel()
+
 function phaseTwo(){
  const box=$('pTwo'),body=$('pTwoPanel'),notice=$('pTwoLive'),caption=$('pTwoCaption')
  let active='SOL',stamp=0,cleanup=()=>{}
@@ -1096,6 +1275,7 @@ function phaseTwo(){
  }
  function leave(){
   if(rs.hidden)return
+  phantom.reset()
   addStudy.reset()
   wxSeq++;wxStudy=null;winners.reset();wxNote.replaceChildren()
   clear();rs.hidden=true;tab.classList.remove('active');tab.setAttribute('aria-pressed','false')
@@ -1109,6 +1289,7 @@ function phaseTwo(){
  }
  async function load(assetName){
    clear();k=assetName;const token=ticket
+   phantom.market(k)
    addStudy.market(k)
    caption()
    if(wx.open)loadWinners()
@@ -1219,6 +1400,7 @@ function phaseTwo(){
  $('rsPrev').onclick=()=>{page--;render();$('rsTotal').scrollIntoView({block:'center'})}
  $('rsView').onchange=()=>{$('rsSort').value=$('rsView').value==='watch'?'N':'Score';filter()};$('rsSort').onchange=filter;$('rsFind').oninput=filter;$('rsReset').onclick=reset
  rs.querySelectorAll('[data-market]').forEach(el=>el.onclick=()=>{if(el.dataset.market!==k)load(el.dataset.market)})
+ if(host&&new URLSearchParams(location.search).get('phase')==='phantom'){tab.click();$('phStudy').open=true}
  if(host&&new URLSearchParams(location.search).get('phase')==='p2'){tab.click();$('pTwo').open=true}
 })()
 </script></html>

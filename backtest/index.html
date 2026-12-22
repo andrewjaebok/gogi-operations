@@ -36,11 +36,60 @@
 #btRows .btCondition small{font-weight:410}
 .btName>span:last-child{min-width:0;flex:1}.btID{display:inline-flex;align-items:center;white-space:nowrap}
 @media(max-width:370px){.btName{gap:2px}.btRankNo{font-size:11px;min-width:14px}.btID{font-size:12px}.btID:after{margin-left:3px}.btMetrics span{font-size:10px}.btTools select{font-size:12px}}
+#rs[hidden],#rs [hidden]{display:none!important}
+#rs{--rsC:#80e5c5;--rsLine:#2c3a46;--rsMuted:#a9bbc9;border-top:1px solid var(--rsLine);margin-top:16px;font-variant-numeric:tabular-nums}
+#rs.eth{--rsC:#b6c1ff}#rs .btSeg button.active{background:var(--rsC);color:#101921}#rs .btSeg button{min-width:84px}
+#rs h2{margin:0 0 4px;font-size:24px}#rs h3{font-size:18px;margin:0}#rs small,#rs label{font-size:12px;color:var(--rsMuted);line-height:1.5}#rs small{display:block}#rs .rsTitle{padding:18px 0}
+#rs :is(input,select,button,summary):focus-visible{outline:2px solid var(--rsC);outline-offset:2px}
+#rsNote:not(:empty),#rs .rsBlank{border-radius:12px;padding:22px;background:#15222c}
+#rsSummary,.rsGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}#rsSummary>div{padding:15px;background:#131e27;border:1px solid var(--rsLine);border-radius:12px}
+#rsSummary b{display:block;font-size:24px;margin:5px 0}#rsSummary span{color:var(--rsC);font-size:12px;overflow-wrap:anywhere}
+#rsProgress{padding:14px 0 21px;font-size:13px;color:#c0ced9;line-height:1.6}#rs .rsBar{padding:17px 0 12px;border-top:1px solid var(--rsLine)}.rsSearch,#rsFields{display:grid;grid-template-columns:1.2fr 1fr .9fr auto;gap:10px;align-items:end}
+#rsFields{grid-template-columns:repeat(4,minmax(0,1fr));padding:14px 0 0}
+#rs label{display:block;min-width:0}#rs select,#rs input{width:100%;min-width:0;box-sizing:border-box;margin-top:4px;font-size:13px;padding:9px;height:40px}
+#rsReset{height:40px}#rs .rsCount button{padding:5px 13px}#rs .rsCount{margin:12px 0}
+#rs details{border:1px solid var(--rsLine);border-radius:11px;background:#111b23;margin:8px 0;padding:0;overflow:hidden}
+#rs summary{cursor:pointer;list-style:none;color:#dae6ef;padding:13px;font-weight:600;font-size:13px}
+#rs summary::-webkit-details-marker{display:none}#rsFilters,.rsInfo{background:transparent!important}#rsFilters[open],.rsInfo[open]{padding:0 14px 14px!important}
+#rsFilters[open] summary,.rsInfo[open] summary{padding:14px 0 4px}
+#rsFilters summary:before,.rsInfo summary:before{content:'+ ';color:var(--rsC)}#rs details[open]>summary:before{content:none}
+#rs .rsLine{display:grid;grid-template-columns:minmax(0,2.6fr) repeat(5,minmax(0,1fr));align-items:center;gap:10px}
+.rsLine b{display:block;font-size:15px;margin:3px 0}.rsLine>div:first-child{overflow-wrap:anywhere}.rsLine>div:first-child b{color:var(--rsC)}.rsLine>div:first-child b:after{content:' ›';color:#aebfcd}
+#rs .rsLine:hover,#rs details[open]>.rsLine{background:#1b2a37}
+#rs .rsLine small{font-weight:400;font-size:11px}.rsBody{border-top:1px solid var(--rsLine);padding:14px;background:#0d151d}.rsGrid{gap:12px;padding:12px 0;font-size:14px}.rsGrid div{overflow-wrap:anywhere}
+#rs p,.rsMsg{font-size:13px;line-height:1.6;color:#bdceda;margin:12px 0}#rs .rsTag{color:var(--rsC);font-size:12px}
+.rsPair{display:grid;grid-template-columns:1fr 1.4fr auto;gap:9px;border-top:1px solid var(--rsLine);font-size:13px;padding:10px 0}.rsPair span:last-child{text-align:right}
+#rs .rsInfo{margin-top:16px}#rs .rsBlank{font-size:14px;line-height:1.5}
+@media(max-width:820px){#rsSummary,.rsGrid,#rsFields,.rsSearch{grid-template-columns:repeat(2,minmax(0,1fr))}#rs .rsLine{grid-template-columns:repeat(3,minmax(0,1fr))}#rs .rsLine>div:first-child{grid-column:span 3}#rs .rsLine>div:first-child b{margin-top:0}.rsLine>div:last-child{grid-column:span 2}#rsSummary b{font-size:21px}}
+@media(max-width:600px){.btHead .btSeg button{padding:9px 6px;font-size:12px}.btHead .btSeg{width:100%}#rs .btSeg{width:100%}#rsSummary>div{padding:12px 9px}#rsSummary{gap:6px}#rs .rsLine b{font-size:14px}#rs .rsTitle{gap:14px}.rsPair{grid-template-columns:1fr 1fr}.rsPair span:last-child{text-align:left;grid-column:span 2}#rs .rsBar button{font-size:12px}#rs h3{font-size:16px}}
+@media(max-width:365px){.btHead .btSeg button{font-size:11px;padding:10px 4px}#rs .rsLine{gap:7px}#rsSummary span{font-size:10.5px}}
+#rs .rsBody b{display:block;margin-top:3px}
+#rs .rsLine:before{display:none!important}
+#rsSummary>div>span{display:block}
 </style>
 <main>
 <header><a id=home href="../">← All workspaces</a><small>RECONSTRUCTION ENGINE &nbsp; / &nbsp; 1.3</small></header>
 <div class="row btHead"><h1>Backtest HQ</h1>
-<nav class="btSeg" aria-label="Workspace view"><button id="btReplay" class="active" aria-pressed="true">Replay lab</button><button id="btLeaders" aria-pressed="false">Top strategies</button></nav></div>
+<nav class="btSeg" aria-label="Workspace view"><button id="btReplay" class="active" aria-pressed="true">Replay lab</button><button id="btLeaders" aria-pressed="false">Top strategies</button><button id="rsOpen" aria-pressed="false">Research</button></nav></div><section id="rs" hidden aria-label="Strategy research">
+ <div class="row rsTitle"><div><h2 id="rsHeading">Strategy research</h2><small>Phase 1 · Aug 23 – Dec 20, 2026 UTC · 120 days · $10 per position</small></div>
+ <div class="btSeg" role="group" aria-label="Research market"><button data-market="SOL" aria-pressed="true">SOL</button><button data-market="ETH" aria-pressed="false">ETH</button></div></div>
+ <div id="rsNote" role="status"></div>
+ <div id="rsShell" hidden>
+ <div id="rsSummary"></div>
+ <div id="rsProgress"></div>
+ <div class="row rsBar"><h3>Experiment history</h3><button id="rsDownload">Export results ↓</button></div>
+ <div class="rsSearch"><label>View<select id="rsView"><option value="screen">Passed stress screen</option><option value="orig">Original setups</option><option value="close">30+ trades · no base liquidation</option><option value="all">All experiments</option><option value="live">Independently validated top 10</option></select></label>
+ <label>Search<input id="rsFind" type="search" placeholder="ID, EMA, volume, 5m…" autocomplete="off"></label>
+ <label>Rank by<select id="rsSort"><option value="Score">Consistency</option><option value="Avg">Mean net %</option><option value="Delta">Change in mean</option><option value="Net">Total net</option><option value="WR">Win rate</option><option value="Stress3">Stress ex top 3</option><option value="N">Trade count</option><option value="DD">Smallest drawdown</option></select></label>
+ <button id="rsReset">Reset</button></div>
+ <details id="rsFilters"><summary>Filters · performance, leverage and conditions</summary><div id="rsFields"></div></details>
+ <div class="row rsCount"><small id="rsTotal"></small><div><button id="rsPrev" aria-label="Previous page">←</button> <button id="rsNext" aria-label="Next page">→</button></div></div>
+ <div id="rsResults"></div>
+ <details class="rsInfo"><summary>Walk-forward results and selection rules</summary><div id="rsWalk"></div></details>
+ <details class="rsInfo"><summary>Research progress, coverage and limits</summary><div id="rsLog"></div></details>
+ </div>
+</section>
+
 <div id="btRank" hidden>
  <div class="row btIntro"><div><h2 id="btTitle">Strategy rankings</h2><small>Aug 23 – Dec 20, 2026 UTC · 120-day backtest · $10 margin</small></div>
  <div class="btSeg" role="group" aria-label="Select market"><button data-coin="SOL" aria-pressed="true" class="active">SOL</button><button data-coin="ETH" aria-pressed="false">ETH</button></div></div>
@@ -594,5 +643,141 @@ if(host){
   link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
   link.download=coin+'-strategies-'+rankMode()+'-2026-12-20.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
  }
+})()
+
+;(()=>{
+ const rs=$('rs'),tab=$('rsOpen'),shell=$('rsShell'),note=$('rsNote'),rows=$('rsResults')
+ let k='SOL',ticket=0,data=null,all=[],filtered=[],page=0
+ const money=v=>v==null?'—':(v<0?'−':'')+'$'+Math.abs(v).toFixed(2)
+ const num=(v,n=2)=>v==null?'—':v.toFixed(n)
+ const pct=v=>v==null?'—':num(v)+'%'
+ const color=(v,f=money)=>'<span class="'+(v>0?'pos':v<0?'neg':'')+'">'+f(v)+'</span>'
+ const metric=(l,v)=>'<div><small>'+esc(l)+'</small><b>'+v+'</b></div>'
+ const pair=(a,b,c)=>'<div class="rsPair"><span>'+esc(a)+'</span><span>'+esc(b)+'</span><span>'+c+'</span></div>'
+ const fields={WR:'Min win %',Avg:'Min mean net %',N:'Min trades',Days:'Min active days',L:'Min mean leverage',MaxL:'Max leverage',PF:'Min profit factor',DD:'Max drawdown ($)'}
+ const code=x=>x==='Original'?'':x
+ const txt=v=>v.toLocaleString('en-US')
+ const set=(id,val)=>$(id).textContent=val
+ const windowName=n=>({75:'Nov 6–20',90:'Nov 21 – Dec 5',105:'Dec 6–20'})[n]
+ function clear(){
+   ticket++;shell.hidden=true;data=null;all=[];filtered=[];rows.replaceChildren()
+   for(const id of ['rsWalk','rsLog','rsSummary','rsProgress','rsFields','rsTotal'])$(id).replaceChildren()
+ }
+ function leave(){
+  if(rs.hidden)return
+  clear();rs.hidden=true;tab.classList.remove('active');tab.setAttribute('aria-pressed','false')
+ }
+ for(const id of ['btReplay','btLeaders'])$(id).addEventListener('click',leave,true)
+ tab.onclick=()=>{
+   if(!rs.hidden)return
+   $('btReplay').click();$('btLab').hidden=true
+   $('btReplay').classList.remove('active');$('btReplay').setAttribute('aria-pressed','false')
+   rs.hidden=false;tab.classList.add('active');tab.setAttribute('aria-pressed','true');load(k)
+ }
+ async function load(assetName){
+   clear();k=assetName;const token=ticket
+   rs.classList.toggle('eth',k==='ETH')
+   rs.querySelectorAll('[data-market]').forEach(el=>{const yes=el.dataset.market===k;el.classList.toggle('active',yes);el.setAttribute('aria-pressed',String(yes))})
+   set('rsHeading',k+' strategy research');note.textContent='Loading private research…'
+   try{
+    if(!host?.research)throw Error()
+    const info=await host.research(k)
+    if(token!==ticket)return
+    if(!info?.data||info.release!=='p1-1220')throw Error()
+    const bytes=Uint8Array.from(atob(info.data),c=>c.charCodeAt(0))
+    const z=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+    if(token!==ticket)return
+    if(z.asset!==k)throw Error()
+    data=z
+    for(const [root,[spec,desc,lines]] of Object.entries(z.codes)){
+      for(const [i,why,...values] of lines){
+       const [family,rule]=z.rules[i]
+       const id=i==='Original'?root:i.startsWith(root+'-')?i:root+'-'+code(i)
+       const r={root,seed:spec[0],id,rule,family,why,desc,spec}
+       z.names.forEach((n,j)=>r[n]=values[j])
+       r.search=[root,spec.slice(0,6).join(' '),id,rule,desc,family].join(' ').toLowerCase()
+       all.push(r)
+      }
+    }
+    if(all.length!==z.orig+z.tests)throw Error()
+    note.textContent='';showHeader();shell.hidden=false;reset()
+   }catch(e){
+    if(token!==ticket)return
+    note.innerHTML='Research unavailable. Reopen the signed-in HQ and check your connection. <button id="rsRetry">Retry</button>'
+    $('rsRetry').onclick=()=>load(k)
+   }
+ }
+ function showHeader(){
+   const a=all.filter(r=>r.Guard),best=a.slice().sort((x,y)=>y.Avg-x.Avg)[0]
+   const few=all.filter(r=>r.N>=30&&!r.Liq).sort((x,y)=>y.Avg-x.Avg)[0]
+   const card=(title,value,info)=>metric(title,value).replace('</div>','<span>'+esc(info)+'</span></div>')
+   $('rsSummary').innerHTML=card('Original setups',data.orig,txt(data.count)+' historical trades')+card('Variants tested',txt(data.tests),txt(data.empty)+' without fills')+card('Best screened mean',pct(best.Avg),best.id+' · '+best.N+' trades')+card('Independently validated','0 / 10','Paper evidence pending')
+   $('rsProgress').innerHTML='<span class="rsTag">Historical study · Phase 1 complete</span><br>Target of $4 net per $10 trade, including losses. Among setups with at least 30 closes and no base liquidation, '+esc(few.id)+' led at '+pct(few.Avg)+' over '+few.N+' trades. '+a.length+' results passed the stress screen. This screen checks resilience separately from the 40% target.'
+   $('rsWalk').innerHTML='<p>One setup per market was picked before each 15-day evaluation, with cash held when no candidate passed. Amounts show base and stressed net. Prior research had already used this market history.</p>'+data.pick.map(([n,id,count,net,s])=>pair(windowName(n),id+' · '+count+' trades',color(net)+' / '+color(s))).join('')+
+    '<p>Start with 60 days, then check the next 15. Repeat with 15 more days of history. Exclude crossing trades. Require 30 training trades, two profitable 15-day blocks, positive trimmed training profit under both costs, six check trades, positive base and stressed check results and no liquidation. Rank on the weaker of trimmed stressed training profit per day and stressed check profit per day.</p>'
+   $('rsLog').innerHTML='<p>'+txt(data.tests)+' of '+txt(data.tests)+' variants tested in this phase (100%). '+data.orig+' untouched originals. '+txt(data.distinct)+' distinct nonempty variant trade paths by timestamps, side and rounded net. '+txt(data.times)+' different parent decision times. Many variants share entries. No queued runs in this snapshot.</p>'+
+    '<p>Signals cover 120 days. New variants monitor the original opportunity stream with one position at a time. Tests use observed trades, UTC closes and earlier signals. The shortest charts use timestamped aggregate trades. A price carried between trades cannot fill an order. A plus sign means alignment for directional tests, a minus sign means opposition. Unavailable signals can skip trades.</p>'+
+    '<p>'+(k==='SOL'?'SOL perpetual proxy. Original minute marks and fills retained. New second-level variants use trade prices and prior completed minute marks, 5 bp fee and 1.5 bp slippage per side, rising to 7 and 3 bp under stress. Maintenance increases from 1% to 1.5%.':'ETH spot is an execution proxy for JLP and Beta models. JLP includes modeled borrow, fees and slippage. Beta includes funding, depth-based cost and rounding. Some rates are estimated. Historical Beta fills are hypothetical. The forced-order archive covers 2,865 of 2,880 hours.')+' Both use higher costs and extra latency for stress. Depth bands are missing on Oct 8. No exact queue, venue fill or news history. MFE and MAE use price extremes within recorded seconds and can include exit-second movement.</p>'+
+    '<p>Stress screen requires at least 120 closes, three profitable 30-day blocks, no base or stress liquidation, positive net without the best day, the best 8-hour session or the top three winners independently, and positive stress net without its top three. Consistency ranks the weaker trimmed net per day, weighted by profitable blocks and sample size, with a penalty for drawdown. Original and modified fills can differ. No prospective trading data are counted.</p>'+
+    '<p>First reason each result missed the full target</p>'+Object.entries(data.why).map(([why,n])=>pair(why,'',txt(n))).join('')
+   const families=[...new Set(all.map(r=>r.family))].sort()
+   $('rsFields').innerHTML=Object.entries(fields).map(([a,b])=>'<label>'+esc(b)+'<input type="number" step="any" inputmode="decimal" id="rsF'+a+'"></label>').join('')+
+    '<label>Test type<select id="rsFamily"><option value="">Any test</option>'+families.map(f=>'<option>'+esc(f)+'</option>').join('')+'</select></label>'+
+    '<label>Timeframe<input type="search" id="rsFrame" placeholder="e.g. 5m"></label><label>Indicator<input type="search" id="rsIndicator" placeholder="e.g. RSI"></label><label>Conditions<input type="search" id="rsCondition" placeholder="e.g. spike"></label>'
+   $('rsFields').oninput=filter
+ }
+ function reset(){
+  $('rsView').value='screen';$('rsSort').value='Score';$('rsFind').value=''
+  $('rsFields').querySelectorAll('input,select').forEach(x=>x.value='');filter()
+ }
+ function filter(){
+  const view=$('rsView').value,sort=$('rsSort').value
+  const frame=$('rsFrame').value.trim().toLowerCase()
+  const tests=['rsFind','rsIndicator','rsCondition'].map(id=>$(id).value.toLowerCase().trim()).filter(Boolean)
+  const fam=$('rsFamily').value,vals=Object.keys(fields).map(n=>[n,$('rsF'+n).value]).filter(x=>x[1]!=='')
+  filtered=all.filter(r=>{
+   if(view==='live'||(view==='orig'&&r.family!=='Original')||(view==='screen'&&!r.Guard)||(view==='close'&&(r.N<30||r.Liq)))return false
+   if(fam&&r.family!==fam)return false
+   if(frame&&!r.search.split(/[^a-z0-9]+/).includes(frame))return false
+   if(tests.some(q=>!r.search.includes(q)))return false
+   return vals.every(([n,v])=>r[n]!=null&&(['DD','MaxL'].includes(n)?r[n]<=Number(v):r[n]>=Number(v)))
+  }).sort((a,b)=>a[sort]==null?b[sort]==null?0:1:b[sort]==null?-1:sort==='DD'?a[sort]-b[sort]:b[sort]-a[sort])
+  page=0;render()
+ }
+ function expand(r){
+  const [parent,vol,fr,tool,venue,exit]=r.spec
+  const g=(l,v)=>metric(l,v),m=(l,v)=>g(l,color(v)),p=(l,v)=>g(l,pct(v))
+  const change=r.family==='Original'?'Untouched historical control.':'Variant of '+esc(r.root)+'. Mean change vs original '+num(r.Delta)+' percentage points. Net change '+money(r.NetDelta)+'. Mean change vs one-second replay '+num(r.ModelDelta)+' points.'
+  return '<p>'+esc([r.desc,'parent '+parent,vol+' volume / activity',fr,tool,venue,exit+' exit'].join(' · '))+'</p><p>'+esc(r.family+' · '+r.rule)+'. '+change+'</p><div class="rsGrid">'+
+   p('Mean winner',r.AvgWin)+p('Mean loser',r.AvgLoss)+g('Reward / risk',num(r.RR))+g('Profit factor',num(r.PF))+
+   g('Wins / losses',r.W+' / '+r.Losses)+g('Long / short',r.Long+' / '+(r.N-r.Long))+g('Trades / day',num(r.Rate))+g('Green / red days',r.Up+' / '+r.Down)+
+   m('Winners combined',r.Profit)+m('Losers combined',r.Loss)+g('Fees and carry',money(r.Fees))+g('Est. execution impact',money(r.Impact))+
+   m('Best day',r.Best)+m('Worst day',r.Worst)+g('Max drawdown',money(r.DD))+g('Loss streak',r.Streak)+
+   g('Leverage range',r.N?num(r.MinL,1)+'–'+num(r.MaxL,1)+'×':'—')+g('Mean hold',r.N?num(r.Hold,1)+'s':'—')+p('Mean MFE',r.MFE)+p('Mean MAE',r.MAE)+
+   m('Without best day',r.ExDay)+m('Without best session',r.ExSession)+m('Without top 3',r.Ex3)+m('Stress net',r.Stress)+
+   m('Stress ex top 3',r.Stress3)+g('Liquidations · base / stress',r.Liq+' / '+r.SLiq)+g('Profitable blocks',r.Blocks+' / 4')+m('Daily net',r.DayNet)+m('Mean $ per trade',r.N?r.Net/r.N:null)+g('Base margin','$10')+g('Mean leverage',r.N?num(r.L,1)+'×':'—')+p('MFE less mean net',r.Giveback)+'</div>'+
+   '<p>Approximate 95% interval for mean margin return by day '+pct(r.Lower)+' to '+pct(r.Upper)+'. Exploratory, before adjusting for the number of tests. First missed requirement · '+esc(r.why)+'. Independent holdout and live paper results pending.</p>'+
+   '<div class="rsTag">Each 30-day period, in order</div><p>'+[r.B1,r.B2,r.B3,r.B4].map(z=>color(z)).join(' · ')+'</p>'+
+   '<div class="rsTag">Walk-forward choices for '+esc(r.root)+'</div>'+data.codes[r.root][3].map(([n,pass,id,count,net,s])=>pair(windowName(n),id+' · '+count+' trades',color(net)+' / '+color(s))).join('')
+ }
+ function render(){
+  const pos=page*10,shown=filtered.slice(pos,pos+10)
+  set('rsTotal',filtered.length?(pos+1)+'–'+(pos+shown.length)+' of '+txt(filtered.length)+' results · 10 per page':'0 results')
+  $('rsPrev').disabled=!pos;$('rsNext').disabled=pos+10>=filtered.length;$('rsDownload').disabled=!filtered.length
+  if(!shown.length){rows.innerHTML='<div class="rsBlank">'+($('rsView').value==='live'?'No independently validated strategies. A new holdout and live paper validation are required before a setup can appear here.':'No matches. Adjust filters or choose All experiments.')+'</div>';return}
+  rows.innerHTML=shown.map((r,i)=>'<details><summary class="rsLine"><div><b>'+esc(r.id)+'</b><span>'+esc(r.rule)+'</span><small>'+esc(r.seed+' · '+r.family)+' · '+(r.Guard?'Stress screen passed':'Exploratory')+'</small></div>'+
+   metric('Mean net',color(r.Avg,pct))+metric('Win rate',r.N?pct(r.WR):'—')+metric('Net',color(r.Net))+metric('Trades · days',r.N+' · '+r.Days)+metric('Stress ex 3',color(r.Stress3))+
+   '</summary><div class="rsBody"></div></details>').join('')
+  rows.querySelectorAll('details').forEach((el,i)=>el.ontoggle=()=>{if(el.open&&!el.lastChild.hasChildNodes())el.lastChild.innerHTML=expand(shown[i])})
+ }
+ $('rsDownload').onclick=()=>{
+   if(!filtered.length)return
+   const csv=[['Asset','Setup','Source','Parent','Rule type','Rule','Status','Start','End','Live',...data.names],...filtered.map(r=>[k,r.id,r.root,r.seed,r.family,r.rule,r.why,'2026-08-23','2026-12-20','Pending',...data.names.map(n=>r[n])])]
+   const a=document.createElement('a');a.download=k+'-phase-1.csv';a.href=URL.createObjectURL(new Blob([csv.map(l=>l.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2500)
+ }
+ $('rsNext').onclick=()=>{page++;render();$('rsTotal').scrollIntoView({block:'center'})}
+ $('rsPrev').onclick=()=>{page--;render();$('rsTotal').scrollIntoView({block:'center'})}
+ $('rsView').onchange=filter;$('rsSort').onchange=filter;$('rsFind').oninput=filter;$('rsReset').onclick=reset
+ rs.querySelectorAll('[data-market]').forEach(el=>el.onclick=()=>{if(el.dataset.market!==k)load(el.dataset.market)})
 })()
 </script></html>

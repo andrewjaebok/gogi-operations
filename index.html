@@ -542,6 +542,12 @@ function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').
   const r=await request('/rest/v1/rpc/bt130_study','POST',{},await token())
   if(!session||session!==user||!panel.open||pick.hidden||frame!==el)throw Error('Session changed')
   return r
+ },async research(asset){
+  if(!session||pick.hidden||!panel.open)throw Error('Session inactive')
+  const user=session,el=frame
+  const r=await request('/rest/v1/rpc/bt_research_read_v1','POST',{p_asset:asset,p_release:'p1-1220'},await token())
+  if(!session||session!==user||!panel.open||pick.hidden||frame!==el)throw Error('Session changed')
+  return r
  },async read(known,asset='SOL'){
   if(!session||pick.hidden||!panel.open)throw Error('Session inactive')
   const user=session,el=frame
@@ -552,7 +558,7 @@ function clear(){showForward37(null);el('checks362').hidden=true;el('cards362').
  function launch(){
   if(!session||pick.hidden||panel.open)return
   frame=document.createElement('iframe')
-  frame.title='Backtest HQ';frame.src='backtest/?v=130'
+  frame.title='Backtest HQ';frame.src='backtest/?v=130r1'
   frame.style.cssText='display:block;width:100%;height:100%;border:0'
   panel.replaceChildren(frame);panel.showModal()
  }

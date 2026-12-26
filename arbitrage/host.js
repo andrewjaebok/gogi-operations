@@ -4,7 +4,10 @@
 const picker=document.getElementById('hq-choice'),button=document.getElementById('arb-mac-link');
 if(!picker||!button)return;
 const initial=new URL(location.href);
-let digest=initial.searchParams.get('arbitrage')==='open'&&/^#mac=[0-9a-f]{64}$/.test(initial.hash)?initial.hash.slice(5):'';
+let legacy=initial.searchParams.get('edition')==='10'||/^#mac=[0-9a-f]{64}$/.test(initial.hash);
+const pairing=initial.hash.match(/^#(mac11|mac)=([0-9a-f]{64})$/);
+let digest=initial.searchParams.get('arbitrage')==='open'&&pairing?pairing[2]:'';
+if(digest)legacy=pairing[1]==='mac';
 if(digest){initial.hash='';history.replaceState(history.state,'',initial)}
 let waiting=initial.searchParams.get('arbitrage')==='open',frame=null,owner=null,epoch=0;
 const dialog=document.createElement('dialog');
@@ -18,7 +21,7 @@ function close(){
   if(dialog.open)dialog.close();
   dialog.replaceChildren();frame=null;
   const u=new URL(location.href);
-  if(u.searchParams.get('arbitrage')==='open'){u.searchParams.delete('arbitrage');history.replaceState(history.state,'',u)}
+  if(u.searchParams.get('arbitrage')==='open'){u.searchParams.delete('arbitrage');u.searchParams.delete('edition');legacy=false;history.replaceState(history.state,'',u)}
 }
 function guard(t){
  if(!eligible()||!dialog.open||!frame||owner!==session.user.id||t!==epoch)throw new Error('Inactive HQ session');
@@ -27,7 +30,7 @@ async function call(verb,body,short=false){
  const ticket=epoch;guard(ticket);
  const auth=await token();guard(ticket);
  const fields=short?'id,device_hash,received_at':'id,device_hash,received_at,snapshot';
- const data=await request('/rest/v1/arbitrage_hq_mac_v1?id=eq.1&select='+fields,verb,body,auth);
+ const data=await request('/rest/v1/'+(legacy?'arbitrage_hq_mac_v1':'arbitrage_hq_mac_v11')+'?id=eq.1&select='+fields,verb,body,auth);
  guard(ticket);
  return data
 }
@@ -64,14 +67,14 @@ function launch(){
  waiting=false;owner=session.user.id;++epoch;
  frame=document.createElement('iframe');frame.title='Arbitrage HQ · Paper monitor';
  frame.style.cssText='display:block;width:100%;height:100%;border:0';frame.referrerPolicy='no-referrer';
- frame.src='arbitrage/index.html?v=m101';dialog.replaceChildren(frame);dialog.showModal();
+ frame.src=legacy?'arbitrage/index.html?v=m101':'arbitrage/v11/index.html?v=1103';dialog.replaceChildren(frame);dialog.showModal();
  const u=new URL(location.href);u.searchParams.set('arbitrage','open');history.replaceState(history.state,'',u)
 }
 function check(){
  if(dialog.open&&(!eligible()||owner!==session.user.id)){close();return}
  if(waiting&&eligible())launch()
 }
-window.arbitrageWorkspace=Object.freeze({read,pair,unlink,close});
+window.arbitrageWorkspace=Object.freeze({read,pair,unlink,close,switchVersion(){const next=!legacy;close();legacy=next;launch()}});
 dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
 button.addEventListener('click',e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&eligible()){e.preventDefault();launch()}});
 new MutationObserver(check).observe(picker,{attributes:true,attributeFilter:['hidden']});
